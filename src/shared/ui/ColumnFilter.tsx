@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Funnel, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronsUpDown, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ColumnValues } from '../lib/columnFilters'
 
@@ -6,7 +6,7 @@ export type FilterOption = [value: string, label: string]
 
 const POPOVER_WIDTH = 256
 
-/** A funnel button for a table header. It opens a list of checkboxes; the column narrows to what is ticked. */
+/** An up-and-down chevron button for a table header. It opens a list of checkboxes; the column narrows to what is ticked. */
 export function HeaderFilter({ label, options, selected, onChange }: { label: string; options: FilterOption[]; selected: string[]; onChange: (ticked: string[]) => void }) {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
 
@@ -34,8 +34,8 @@ export function HeaderFilter({ label, options, selected, onChange }: { label: st
           const r = e.currentTarget.getBoundingClientRect()
           setPos(pos ? null : { top: r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - POPOVER_WIDTH - 8)) })
         }}
-        className={`inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${on || pos ? 'bg-blue-100 text-brand-dark' : 'text-slate-500 hover:bg-slate-200/70'}`}>
-        <Funnel aria-hidden="true" size={14} fill={on ? 'currentColor' : 'none'} />
+        className={`inline-flex h-[26px] w-[22px] shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${on || pos ? 'bg-blue-100 text-brand-dark' : 'text-slate-400 hover:bg-slate-200/70 hover:text-slate-600'}`}>
+        <ChevronsUpDown aria-hidden="true" size={15} strokeWidth={2.2} />
       </button>
       {pos && (
         <div role="dialog" aria-label={`Filter by ${label.toLowerCase()}`} style={{ top: pos.top, left: pos.left, width: POPOVER_WIDTH }} onClick={(e) => e.stopPropagation()}
