@@ -281,3 +281,15 @@ input:-webkit-autofill:active {
     border-inline-end: 0;
   }
 }
+
+/* Header row: a closed box (top and bottom line, a divider after every cell), same height, text centred vertically.
+   Unlayered on purpose so it wins over per-column py-* classes that made some headers sit higher than others. */
+.data-tables table thead th {
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fbfcfe;
+  height: 44px;
+  padding-block: 0;
+  vertical-align: middle;
+  line-height: 1.25;
+}
