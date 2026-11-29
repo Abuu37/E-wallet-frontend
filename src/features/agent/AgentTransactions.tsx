@@ -1,4 +1,4 @@
-import { Copy, Download, Receipt } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Clock, Copy, Download, Receipt } from 'lucide-react'
 import { sortRows, useSort } from '../../shared/lib/sorting'
 import { SortHeader } from '../../shared/ui/ColumnFilter'
 import { RowMenu } from '../../shared/ui/RowMenu'
@@ -9,7 +9,7 @@ import { useApi } from '../../shared/api/useApi'
 import { formatDate, formatDateTime, formatTime } from '../../shared/lib/dates'
 import { formatTzs } from '../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../shared/ui/controls'
-import { DateField, FilterBar, PageHeader, SearchField, SelectField, TableCard } from '../../shared/ui/console'
+import { DateField, FilterBar, KpiRow, PageHeader, SearchField, SelectField, TableCard } from '../../shared/ui/console'
 import { rowProps } from '../../shared/ui/rowProps'
 import { DetailRow, SidePanel, StatusBadge } from '../../shared/ui/SidePanel'
 import { toast } from '../../shared/ui/toast'
@@ -48,16 +48,16 @@ export default function AgentTransactions() {
   const k = data.kpis
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 tabular-nums">
+    <div className="flex flex-col gap-5 tabular-nums">
       <PageHeader title="Transactions" subtitle="Every cash-in you made and every withdrawal paid at your till."
-        action={<Link to="/agent/cash-in" className="inline-flex h-12 items-center rounded-xl bg-brand px-[18px] font-bold text-white no-underline hover:bg-brand-dark">New cash-in</Link>} />
+        action={<Link to="/agent/cash-in" className="inline-flex h-9 items-center rounded-full bg-brand px-4 text-sm font-bold text-white no-underline hover:bg-brand-dark">New cash-in</Link>} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Today at a glance">
-        {[['Today', String(k.todayCount), 'transactions'], ['Cash-in today', String(k.cashInToday), 'customers served'],
-          ['Withdrawals today', String(k.withdrawalsToday), 'paid at your till'], ['Pending transactions', String(k.pendingToday), k.pendingToday ? 'waiting' : 'none waiting']].map(([label, value, sub]) => (
-          <div key={label} className="flex flex-col rounded-2xl border border-line bg-white px-4 py-3"><span className="text-xs font-semibold text-muted">{label}</span><b className="text-2xl">{value}</b><span className="text-xs text-muted">{sub}</span></div>
-        ))}
-      </div>
+      <KpiRow items={[
+        { label: 'Today', value: String(k.todayCount), sub: 'transactions', icon: ArrowLeftRight },
+        { label: 'Cash-in today', value: String(k.cashInToday), sub: 'customers served', icon: ArrowDownToLine },
+        { label: 'Withdrawals today', value: String(k.withdrawalsToday), sub: 'paid at your till', icon: ArrowUpFromLine },
+        { label: 'Pending transactions', value: String(k.pendingToday), sub: k.pendingToday ? 'waiting' : 'none waiting', icon: Clock },
+      ]} />
 
       <FilterBar label="Filter transactions" active={Boolean(search || type || date)} onClear={() => { setPage(0); setSearch(''); setQ(''); setType(''); setDate('') }}>
         <SearchField id="f-q" value={search} onChange={setSearch} placeholder="Search by reference, customer or account" />

@@ -16,7 +16,7 @@ export function WeeklyChart() {
   const empty = data.every((d) => d['Cash-ins'] === 0 && d.Withdrawals === 0)
 
   return (
-    <section aria-label="Last 7 days" className="flex flex-col gap-3 rounded-[20px] border border-line bg-white p-5">
+    <section aria-label="Last 7 days" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
       <div className="flex items-baseline justify-between"><h2 className="text-lg font-extrabold">Last 7 days</h2><span className="text-sm text-slate-600">Cash-ins and withdrawals, TZS</span></div>
       {empty ? <p className="py-8 text-center text-sm text-slate-600">Nothing yet this week. Your cash-ins and customer withdrawals will show here.</p> : (
         <div role="img" aria-label={`Bar chart of cash-ins and withdrawals for the last 7 days. ${data.map((d) => `${d.day}: ${d.cashIns} cash-ins, ${d.withdrawals} withdrawals`).join('. ')}`} className="h-64 w-full">

@@ -1,4 +1,5 @@
 import { CheckCircle2 } from 'lucide-react'
+import { PageHeader } from '../../shared/ui/console'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, api, newIdempotencyKey } from '../../shared/api/client'
@@ -77,14 +78,11 @@ export default function AgentCashIn() {
   function reset() { setPhone(''); setAccount(''); setAmount(''); setPin(''); setReceipt(null); setError(null); attemptKey.current = ''; overview.reload() }
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5 tabular-nums">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[28px] font-extrabold tracking-tight">Cash-in</h1>
-        <p className="text-sm text-slate-600">Customer gives you cash, you move it from your float to their wallet.</p>
-      </div>
+    <div className="flex flex-col gap-5 tabular-nums">
+      <PageHeader title="Cash-in" subtitle="Customer gives you cash, you move it from your float to their wallet." />
 
       {receipt ? (
-        <section aria-label="Receipt" className="flex max-w-xl flex-col gap-3 rounded-3xl border border-line bg-white p-7">
+        <section aria-label="Receipt" className="flex max-w-xl flex-col gap-3 rounded-2xl border border-line bg-white p-6">
           <div className="flex items-center gap-2 text-[#16A34A]"><CheckCircle2 aria-hidden="true" size={24} /><h2 className="text-lg font-extrabold">Cash-in complete</h2></div>
           <dl className="flex flex-col gap-2 text-sm">
             {[['Reference', receipt.transactionReference], ['Date', formatDateTime(receipt.createdAt)], ['Customer', maskPhone(receipt.customer.phone)],
@@ -95,13 +93,13 @@ export default function AgentCashIn() {
           </dl>
           <div className="mt-2 flex gap-2">
             <Button block onClick={reset}>New cash-in</Button>
-            <Link to="/agent" className="inline-flex h-12 items-center rounded-full border border-line px-6 font-bold hover:bg-slate-50">Dashboard</Link>
+            <Link to="/agent" className="inline-flex h-9 items-center rounded-full border border-line px-4 text-sm font-bold hover:bg-slate-50">Dashboard</Link>
           </div>
         </section>
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
 
-          <form onSubmit={submit} className="flex flex-col gap-[18px] rounded-3xl border border-line bg-white p-7">
+          <form onSubmit={submit} className="flex flex-col gap-[18px] rounded-2xl border border-line bg-white p-7">
             <div className="flex flex-col gap-1.5"><label htmlFor="ci-phone" className="text-sm font-semibold">Customer phone</label>
               <input id="ci-phone" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0712 345 678" className={INPUT} />
             </div>
@@ -128,14 +126,14 @@ export default function AgentCashIn() {
           </form>
 
           <aside className="flex flex-col gap-4">
-            <div className="flex flex-col rounded-3xl bg-ink p-6 text-white">
+            <div className="flex flex-col rounded-2xl bg-ink p-6 text-white">
               <span className="mb-2 text-sm font-bold text-slate-400">Before you confirm</span>
               <div className="flex justify-between py-3 text-base"><span className="text-slate-300">Customer receives</span><b>{amountOk ? formatTzs(clean) : '—'}</b></div>
               <div className="flex justify-between border-t border-slate-800 py-3 text-base"><span className="text-slate-300">Your float after</span><b>{floatAfter ? formatTzs(floatAfter) : '—'}</b></div>
               <div className="flex justify-between border-t border-slate-800 py-3 text-base"><span className="text-slate-300">Your commission</span><b className="text-accent">On receipt</b></div>
               <div className="flex justify-between border-t border-slate-800 py-3 text-base"><span className="text-slate-300">Customer fee</span><b>On receipt</b></div>
             </div>
-            <div className="flex flex-col gap-2.5 rounded-[20px] border border-line bg-white p-5">
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-5">
               <span className="text-[15px] font-extrabold">Good practice</span>
               <span className="text-sm leading-relaxed text-slate-600">Count the cash before you confirm. Ask the customer to say their name. Never ask for their PIN: cash-in never needs it.</span>
             </div>

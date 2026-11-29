@@ -1,9 +1,11 @@
+import { Coins, Droplet, History, Landmark } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
 import { formatDate, formatTime } from '../../shared/lib/dates'
 import { amountOf, formatTzs } from '../../shared/lib/money'
 import { ErrorState, LoadingState } from '../../shared/ui/controls'
+import { PageHeader, TableCard } from '../../shared/ui/console'
 import type { MyTransactionList } from '../customer/types'
 import type { AgentOverview } from './AgentHome'
 import type { FloatBankSummary, FloatRequestRow } from './agentApi'
@@ -60,33 +62,42 @@ export default function AgentFloat() {
   const pct = cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 0
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 tabular-nums">
-      <div className="flex flex-col gap-1"><h1 className="text-[28px] font-extrabold tracking-tight">Float</h1><span className="text-sm text-slate-600">Top up your float, or send money back to your bank</span></div>
+    <div className="flex flex-col gap-5 tabular-nums">
+      <PageHeader title="Float" subtitle="Top up your float, or send money back to your bank." />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <section aria-label="Float balance" className="flex flex-col gap-2 rounded-[20px] border border-line bg-white p-5">
-          <div className="flex items-center justify-between"><span className="text-sm font-bold text-slate-600">Float balance</span>
-            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${HEALTH_TONE[d.wallets.floatAccount.floatHealth] ?? 'bg-slate-100 text-slate-700'}`}>{d.wallets.floatAccount.floatHealth}</span></div>
-          <span className="text-[32px] font-extrabold leading-none tracking-tight">{formatTzs(floatBalance, { symbol: false })}</span>
-          <span className="text-[13px] text-slate-600">Alert below 100,000 TZS</span>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <section aria-label="Float balance" className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-5">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="flex items-center gap-2 text-[13px] font-semibold text-muted">Float balance
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${HEALTH_TONE[d.wallets.floatAccount.floatHealth] ?? 'bg-slate-100 text-slate-700'}`}>{d.wallets.floatAccount.floatHealth}</span></span>
+            <span className="truncate text-xl font-extrabold">{formatTzs(floatBalance, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
+            <span className="text-xs text-muted">Alert below 100,000 TZS</span>
+          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Droplet aria-hidden="true" size={21} /></span>
         </section>
-        <section aria-label="Bank top-ups today" className="flex flex-col gap-2 rounded-[20px] border border-line bg-white p-5">
-          <span className="text-sm font-bold text-slate-600">Bank top-ups today</span>
-          <span className="text-[32px] font-extrabold leading-none tracking-tight">{formatTzs(used, { symbol: false })}</span>
-          <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Daily bank top-up limit used" className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></div>
-          <span className="text-[13px] text-slate-600">{formatTzs(left, { symbol: false })} left of {formatTzs(cap, { symbol: false })} a day</span>
+        <section aria-label="Bank top-ups today" className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-5">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-[13px] font-semibold text-muted">Bank top-ups today</span>
+            <span className="truncate text-xl font-extrabold">{formatTzs(used, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
+            <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Daily bank top-up limit used" className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></div>
+            <span className="text-xs text-muted">{formatTzs(left, { symbol: false })} left of {formatTzs(cap, { symbol: false })} a day</span>
+          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Landmark aria-hidden="true" size={21} /></span>
         </section>
-        <section aria-label="Commission wallet" className="flex flex-col gap-2 rounded-[20px] border border-line bg-white p-5">
-          <span className="text-sm font-bold text-slate-600">Commission wallet</span>
-          <span className="text-[32px] font-extrabold leading-none tracking-tight text-teal-700">{formatTzs(commissionBalance, { symbol: false })}</span>
-          <span className="text-[13px] text-slate-600">Send it to your bank from the Send to bank tab</span>
+        <section aria-label="Commission wallet" className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-5">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[13px] font-semibold text-muted">Commission wallet</span>
+            <span className="truncate text-xl font-extrabold text-teal-700">{formatTzs(commissionBalance, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
+            <span className="text-xs text-muted">Send it to your bank from the Send to bank tab</span>
+          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Coins aria-hidden="true" size={21} /></span>
         </section>
       </div>
 
-      <div role="tablist" aria-label="Float actions" className="flex gap-1 rounded-full bg-slate-100 p-1 sm:w-fit">
+      <div role="tablist" aria-label="Float actions" className="flex gap-0.5 rounded-full bg-slate-100 p-[3px] sm:w-fit">
         {TABS.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={`flex-1 rounded-full px-5 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 sm:flex-none ${tab === id ? 'bg-white shadow-sm' : 'text-slate-500 hover:text-ink'}`}>{label}</button>
+            className={`h-9 flex-1 rounded-full px-5 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:flex-none ${tab === id ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink'}`}>{label}</button>
         ))}
       </div>
 
@@ -97,10 +108,9 @@ export default function AgentFloat() {
       {tab === 'request' && <AgentRequestFloat key={prefill} prefillAmount={prefill} openRequest={open} onSent={() => { reloadRequests(); changed() }} />}
       {tab === 'send' && <div className="max-w-xl"><AgentBankMove kind="send" floatBalance={floatBalance} commissionBalance={commissionBalance} onChanged={changed} /></div>}
 
-      <section aria-label="Recent float movements" className="rounded-[20px] border border-line bg-white px-5 py-3">
-        <h2 className="py-2 text-lg font-extrabold">Recent float movements</h2>
-        {movements.length === 0 ? <p className="py-4 text-sm text-slate-600">No float movements yet. Top-ups, requests and payouts to your bank show here.</p> : (
-          <ul>
+      <TableCard title="Recent float movements" icon={History}>
+        {movements.length === 0 ? <p className="px-5 py-4 text-sm text-muted">No float movements yet. Top-ups, requests and payouts to your bank show here.</p> : (
+          <ul className="px-5 pb-2">
             {movements.map((m, i) => (
               <li key={m.id} className={`flex items-center gap-3 py-3 ${i > 0 ? 'border-t border-slate-100' : ''}`}>
                 <span className="flex min-w-0 flex-1 flex-col"><b className="text-[15px]">{m.title}</b><span className="truncate text-[13px] text-slate-600">{formatDate(m.at)} {formatTime(m.at)} · {m.detail}</span></span>
@@ -110,7 +120,7 @@ export default function AgentFloat() {
             ))}
           </ul>
         )}
-      </section>
+      </TableCard>
     </div>
   )
 }

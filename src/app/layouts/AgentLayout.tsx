@@ -1,4 +1,5 @@
 import { ArrowDownToLine, Coins, Droplet, LayoutGrid, List, Settings } from 'lucide-react'
+import { ButtonSizeContext } from '../../shared/ui/buttonSize'
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { api } from '../../shared/api/client'
@@ -47,7 +48,7 @@ export default function AgentLayout() {
         <TopBar roleLine={`Agent · ${business}${code ? ` · ${code}` : ''}`} name={business} initials={initials} email={maskEmail(session?.email)}
           settingsTo="/agent/settings" menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)}
           onSignOut={() => setLogoutOpen(true)} />
-        <main id="main" className="data-tables flex-1 px-4 py-6 lg:px-8"><Outlet /></main>
+        <main id="main" className="data-tables flex-1 px-4 py-6 lg:px-8"><ButtonSizeContext.Provider value="sm"><Outlet /></ButtonSizeContext.Provider></main>
       </div>
       <LogoutConfirm open={logoutOpen} onClose={() => setLogoutOpen(false)} />
     </div>

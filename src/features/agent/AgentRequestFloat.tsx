@@ -116,7 +116,7 @@ export function AgentRequestFloat({ prefillAmount, openRequest, onSent }: { pref
 
       <aside className="flex flex-col gap-4">
         {openRequest ? (
-          <section aria-label="Open request" className="flex flex-col gap-4 rounded-3xl bg-ink p-6 text-white">
+          <section aria-label="Open request" className="flex flex-col gap-4 rounded-2xl bg-ink p-6 text-white">
             <div className="flex items-center justify-between"><span className="font-mono text-[13px] text-slate-400">{openRequest.requestRef}</span>
               <span className="rounded-full bg-[#1E3A8A] px-2.5 py-1 text-xs font-bold text-blue-100">Waiting</span></div>
             <span className="text-[32px] font-extrabold tracking-tight">{formatTzs(openRequest.amount)}</span>

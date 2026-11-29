@@ -35,13 +35,13 @@ const TABS: [Tab, string][] = [['profile', 'Business profile'], ['security', 'PI
 const masked = (n: string | undefined | null) => (n ? `•••• ${n.slice(-4)}` : '—')
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
-  return <section aria-label={title} className="rounded-[20px] border border-line bg-white p-5"><h2 className="mb-1 text-base font-extrabold">{title}</h2>{children}</section>
+  return <section aria-label={title} className="rounded-2xl border border-line bg-white p-5"><h2 className="mb-1 text-base font-extrabold">{title}</h2>{children}</section>
 }
 
 export default function AgentSettings() {
   const [tab, setTab] = useState<Tab>('profile')
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageHeader title="Settings" subtitle="Your agent account, PIN, alerts and language." />
       <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[220px_minmax(0,1fr)]">
         <nav aria-label="Settings sections" className="flex gap-2 overflow-x-auto md:flex-col">
@@ -75,7 +75,7 @@ function ProfileTab() {
 
   return (
     <>
-      <section aria-label="Agent number" className="flex flex-wrap items-center gap-4 rounded-[20px] bg-ink p-5 text-white">
+      <section aria-label="Agent number" className="flex flex-wrap items-center gap-4 rounded-2xl bg-ink p-5 text-white">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-sm font-bold text-slate-400">Your agent number</span>
           <b className="font-mono text-3xl tracking-wider">{p.agentNumber}</b>
@@ -143,7 +143,7 @@ function SecurityTab() {
   const INPUT = 'h-[52px] w-full rounded-[14px] border border-slate-300 px-4 text-xl font-bold tracking-[0.4em] focus-visible:border-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200'
   return (
     <>
-      <form onSubmit={submit} noValidate aria-label="Change PIN" className="flex flex-col gap-4 rounded-[20px] border border-line bg-white p-6">
+      <form onSubmit={submit} noValidate aria-label="Change PIN" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
         <div><h2 className="text-lg font-extrabold">Change PIN</h2><span className="text-sm text-slate-600">Your PIN approves every cash-in you make. Never share it, not even with WalletPesa staff.</span></div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {([['pc-cur', 'Current PIN', current, setCurrent, 'current-password'], ['pc-p1', 'New PIN', next, setNext, 'new-password'], ['pc-p2', 'Type it again', again, setAgain, 'new-password']] as const).map(([id, label, value, set, auto]) => (

@@ -64,7 +64,7 @@ export default function AgentCommission() {
   const chartTotal = sumAmounts(chart.map((c) => c.commission))
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 tabular-nums">
+    <div className="flex flex-col gap-5 tabular-nums">
       <PageHeader title="Commission" subtitle="What you earn for every cash-in and withdrawal you serve." />
 
       <KpiRow items={[
@@ -74,7 +74,7 @@ export default function AgentCommission() {
         { label: 'Transactions that paid', value: String(earning.length), sub: 'In your latest transactions', icon: Hash },
       ]} />
 
-      <section aria-label="Commission per day" className="rounded-[20px] border border-line bg-white p-5">
+      <section aria-label="Commission per day" className="rounded-2xl border border-line bg-white p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="text-base font-extrabold">Commission per day</h2><span className="text-xs text-muted">Last {days} days · {formatTzs(chartTotal)}</span></div>
           <div role="group" aria-label="Range" className="flex rounded-full bg-slate-100 p-1">
