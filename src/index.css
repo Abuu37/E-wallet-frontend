@@ -271,3 +271,18 @@ input:-webkit-autofill:active {
     white-space: nowrap;
   }
 }
+
+/* Thin vertical lines between columns in every portal table. */
+@layer base {
+  .data-tables table th,
+  .data-tables table td {
+    border-inline-end: 1px solid #eef2f7;
+  }
+  .data-tables table th:last-child,
+  .data-tables table td:last-child {
+    border-inline-end: 0;
+  }
+  .data-tables table th {
+    border-inline-end-color: #e2e8f0;
+  }
+}
