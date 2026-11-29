@@ -1,34 +1,19 @@
 import { ArrowLeftRight } from 'lucide-react'
+import { TxDetailPanel } from './TxDetailPanel'
+import { exportTxCsv, txLabel, type TxItem } from './txShared'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { useMemo, useState } from 'react'
 import { api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
-import { downloadCsv } from '../../../shared/lib/csv'
-import { formatDate, formatDateTime, formatTime } from '../../../shared/lib/dates'
-import { amountOf, formatTzs, sumAmounts } from '../../../shared/lib/money'
+import { formatDate, formatTime } from '../../../shared/lib/dates'
+import { formatTzs, sumAmounts } from '../../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { DateField, ExportButton, FilterBar, PageHeader, SearchField, SelectField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
-import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
+import { StatusBadge } from '../../../shared/ui/SidePanel'
 
-interface TxItem {
-  reference: string
-  type: string
-  amount: number | string
-  fee: number | string | null
-  commission: number | string | null
-  status: string
-  createdAt: string
-  fromAccountNumber: string | null
-  fromAccountName: string | null
-  toAccountNumber: string | null
-  toAccountName: string | null
-}
 interface TxList { transactions: TxItem[]; page: number; size: number; totalElements: number }
-interface TxDetail extends TxItem { externalReference: string | null }
 
-const TYPE_LABEL: Record<string, string> = { CASH_IN: 'Cash-in', CASH_OUT: 'Cash-out', SERVICE_FEE: 'Service fee', SERVICE_COMMISSION: 'Agent commission', FLOAT_TOPUP: 'Float top-up (approved)', FLOAT_BANK_TOPUP: 'Float top-up (bank)', FLOAT_BANK_WITHDRAWAL: 'Float to bank', COMMISSION_BANK_WITHDRAWAL: 'Commission to bank', BANK_TOPUP: 'Bank top-up', BANK_WITHDRAWAL: 'Bank withdrawal', COMPANY_PAY_IN: 'Company pay-in', POOL_REFILL: 'Commission pool refill', SWEEP: 'Sweep to company bank', BANK_CHARGE: 'Bank charge' }
-const label = (t: string) => TYPE_LABEL[t] ?? t.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())
 const FETCH = 200
 const PAGE = 10
 
@@ -72,13 +57,13 @@ export default function TransactionsPage() {
 
       <FilterBar label="Filter transactions" active={Boolean(search || type || status || date)} onClear={() => { setPage(0); setSearch(''); setType(''); setStatus(''); setDate('') }}>
         <SearchField id="m-q" value={search} onChange={reset(setSearch)} placeholder="Search by ID, name or account number" />
-        <SelectField id="m-type" label="Type" value={type} onChange={reset(setType)} options={[['', 'All types'], ...types.map((t): [string, string] => [t, label(t)])]} />
+        <SelectField id="m-type" label="Type" value={type} onChange={reset(setType)} options={[['', 'All types'], ...types.map((t): [string, string] => [t, txLabel(t)])]} />
         <SelectField id="m-status" label="Status" value={status} onChange={reset(setStatus)} options={[['', 'All statuses'], ['COMPLETED', 'Completed'], ['PENDING', 'Pending'], ['FAILED', 'Failed']]} />
         <DateField id="m-date" label="Date" value={date} onChange={reset(setDate)} />
       </FilterBar>
 
       <TableCard title="Transactions" icon={ArrowLeftRight} countText={state.data ? `${rows.length} shown${truncated ? ` · latest ${all.length} of ${state.data.totalElements}` : ''}` : undefined}
-        action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
+        action={<ExportButton disabled={rows.length === 0} onClick={() => exportTxCsv('transactions.csv', rows)} />}>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
           <EmptyState title="No transactions match these filters." />
         ) : (
@@ -92,7 +77,7 @@ export default function TransactionsPage() {
                     <tr key={t.reference} {...rowProps(() => setOpenRef(t.reference), `Open transaction ${t.reference}`)}>
                       <td className="px-5 py-3 text-muted">{page * PAGE + i + 1}</td>
                       <td className="font-mono text-xs">{t.reference}</td>
-                      <td>{label(t.type)}</td>
+                      <td>{txLabel(t.type)}</td>
                       <td><b className="block">{t.fromAccountName ?? '—'}</b><span className="text-xs text-muted">{t.fromAccountNumber}</span></td>
                       <td><b className="block">{t.toAccountName ?? '—'}</b><span className="text-xs text-muted">{t.toAccountNumber}</span></td>
                       <td className="text-right font-bold tabular-nums">{formatTzs(t.amount, { symbol: false })}</td>
@@ -116,37 +101,7 @@ export default function TransactionsPage() {
         )}
       </TableCard>
 
-      {openRef && <DetailPanel reference={openRef} onClose={() => setOpenRef(null)} />}
+      {openRef && <TxDetailPanel reference={openRef} onClose={() => setOpenRef(null)} />}
     </div>
   )
-}
-
-function DetailPanel({ reference, onClose }: { reference: string; onClose: () => void }) {
-  const detail = useApi<TxDetail>((signal) => api(`/transactions/${encodeURIComponent(reference)}`, { signal }), [reference])
-  const t = detail.data
-  return (
-    <SidePanel open title={t ? `${formatTzs(t.amount)}` : 'Transaction'} subtitle={`${reference}${t ? ` · ${label(t.type)}` : ''}`} onClose={onClose}>
-      {detail.loading ? <LoadingState /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : t && (
-        <>
-          <div className="mb-4"><StatusBadge status={t.status} /></div>
-          <DetailRow label="Type">{label(t.type)}</DetailRow>
-          <DetailRow label="From">{t.fromAccountName ?? '—'}<br /><span className="text-xs font-normal text-muted">{t.fromAccountNumber}</span></DetailRow>
-          <DetailRow label="To">{t.toAccountName ?? '—'}<br /><span className="text-xs font-normal text-muted">{t.toAccountNumber}</span></DetailRow>
-          <DetailRow label="Amount">{formatTzs(t.amount)}</DetailRow>
-          <DetailRow label="Customer fee">{formatTzs(t.fee)}</DetailRow>
-          <DetailRow label="Agent commission">{formatTzs(t.commission)}</DetailRow>
-          <DetailRow label="Date">{formatDateTime(t.createdAt)}</DetailRow>
-          {t.externalReference && <DetailRow label="External reference">{t.externalReference}</DetailRow>}
-          <p className="mt-4 text-xs text-muted">A transaction is a record of a balanced ledger entry. It cannot be edited or reversed here.</p>
-        </>
-      )}
-    </SidePanel>
-  )
-}
-
-function exportCsv(rows: TxItem[]) {
-  downloadCsv('transactions.csv',
-    ['Transaction ID', 'Type', 'From', 'From account', 'To', 'To account', 'Amount (TZS)', 'Fee (TZS)', 'Commission (TZS)', 'Status', 'Date'],
-    rows.map((t) => [t.reference, label(t.type), t.fromAccountName, t.fromAccountNumber, t.toAccountName, t.toAccountNumber,
-      amountOf(t.amount), amountOf(t.fee), amountOf(t.commission), t.status, formatDateTime(t.createdAt)]))
 }

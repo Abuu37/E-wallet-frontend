@@ -2478,6 +2478,61 @@
       ]
     },
     {
+      "name": "Transactions of one person (staff)",
+      "item": [
+        {
+          "name": "Transactions of one agent",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/agents/:agentId/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agents",
+                ":agentId",
+                "transactions"
+              ],
+              "variable": [
+                {
+                  "key": "agentId",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Needs TRANSACTION_VIEW_ALL. total, moneyIn and moneyOut cover every transaction; transactions are the latest 200, newest first. accountNumbers are the agent own float and commission wallets, so a row is money in when toAccountNumber is one of them."
+          }
+        },
+        {
+          "name": "Transactions of one customer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/:customerId/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                ":customerId",
+                "transactions"
+              ],
+              "variable": [
+                {
+                  "key": "customerId",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Needs TRANSACTION_VIEW_ALL. Same shape as the agent one, for the customer wallet."
+          }
+        }
+      ]
+    },
+    {
       "name": "Dashboards",
       "item": [
         {

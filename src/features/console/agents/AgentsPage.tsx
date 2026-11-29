@@ -1,4 +1,5 @@
-import { Banknote, Store, UserCheck, UserX } from 'lucide-react'
+import { ArrowRight, Banknote, Store, UserCheck, UserX } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
 import { RowMenu } from '../../../shared/ui/RowMenu'
@@ -46,6 +47,7 @@ type Panel = { kind: 'onboard' } | { kind: 'status'; agent: AgentRow } | null
 
 export default function AgentsPage() {
   const { has } = useSession()
+  const canTx = has('TRANSACTION_VIEW_ALL')
   const [status, setStatus] = useState('')
   const [region, setRegion] = useState('')
   const [date, setDate] = useState('')
@@ -93,18 +95,20 @@ export default function AgentsPage() {
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
-              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Agent ID</th><th className="font-semibold">Agent name</th><th className="font-semibold">Region</th><th className="font-semibold">Phone</th><th className="text-right font-semibold">Float (TZS)</th><th className="font-semibold">Status</th><th className="font-semibold">Joined</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Agent ID</th><th className="font-semibold">Agent name</th><th className="font-semibold">Region</th><th className="font-semibold">Phone Number</th><th className="text-right font-semibold">Float (TZS)</th><th className="font-semibold">Status</th><th className="font-semibold">Joined</th>{canTx && <th className="text-center font-semibold">Transactions</th>}<th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {shown.map((a, i) => (
                   <tr key={a.agentId} {...rowProps(() => setPanel({ kind: 'status', agent: a }), `Open ${a.firstName} ${a.lastName}`)}>
                     <td className="px-5 py-3 text-muted">{current * PAGE_SIZE + i + 1}</td>
                     <td className="font-mono text-xs">{a.agentNumber}</td>
-                    <td><PersonCell name={`${a.firstName} ${a.lastName}`} sub={a.districtName} /></td>
+                    <td><PersonCell name={`${a.firstName} ${a.lastName}`} /></td>
                     <td>{a.regionName ?? '—'}</td>
                     <td className="whitespace-nowrap tabular-nums">{a.phone}</td>
                                         <td className="text-right font-bold tabular-nums">{formatTzs(a.floatAccount?.balance, { symbol: false })}</td>
                     <td><StatusBadge status={a.status} label={a.status.charAt(0) + a.status.slice(1).toLowerCase()} /></td>
                     <td className="whitespace-nowrap text-xs">{formatDate(a.createdAt)}</td>
+                    {canTx && <td className="text-center"><Link to={`/console/agents/${a.agentId}/transactions`} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-label={`Transactions of ${`${a.firstName} ${a.lastName}`}`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-bold text-brand-dark no-underline hover:bg-blue-100">View<ArrowRight aria-hidden="true" size={14} /></Link></td>}
                     <td className="px-5 text-center"><RowMenu label={`${a.firstName} ${a.lastName}`} items={[{ label: 'View details', onSelect: () => setPanel({ kind: 'status', agent: a }) }]} /></td>
                   </tr>
                 ))}

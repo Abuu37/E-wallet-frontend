@@ -1,0 +1,181 @@
+import { ArrowLeft, ArrowLeftRight } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { api } from '../../../shared/api/client'
+import { useApi } from '../../../shared/api/useApi'
+import { formatDate, formatTime } from '../../../shared/lib/dates'
+import { PAGE_SIZE } from '../../../shared/lib/paging'
+import { formatTzs } from '../../../shared/lib/money'
+import { Avatar, DateField, ExportButton, FilterBar, SearchField, SelectField, TableCard } from '../../../shared/ui/console'
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
+import { Pager } from '../../../shared/ui/Pager'
+import { RowMenu } from '../../../shared/ui/RowMenu'
+import { rowProps } from '../../../shared/ui/rowProps'
+import { StatusBadge } from '../../../shared/ui/SidePanel'
+import { TxDetailPanel } from '../transactions/TxDetailPanel'
+import { exportTxCsv, txLabel, type TxItem } from '../transactions/txShared'
+
+type Amount = number | string
+type Kind = 'agent' | 'customer'
+
+interface PersonTx { total: number; moneyIn: Amount; moneyOut: Amount; accountNumbers: string[]; transactions: TxItem[]; limit: number }
+
+/** What the header card needs, whichever kind of person this is. */
+interface Person { name: string; code: string; phone: string; status: string; statusLabel: string; place: string | null; balances: [string, string][] }
+
+interface AgentDetail {
+  agentNumber: string; firstName: string; lastName: string; phone: string; status: string; regionName: string | null; districtName: string | null
+  floatAccount: { balance: Amount } | null; commissionAccount: { balance: Amount } | null
+}
+interface CustomerDetail {
+  fullName: string; phoneNumber: string; status: string; kycStatus: string; wallet: { accountNumber: string; availableBalance: Amount } | null
+}
+
+const KYC: Record<string, string> = { NOT_STARTED: 'Not verified', PENDING: 'Verification pending', VERIFIED: 'Verified', FAILED: 'Verification failed' }
+
+function agentPerson(a: AgentDetail): Person {
+  return {
+    name: `${a.firstName} ${a.lastName}`, code: a.agentNumber, phone: a.phone, status: a.status, statusLabel: a.status.charAt(0) + a.status.slice(1).toLowerCase(),
+    place: [a.regionName, a.districtName].filter(Boolean).join(' · ') || null,
+    balances: [['Float', formatTzs(a.floatAccount?.balance)], ['Commission', formatTzs(a.commissionAccount?.balance)]],
+  }
+}
+function customerPerson(c: CustomerDetail): Person {
+  return {
+    name: c.fullName, code: c.wallet ? `Account •••• ${c.wallet.accountNumber.slice(-4)}` : 'No wallet', phone: c.phoneNumber, status: c.status === 'SUSPENDED' ? 'LOCKED' : c.status,
+    statusLabel: c.status === 'SUSPENDED' ? 'Locked' : c.status.charAt(0) + c.status.slice(1).toLowerCase(), place: null,
+    balances: [['Wallet balance', formatTzs(c.wallet?.availableBalance)], ['Identity', KYC[c.kycStatus] ?? '—']],
+  }
+}
+
+/** Staff view of every transaction one agent or one customer took part in. */
+export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
+  const { id = '' } = useParams()
+  const base = kind === 'agent' ? '/agents' : '/customers'
+  const listPath = kind === 'agent' ? '/console/agents' : '/console/customers'
+  const listLabel = kind === 'agent' ? 'Agents' : 'Customers'
+
+  const person = useApi<Person>(async (signal) => {
+    const d = await api<AgentDetail & CustomerDetail>(`${base}/${id}`, { signal })
+    return kind === 'agent' ? agentPerson(d) : customerPerson(d)
+  }, [kind, id])
+  const tx = useApi<PersonTx>((signal) => api(`${base}/${id}/transactions`, { signal }), [kind, id], 30_000)
+
+  const [search, setSearch] = useState('')
+  const [type, setType] = useState('')
+  const [status, setStatus] = useState('')
+  const [date, setDate] = useState('')
+  const [page, setPage] = useState(0)
+  const reset = (set: (v: string) => void) => (v: string) => { set(v); setPage(0) }
+  const [openRef, setOpenRef] = useState<string | null>(null)
+
+  const mine = useMemo(() => new Set(tx.data?.accountNumbers ?? []), [tx.data])
+  const own = (n: string | null) => n !== null && mine.has(n)
+  /** Money in: the person's wallet received it from someone else. Money out: it left to someone else. */
+  const direction = (t: TxItem): 'in' | 'out' | 'inside' => {
+    if (own(t.toAccountNumber) && !own(t.fromAccountNumber)) return 'in'
+    if (own(t.fromAccountNumber) && !own(t.toAccountNumber)) return 'out'
+    return 'inside'
+  }
+
+  const all = useMemo(() => tx.data?.transactions ?? [], [tx.data])
+  const types = useMemo(() => [...new Set(all.map((t) => t.type))].sort(), [all])
+  const rows = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return all.filter((t) =>
+      (!type || t.type === type) && (!status || t.status === status) && (!date || t.createdAt.slice(0, 10) === date)
+      && (!q || [t.reference, t.fromAccountName, t.toAccountName, t.fromAccountNumber, t.toAccountNumber].some((v) => v?.toLowerCase().includes(q))))
+  }, [all, search, type, status, date])
+
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const current = Math.min(page, pages - 1)
+  const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
+  const p = person.data
+  const d = tx.data
+
+  return (
+    <div className="flex flex-col gap-5">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+        <Link to={listPath} className="font-semibold text-brand-dark no-underline hover:underline">{listLabel}</Link><span aria-hidden="true">/</span>
+        <span>{p?.name ?? '…'}</span><span aria-hidden="true">/</span><b className="text-ink">Transactions</b>
+      </nav>
+
+      <section aria-label="Person" className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-line bg-white p-5">
+        {person.error && !p ? <ErrorState error={person.error} onRetry={person.reload} /> : (
+          <>
+            <div className="flex min-w-0 items-center gap-4">
+              <Avatar name={p?.name ?? '?'} size={56} />
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="text-2xl font-extrabold tracking-tight">{p?.name ?? 'Loading…'}</h1>
+                  {p && <StatusBadge status={p.status} label={p.statusLabel} />}
+                </div>
+                {p && <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted"><span className="font-mono text-xs">{p.code}</span><span>{p.phone}</span>{p.place && <span>{p.place}</span>}</div>}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {p?.balances.map(([label, value]) => (
+                <div key={label} className="flex min-w-36 flex-col rounded-xl border border-line px-4 py-2.5"><span className="text-xs font-semibold text-muted">{label}</span><b className="text-lg tabular-nums">{value}</b></div>
+              ))}
+              <Link to={listPath} className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-bold text-ink no-underline hover:bg-slate-50">
+                <ArrowLeft aria-hidden="true" size={16} />Back to {listLabel.toLowerCase()}
+              </Link>
+            </div>
+          </>
+        )}
+      </section>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Totals">
+        <div className="flex flex-col gap-1 rounded-2xl border border-line bg-white px-5 py-4"><span className="text-[13px] font-semibold text-muted">Transactions</span><b className="text-xl tabular-nums">{d ? d.total.toLocaleString('en-US') : '—'}</b></div>
+        <div className="flex flex-col gap-1 rounded-2xl border border-line bg-white px-5 py-4"><span className="text-[13px] font-semibold text-muted">Money in</span><b className="text-xl tabular-nums text-teal-700">{d ? `+ ${formatTzs(d.moneyIn)}` : '—'}</b></div>
+        <div className="flex flex-col gap-1 rounded-2xl border border-line bg-white px-5 py-4"><span className="text-[13px] font-semibold text-muted">Money out</span><b className="text-xl tabular-nums text-rose-700">{d ? `- ${formatTzs(d.moneyOut)}` : '—'}</b></div>
+      </div>
+
+      <FilterBar label="Filter these transactions" active={Boolean(search || type || status || date)} onClear={() => { setPage(0); setSearch(''); setType(''); setStatus(''); setDate('') }}>
+        <SearchField id="p-q" value={search} onChange={reset(setSearch)} placeholder="Search by ID, name or account number" />
+        <SelectField id="p-type" label="Type" value={type} onChange={reset(setType)} options={[['', 'All types'], ...types.map((t): [string, string] => [t, txLabel(t)])]} />
+        <SelectField id="p-status" label="Status" value={status} onChange={reset(setStatus)} options={[['', 'All statuses'], ['COMPLETED', 'Completed'], ['PENDING', 'Pending'], ['FAILED', 'Failed']]} />
+        <DateField id="p-date" label="Date" value={date} onChange={reset(setDate)} />
+      </FilterBar>
+
+      <TableCard title={p ? `Transactions of ${p.name}` : 'Transactions'} icon={ArrowLeftRight}
+        countText={d ? `${rows.length} shown${d.total > all.length ? ` · latest ${all.length} of ${d.total}` : ''}` : undefined}
+        action={<ExportButton disabled={rows.length === 0} onClick={() => exportTxCsv(`${(p?.code ?? 'person').replace(/\s+/g, '-')}-transactions.csv`, rows)} />}>
+        {tx.loading && !d ? <LoadingState /> : tx.error && !d ? <ErrorState error={tx.error} onRetry={tx.reload} /> : rows.length === 0 ? (
+          <EmptyState title={all.length === 0 ? 'No transactions yet.' : 'Nothing matches these filters.'} />
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1000px] text-left text-sm">
+                <thead><tr className="text-xs text-muted"><th className="px-5 font-semibold">#</th><th className="font-semibold">Transaction ID</th><th className="font-semibold">Type</th><th className="font-semibold">Counterparty</th>
+                  <th className="text-right font-semibold">Amount (TZS)</th><th className="text-right font-semibold">Fee</th><th className="font-semibold">Status</th><th className="font-semibold">Date</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+                <tbody>
+                  {shown.map((t, i) => {
+                    const dir = direction(t)
+                    const other = dir === 'in' ? { name: t.fromAccountName, number: t.fromAccountNumber } : { name: t.toAccountName, number: t.toAccountNumber }
+                    return (
+                      <tr key={t.reference} {...rowProps(() => setOpenRef(t.reference), `Open transaction ${t.reference}`)}>
+                        <td className="px-5 py-3 text-muted">{current * PAGE_SIZE + i + 1}</td>
+                        <td className="font-mono text-xs">{t.reference}</td>
+                        <td>{txLabel(t.type)}</td>
+                        <td><b className="block">{other.name ?? '—'}</b><span className="text-xs text-muted">{other.number}</span></td>
+                        <td className={`text-right font-bold tabular-nums ${dir === 'in' ? 'text-teal-700' : dir === 'out' ? 'text-rose-700' : ''}`}>{dir === 'in' ? '+' : dir === 'out' ? '-' : ''}{formatTzs(t.amount, { symbol: false })}</td>
+                        <td className="text-right tabular-nums">{formatTzs(t.fee, { symbol: false })}</td>
+                        <td><StatusBadge status={t.status} /></td>
+                        <td className="whitespace-nowrap text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
+                        <td className="px-5 text-center"><RowMenu label={t.reference} items={[{ label: 'View details', onSelect: () => setOpenRef(t.reference) }]} /></td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <Pager page={current} pages={pages} onPage={setPage} />
+          </>
+        )}
+      </TableCard>
+
+      {openRef && <TxDetailPanel reference={openRef} onClose={() => setOpenRef(null)} />}
+    </div>
+  )
+}

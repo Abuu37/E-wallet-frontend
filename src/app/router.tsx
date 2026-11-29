@@ -31,6 +31,7 @@ const OverviewPage = lazy(() => import('../features/console/overview/OverviewPag
 const TreasuryPage = lazy(() => import('../features/console/treasury/TreasuryPage'))
 const CustomersPage = lazy(() => import('../features/console/customers/CustomersPage'))
 const AgentsPage = lazy(() => import('../features/console/agents/AgentsPage'))
+const PersonTransactionsPage = lazy(() => import('../features/console/people/PersonTransactionsPage'))
 const StaffPage = lazy(() => import('../features/console/staff/StaffPage'))
 const RolesPage = lazy(() => import('../features/console/roles/RolesPage'))
 const TransactionsPage = lazy(() => import('../features/console/transactions/TransactionsPage'))
@@ -125,6 +126,10 @@ const router = createBrowserRouter([
               { path: 'customers', element: <Suspense fallback={fallback}><CustomersPage /></Suspense> },
               { path: 'agents', element: <Suspense fallback={fallback}><AgentsPage /></Suspense> },
               { path: 'staff', element: <Suspense fallback={fallback}><StaffPage /></Suspense> },
+              { element: <RequirePermission permission="TRANSACTION_VIEW_ALL" />, children: [
+                { path: 'agents/:id/transactions', element: <Suspense fallback={fallback}><PersonTransactionsPage kind="agent" /></Suspense> },
+                { path: 'customers/:id/transactions', element: <Suspense fallback={fallback}><PersonTransactionsPage kind="customer" /></Suspense> },
+              ] },
             ] },
           ],
         }],

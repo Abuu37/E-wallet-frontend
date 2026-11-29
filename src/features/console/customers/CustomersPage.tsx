@@ -1,4 +1,5 @@
-import { Banknote, Lock, UserCheck, Users } from 'lucide-react'
+import { ArrowRight, Banknote, Lock, UserCheck, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
 import { RowMenu } from '../../../shared/ui/RowMenu'
@@ -53,6 +54,7 @@ const STATUS_LABEL: Record<string, string> = { ACTIVE: 'Active', SUSPENDED: 'Loc
 
 export default function CustomersPage() {
   const { has } = useSession()
+  const canTx = has('TRANSACTION_VIEW_ALL')
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
   const [date, setDate] = useState('')
@@ -95,7 +97,7 @@ export default function CustomersPage() {
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-left text-sm">
-              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Customer</th><th className="font-semibold">Phone</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Balance (TZS)</th><th className="font-semibold">Identity</th><th className="font-semibold">Status</th><th className="font-semibold">Joined</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Customer</th><th className="font-semibold">Phone</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Balance (TZS)</th><th className="font-semibold">Identity</th><th className="font-semibold">Status</th><th className="font-semibold">Joined</th>{canTx && <th className="text-center font-semibold">Transactions</th>}<th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {shown.map((c, i) => (
                   <tr key={c.customerId} {...rowProps(() => setOpenId(c.customerId), `Open ${c.fullName}`)}>
@@ -107,6 +109,8 @@ export default function CustomersPage() {
                     <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${KYC_TONE[c.kycStatus] ?? KYC_TONE.NOT_STARTED}`}>{KYC_LABEL[c.kycStatus] ?? '—'}</span></td>
                     <td><StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /></td>
                     <td className="whitespace-nowrap text-xs">{formatDate(c.createdAt)}</td>
+                    {canTx && <td className="text-center"><Link to={`/console/customers/${c.customerId}/transactions`} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-label={`Transactions of ${c.fullName}`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-bold text-brand-dark no-underline hover:bg-blue-100">View<ArrowRight aria-hidden="true" size={14} /></Link></td>}
                     <td className="px-5 text-center"><RowMenu label={c.fullName} items={[{ label: 'View details', onSelect: () => setOpenId(c.customerId) }]} /></td>
                   </tr>
                 ))}
