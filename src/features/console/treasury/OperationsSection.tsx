@@ -24,10 +24,10 @@ const LABEL: Record<OpType, string> = {
   ADJUSTMENT_CHARGE: 'Escrow correction: bank charge',
 }
 const HELP: Record<OpType, string> = {
-  SWEEP: 'Revenue and escrow both go down, and the money is paid to the company bank.',
-  REVERSAL: 'A new opposite entry takes the amount back from the recipient and returns the fee. Nothing is edited or deleted.',
-  ADJUSTMENT_PAY_IN: 'The company paid its own money into the escrow account: escrow and Company funding both go up. Fee revenue is not touched.',
-  ADJUSTMENT_CHARGE: 'The bank took a charge from the escrow account: escrow and revenue both go down.',
+  SWEEP: 'Fee revenue is paid out to the company bank.',
+  REVERSAL: 'The transfer is taken back and returned to the sender.',
+  ADJUSTMENT_PAY_IN: 'The company paid its own money into the escrow account.',
+  ADJUSTMENT_CHARGE: 'The bank took a charge from the escrow account.',
 }
 
 /** Moves that need two different staff members: sweeps, reversals and escrow corrections (S02b). */
@@ -81,7 +81,7 @@ export function OperationsSection({ payIn = false, onPayInClosed }: { payIn?: bo
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead><tr className="text-xs text-muted">
-              <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold">What</th><th className="font-semibold">Asked by</th>
+              <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold">Activity</th><th className="font-semibold">Asked by</th>
               <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold">Approved by</th><th className="font-semibold">Date</th><th className="font-semibold">Status</th><th className="px-5 text-center font-semibold">Action</th>
             </tr></thead>
             <tbody>
@@ -127,7 +127,7 @@ export function OperationsSection({ payIn = false, onPayInClosed }: { payIn?: bo
           <div>
             <DetailRow label="Amount">{formatTzs(detail.amount)}</DetailRow>
             <DetailRow label="Status"><StatusBadge status={detail.status} /></DetailRow>
-            <DetailRow label="What happens">{HELP[detail.type]}</DetailRow>
+            <DetailRow label="Activity">{HELP[detail.type]}</DetailRow>
             <DetailRow label="Reason">{detail.reason}</DetailRow>
             {detail.targetReference && <DetailRow label="Transfer reversed">{detail.targetReference}</DetailRow>}
             <DetailRow label="Asked by">{detail.requestedBy}{detail.askedByYou ? ' (you)' : ''}</DetailRow>
