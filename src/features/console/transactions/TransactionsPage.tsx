@@ -25,7 +25,7 @@ interface TxItem {
 interface TxList { transactions: TxItem[]; page: number; size: number; totalElements: number }
 interface TxDetail extends TxItem { externalReference: string | null }
 
-const TYPE_LABEL: Record<string, string> = { CASH_IN: 'Cash-in', CASH_OUT: 'Cash-out', SERVICE_FEE: 'Service fee', SERVICE_COMMISSION: 'Agent commission' }
+const TYPE_LABEL: Record<string, string> = { CASH_IN: 'Cash-in', CASH_OUT: 'Cash-out', SERVICE_FEE: 'Service fee', SERVICE_COMMISSION: 'Agent commission', FLOAT_TOPUP: 'Float top-up (approved)', FLOAT_BANK_TOPUP: 'Float top-up (bank)', FLOAT_BANK_WITHDRAWAL: 'Float to bank', COMMISSION_BANK_WITHDRAWAL: 'Commission to bank', BANK_TOPUP: 'Bank top-up', BANK_WITHDRAWAL: 'Bank withdrawal' }
 const label = (t: string) => TYPE_LABEL[t] ?? t.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())
 const FETCH = 200
 const PAGE = 15

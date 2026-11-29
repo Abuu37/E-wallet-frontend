@@ -21,7 +21,7 @@ export interface OverviewResponse {
     periodEnd: string
     totalVolume: Amount
     totalCount: number
-    breakdown: { cashIn: TypeMetric; cashOut: TypeMetric; serviceFee: TypeMetric; commission: TypeMetric }
+    breakdown: { cashIn: TypeMetric; cashOut: TypeMetric; serviceFee: TypeMetric; commission: TypeMetric; floatTopups: TypeMetric }
     trend: { period: string; volume: Amount; count: number }[]
   }
   actionAlerts: {
