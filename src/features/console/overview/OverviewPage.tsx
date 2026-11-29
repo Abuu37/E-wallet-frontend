@@ -63,6 +63,9 @@ function Kpi({ label, value, unit, sub, icon: Icon, dark, valueClass, iconClass,
   )
 }
 
+/** One day shows one date; a longer period shows both ends. */
+const span = (start: string, end: string) => (start === end ? formatDate(start) : `${formatDate(start)} to ${formatDate(end)}`)
+
 export default function OverviewPage() {
   const [period, setPeriod] = useState<Period>('today')
   const [from, setFrom] = useState(monthStart())
@@ -127,7 +130,7 @@ export default function OverviewPage() {
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          <Card title="Transaction volume" subtitle={`${formatDate(d.transactionMetrics.periodStart)} to ${formatDate(d.transactionMetrics.periodEnd)}`} aside={
+          <Card title="Transaction volume" subtitle={span(d.transactionMetrics.periodStart, d.transactionMetrics.periodEnd)} aside={
             <div role="group" aria-label="Period" className="flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-slate-100 p-[3px]">
               {PERIODS.map((p) => (
                 <button key={p.key} type="button" aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}
@@ -179,7 +182,7 @@ export default function OverviewPage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <Card title="Mix by type" subtitle={`${formatDate(d.transactionMetrics.periodStart)} to ${formatDate(d.transactionMetrics.periodEnd)}`}>
+          <Card title="Mix by type" subtitle={span(d.transactionMetrics.periodStart, d.transactionMetrics.periodEnd)}>
             {mixTotal === 0 ? <EmptyState title="No volume to chart" /> : (
               <>
                 <div role="img" aria-label={`Cash-in ${formatTzs(b.cashIn.volume)}, withdrawal ${formatTzs(b.cashOut.volume)}`} className="relative mx-auto my-2 h-[190px] w-[190px]">

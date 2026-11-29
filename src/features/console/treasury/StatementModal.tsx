@@ -13,6 +13,7 @@ export type StatementWallet = 'ESCROW' | 'REVENUE' | 'COMPANY_FUNDING' | 'COMMIS
 interface Statement {
   wallet: string
   walletName: string
+  accountNumber: string
   currency: string
   openingBalance: Amount
   totalIn: Amount
@@ -37,7 +38,7 @@ export function StatementModal({ wallet, onClose }: { wallet: StatementWallet; o
   const dateInput = 'h-[38px] rounded-[10px] border border-line px-2.5 text-[13px] font-medium text-ink'
 
   return (
-    <Modal open radius="small" width={960} title={`${STATEMENT_TITLE[wallet]} statement`} subtitle="Every movement, with the balance after each one" onClose={onClose}>
+    <Modal open radius="small" width={960} title={`${STATEMENT_TITLE[wallet]} statement`} subtitle={state.data ? `Account ${state.data.accountNumber} · every movement, with the balance after each one` : 'Every movement, with the balance after each one'} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end gap-2.5">
           <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">From<input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={dateInput} /></label>
