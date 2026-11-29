@@ -68,10 +68,9 @@ export default function TreasuryPage() {
 
       {balances.data && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Company balances">
-          {([['Escrow bank', balances.data.escrowBalance, 'Real money in the trust account', 'ESCROW'], ['Fee revenue', balances.data.revenueBalance, 'Fees customers paid', 'REVENUE'], ['Company funding', balances.data.companyFundingBalance, 'Money the company paid in', 'COMPANY_FUNDING'], ['Commission pool', balances.data.commissionPoolBalance, 'Pays agent commission', 'COMMISSION']] as const).map(([label, value, sub, key]) => (
+          {([['Escrow bank', balances.data.escrowBalance, 'ESCROW'], ['Fee revenue', balances.data.revenueBalance, 'REVENUE'], ['Company funding', balances.data.companyFundingBalance, 'COMPANY_FUNDING'], ['Commission pool', balances.data.commissionPoolBalance, 'COMMISSION']] as const).map(([label, value, key]) => (
             <button key={label} type="button" onClick={() => setStatement(key)} aria-label={`${label}: open statement`} className="flex flex-col rounded-2xl border border-line bg-white p-5 text-left transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-              <span className="text-[13px] font-semibold text-muted">{label}</span><span className="text-xl font-extrabold tabular-nums">{formatTzs(value)}</span><span className="text-xs text-muted">{sub}</span>
-              <span className="mt-2 text-xs font-semibold text-brand-dark">View statement</span>
+              <span className="text-[13px] font-semibold text-muted">{label}</span><span className="text-xl font-extrabold tabular-nums">{formatTzs(value)}</span><span className="mt-2 text-xs font-semibold text-brand-dark">View statement</span>
             </button>
           ))}
         </div>
@@ -104,10 +103,11 @@ export default function TreasuryPage() {
       </div>
 
       {has('TREASURY_OPERATE') && (
-        <div role="tablist" aria-label="Treasury lists" className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full bg-slate-100 p-[3px]">
+        <div role="tablist" aria-label="Treasury lists" className="relative grid w-[400px] max-w-full grid-cols-2 rounded-full bg-slate-100 p-[3px]">
+          <span aria-hidden="true" className={`absolute bottom-[3px] left-[3px] top-[3px] w-[calc(50%-3px)] rounded-full bg-brand shadow-sm transition-transform duration-300 ease-out motion-reduce:transition-none ${tab === 'approvals' ? 'translate-x-full' : 'translate-x-0'}`} />
           {([['requests', 'Treasury requests'], ['approvals', 'Two-person approvals']] as const).map(([key, text]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`h-[34px] shrink-0 rounded-full px-4 text-[13px] font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${tab === key ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}>{text}</button>
+              className={`relative z-10 h-9 rounded-full px-4 text-[13px] font-semibold transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${tab === key ? 'text-white' : 'text-muted hover:text-ink'}`}>{text}</button>
           ))}
         </div>
       )}

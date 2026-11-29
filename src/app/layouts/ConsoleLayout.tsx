@@ -1,4 +1,5 @@
 import { KeyRound, LayoutGrid, List, ScrollText, Store, Tag, Users, UserCog, Vault } from 'lucide-react'
+import { ButtonSizeContext } from '../../shared/ui/buttonSize'
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { api } from '../../shared/api/client'
@@ -57,7 +58,7 @@ export default function ConsoleLayout() {
         <TopBar roleLine="Staff" name={name} initials={initials} email={maskEmail(session?.email)}
           menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)}
           onSignOut={() => setLogoutOpen(true)} />
-        <main id="main" className="flex-1 p-4 lg:p-8"><Outlet /></main>
+        <main id="main" className="data-tables flex-1 p-4 lg:p-8"><ButtonSizeContext.Provider value="sm"><Outlet /></ButtonSizeContext.Provider></main>
       </div>
       <LogoutConfirm open={logoutOpen} onClose={() => setLogoutOpen(false)} />
     </div>

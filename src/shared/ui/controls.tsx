@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { ButtonSizeContext } from './buttonSize'
 import { AlertTriangle, Inbox, Loader2 } from 'lucide-react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { ApiError } from '../api/client'
@@ -20,13 +22,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** Pill button. `loading` disables it, so a double tap cannot submit twice. */
-export function Button({ variant = 'primary', size = 'md', loading, block, className = '', children, disabled, ...rest }: ButtonProps) {
+export function Button({ variant = 'primary', size, loading, block, className = '', children, disabled, ...rest }: ButtonProps) {
+  const fallback = useContext(ButtonSizeContext)
+  const effective = size ?? fallback
   return (
     <button
       {...rest}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex ${size === 'sm' ? 'h-9 px-4 text-sm' : 'h-12 px-6 text-base'} items-center justify-center gap-2 rounded-full font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 ${VARIANTS[variant]} ${block ? 'w-full' : ''} ${className}`}
+      className={`inline-flex ${effective === 'sm' ? 'h-9 px-4 text-sm' : 'h-12 px-6 text-base'} items-center justify-center gap-2 rounded-full font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 ${VARIANTS[variant]} ${block ? 'w-full' : ''} ${className}`}
     >
       {loading && <Loader2 aria-hidden="true" className="animate-spin" size={18} />}
       {children}

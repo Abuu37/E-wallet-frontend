@@ -75,7 +75,7 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead><tr className="text-xs text-muted">
-              <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold">Activity</th><th className="font-semibold">Asked by</th>
+              <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold">Activity</th><th className="font-semibold">Initiated by</th>
               <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold">Approved by</th><th className="font-semibold">Date</th><th className="font-semibold">Status</th><th className="px-5 text-center font-semibold">Action</th>
             </tr></thead>
             <tbody>
@@ -112,8 +112,8 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
             <DetailRow label="Activity">{HELP[detail.type]}</DetailRow>
             <DetailRow label="Reason">{detail.reason}</DetailRow>
             {detail.targetReference && <DetailRow label="Transfer reversed">{detail.targetReference}</DetailRow>}
-            <DetailRow label="Asked by">{detail.requestedBy}</DetailRow>
-            <DetailRow label="Asked on">{formatDateTime(detail.createdAt)}</DetailRow>
+            <DetailRow label="Initiated by">{detail.requestedBy}</DetailRow>
+            <DetailRow label="Initiated on">{formatDateTime(detail.createdAt)}</DetailRow>
             {detail.status === 'APPROVED' && <DetailRow label="Approved by">{detail.decidedBy ?? '—'}</DetailRow>}
             {detail.status === 'REJECTED' && <DetailRow label={detail.decidedBy ? 'Rejected by' : 'Withdrawn by'}>{detail.decidedBy ?? detail.requestedBy}</DetailRow>}
             {detail.decidedAt && <DetailRow label="Decided on">{formatDateTime(detail.decidedAt)}</DetailRow>}

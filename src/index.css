@@ -242,3 +242,32 @@ input:-webkit-autofill:active {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+
+/* Tables in the portals share one rhythm: even gaps between columns, roomier outer edges. Utilities such as px-5 still win. */
+@layer base {
+  .data-tables table th,
+  .data-tables table td {
+    padding-inline: 0.875rem;
+  }
+  .data-tables table th {
+    padding-block: 0.625rem;
+    white-space: nowrap;
+  }
+  .data-tables table td {
+    padding-block: 0.75rem;
+  }
+  .data-tables table th:first-child,
+  .data-tables table td:first-child {
+    padding-inline-start: 1.25rem;
+  }
+  .data-tables table th:last-child,
+  .data-tables table td:last-child {
+    padding-inline-end: 1.25rem;
+  }
+}
+
+@layer base {
+  .data-tables table td.font-mono {
+    white-space: nowrap;
+  }
+}

@@ -84,7 +84,7 @@ export default function TransactionsPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[980px] text-left text-sm">
+              <table className="w-full min-w-[1080px] text-left text-sm">
                 <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Transaction ID</th><th className="font-semibold">Type</th><th className="font-semibold">From</th><th className="font-semibold">To</th>
                   <th className="text-right font-semibold">Amount (TZS)</th><th className="text-right font-semibold">Fee</th><th className="pl-4 font-semibold">Status</th><th className="font-semibold">Date</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
                 <tbody>
@@ -98,7 +98,7 @@ export default function TransactionsPage() {
                       <td className="text-right font-bold tabular-nums">{formatTzs(t.amount, { symbol: false })}</td>
                       <td className="text-right tabular-nums">{formatTzs(t.fee, { symbol: false })}</td>
                       <td className="pl-4"><StatusBadge status={t.status} /></td>
-                      <td className="text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
+                      <td className="whitespace-nowrap text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
                     <td className="px-5 text-center"><RowMenu label={t.reference} items={[{ label: 'View details', onSelect: () => setOpenRef(t.reference) }]} /></td>
                     </tr>
                   ))}

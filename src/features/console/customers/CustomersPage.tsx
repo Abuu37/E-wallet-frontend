@@ -99,7 +99,7 @@ export default function CustomersPage() {
                     <td className="text-right font-bold tabular-nums">{formatTzs(c.wallet?.availableBalance, { symbol: false })}</td>
                     <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${KYC_TONE[c.kycStatus] ?? KYC_TONE.NOT_STARTED}`}>{KYC_LABEL[c.kycStatus] ?? '—'}</span></td>
                     <td><StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /></td>
-                    <td className="text-xs">{formatDate(c.createdAt)}</td>
+                    <td className="whitespace-nowrap text-xs">{formatDate(c.createdAt)}</td>
                     <td className="px-5 text-center"><RowMenu label={c.fullName} items={[{ label: 'View details', onSelect: () => setOpenId(c.customerId) }]} /></td>
                   </tr>
                 ))}

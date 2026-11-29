@@ -97,7 +97,7 @@ export default function AgentsPage() {
                     <td className="tabular-nums">{maskPhone(a.phone)}</td>
                     <td className="text-right font-bold tabular-nums">{formatTzs(a.floatAccount?.balance, { symbol: false })}</td>
                     <td><StatusBadge status={a.status} label={a.status.charAt(0) + a.status.slice(1).toLowerCase()} /></td>
-                    <td className="text-xs">{formatDate(a.createdAt)}</td>
+                    <td className="whitespace-nowrap text-xs">{formatDate(a.createdAt)}</td>
                     <td className="px-5 text-center"><RowMenu label={`${a.firstName} ${a.lastName}`} items={[{ label: 'View details', onSelect: () => setPanel({ kind: 'status', agent: a }) }]} /></td>
                   </tr>
                 ))}

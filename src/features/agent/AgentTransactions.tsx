@@ -74,7 +74,7 @@ export default function AgentTransactions() {
                       <td className="text-right font-bold">{formatTzs(t.amount, { symbol: false })}</td>
                       <td className="text-right font-bold text-teal-700">{Number(t.commission) > 0 ? `+${formatTzs(t.commission, { symbol: false })}` : '—'}</td>
                       <td className="pl-4"><StatusBadge status={t.status} /></td>
-                      <td className="text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
+                      <td className="whitespace-nowrap text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
                     <td className="px-5 text-center"><RowMenu label={t.reference} items={[{ label: 'View details', onSelect: () => setParams({ ref: t.reference }) }]} /></td>
                     </tr>
                   ))}
