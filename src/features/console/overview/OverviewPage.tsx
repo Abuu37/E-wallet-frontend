@@ -1,4 +1,4 @@
-import { AlertTriangle, Building2, Landmark, Receipt, ScrollText, TrendingUp } from 'lucide-react'
+import { AlertTriangle, Building2, ChartColumn, ChartPie, Landmark, Receipt, ScrollText, TrendingUp } from 'lucide-react'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { SortHeader } from '../../../shared/ui/ColumnFilter'
 import { RowMenu } from '../../../shared/ui/RowMenu'
@@ -127,7 +127,7 @@ export default function OverviewPage() {
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          <Card title="Transaction volume" subtitle={span(d.transactionMetrics.periodStart, d.transactionMetrics.periodEnd)} aside={
+          <Card title="Transaction volume" icon={ChartColumn} subtitle={span(d.transactionMetrics.periodStart, d.transactionMetrics.periodEnd)} aside={
             <div role="group" aria-label="Period" className="flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-slate-100 p-[3px]">
               {PERIODS.map((p) => (
                 <button key={p.key} type="button" aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}
@@ -179,7 +179,8 @@ export default function OverviewPage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <Card title="Mix by type" subtitle={span(d.transactionMetrics.periodStart, d.transactionMetrics.periodEnd)}>
+          <Card title="Mix by type" subtitle={span(d.transactionMetrics.periodStart, d.transactionMetrics.periodEnd)} aside={
+            <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-blue-50 text-brand"><ChartPie aria-hidden="true" size={17} /></span>}>
             {mixTotal === 0 ? <EmptyState title="No volume to chart" /> : (
               <>
                 <div role="img" aria-label={`Cash-in ${formatTzs(b.cashIn.volume)}, withdrawal ${formatTzs(b.cashOut.volume)}`} className="relative mx-auto my-2 h-[190px] w-[190px]">
