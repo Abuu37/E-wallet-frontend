@@ -67,11 +67,16 @@ export function SelectField({ id, label, value, onChange, options }: { id: strin
   )
 }
 
-export function TableCard({ title, countText, action, children }: { title: string; countText?: string; action?: ReactNode; children: ReactNode }) {
+/** The small rounded icon that sits left of a table title. */
+export function TitleIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand-dark"><Icon size={16} /></span>
+}
+
+export function TableCard({ title, icon, countText, action, children }: { title: string; icon?: LucideIcon; countText?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title} className="rounded-2xl border border-line bg-white">
-      <div className="flex items-baseline justify-between p-5 pb-2">
-        <h2 className="text-base font-extrabold">{title}</h2>
+      <div className="flex items-center justify-between p-5 pb-2">
+        <h2 className="flex items-center gap-2.5 text-base font-extrabold">{icon && <TitleIcon icon={icon} />}{title}</h2>
         <div className="flex items-center gap-3">{countText && <span className="text-xs text-muted">{countText}</span>}{action}</div>
       </div>
       {children}

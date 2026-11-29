@@ -1,3 +1,4 @@
+import { Inbox } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api, newIdempotencyKey } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
@@ -7,6 +8,8 @@ import { amountOf, formatTzs, normalizeAmount } from '../../../shared/lib/money'
 import { reportError, toast } from '../../../shared/ui/toast'
 import { Button, EmptyState, ErrorState, Field, LoadingState } from '../../../shared/ui/controls'
 import { Modal } from '../../../shared/ui/Modal'
+import { RowMenu } from '../../../shared/ui/RowMenu'
+import { TitleIcon } from '../../../shared/ui/console'
 import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { OperationsSection } from './OperationsSection'
 import { SlipView } from './SlipView'
@@ -21,6 +24,7 @@ export default function TreasuryPage() {
   const { has } = useSession()
   const canManage = has('FLOAT_MANAGE')
   const [payIn, setPayIn] = useState(false)
+  const [tab, setTab] = useState<'requests' | 'approvals'>('requests')
   const [statement, setStatement] = useState<StatementWallet | null>(null)
   const [status, setStatus] = useState('')
   const [type, setType] = useState('')
@@ -99,9 +103,18 @@ export default function TreasuryPage() {
         {filtering && <Button variant="ghost" onClick={() => { setSearch(''); setStatus(''); setType(''); setDate('') }}>Clear</Button>}
       </div>
 
-      <section aria-label="Treasury requests" className="rounded-2xl border border-line bg-white">
-        <div className="flex items-baseline justify-between p-5 pb-2">
-          <h2 className="text-base font-extrabold">Treasury requests</h2>
+      {has('TREASURY_OPERATE') && (
+        <div role="tablist" aria-label="Treasury lists" className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full bg-slate-100 p-[3px]">
+          {([['requests', 'Treasury requests'], ['approvals', 'Two-person approvals']] as const).map(([key, text]) => (
+            <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+              className={`h-[34px] shrink-0 rounded-full px-4 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${tab === key ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}>{text}</button>
+          ))}
+        </div>
+      )}
+
+      <section aria-label="Treasury requests" hidden={tab !== 'requests'} className="rounded-2xl border border-line bg-white">
+        <div className="flex items-center justify-between p-5 pb-2">
+          <h2 className="flex items-center gap-2.5 text-base font-extrabold"><TitleIcon icon={Inbox} />Treasury requests</h2>
           <span className="text-xs text-muted">{rows.length} shown</span>
         </div>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
@@ -111,7 +124,7 @@ export default function TreasuryPage() {
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead><tr className="text-xs text-muted">
                 <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold">Type</th><th className="font-semibold">Account</th>
-                <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold">Requested</th><th className="font-semibold">Status</th><th className="px-5 text-right font-semibold">Action</th></tr></thead>
+                <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold">Requested</th><th className="font-semibold">Status</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {rows.map((r, i) => (
                   <tr key={r.requestId} className="border-t border-line hover:bg-surface">
@@ -122,7 +135,7 @@ export default function TreasuryPage() {
                     <td className="text-right font-bold tabular-nums">{formatTzs(r.amount, { symbol: false })}</td>
                     <td className="pl-4 text-xs">{formatDate(r.createdAt)}</td>
                     <td><StatusBadge status={r.status} /></td>
-                    <td className="px-5 text-right"><Button variant="secondary" className="h-9 px-4 text-sm" onClick={() => setPanel({ kind: 'review', request: r })}>{r.status === 'PENDING' && canManage ? 'Review' : 'View'}</Button></td>
+                    <td className="px-5 text-center"><RowMenu label={r.requestRef} items={[{ label: r.status === 'PENDING' && canManage ? 'Review request' : 'View details', onSelect: () => setPanel({ kind: 'review', request: r }) }]} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -140,7 +153,7 @@ export default function TreasuryPage() {
 
       {statement && <StatementModal wallet={statement} onClose={() => setStatement(null)} />}
 
-      {has('TREASURY_OPERATE') && <OperationsSection payIn={payIn} onPayInClosed={() => setPayIn(false)} />}
+      {has('TREASURY_OPERATE') && <OperationsSection visible={tab === 'approvals'} payIn={payIn} onPayInClosed={() => setPayIn(false)} />}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { ScrollText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
@@ -90,7 +91,7 @@ export default function AuditPage() {
         <DateField id="kf-date" label="Date" value={date} onChange={reset(setDate)} />
       </FilterBar>
 
-      <TableCard title="Entries" countText={state.data ? `${rows.length} of ${state.data.totalElements}` : undefined}
+      <TableCard title="Entries" icon={ScrollText} countText={state.data ? `${rows.length} of ${state.data.totalElements}` : undefined}
         action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
           <EmptyState title={all.length === 0 ? 'No entries yet' : 'Nothing matches these filters.'} description={all.length === 0 ? 'Staff actions such as role changes, treasury decisions and status changes appear here.' : undefined} />

@@ -1,4 +1,5 @@
-import { Copy, Download } from 'lucide-react'
+import { Copy, Download, Receipt } from 'lucide-react'
+import { RowMenu } from '../../shared/ui/RowMenu'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../shared/api/client'
@@ -56,13 +57,13 @@ export default function AgentTransactions() {
         <DateField id="f-date" label="Date" value={date} onChange={reset(setDate)} />
       </FilterBar>
 
-      <TableCard title="Your transactions" countText={`${total} ${total === 1 ? 'transaction' : 'transactions'}`}>
+      <TableCard title="Your transactions" icon={Receipt} countText={`${total} ${total === 1 ? 'transaction' : 'transactions'}`}>
         {data.items.length === 0 ? <EmptyState title={search || type || date ? 'No transactions match these filters.' : 'No transactions yet'} description={search || type || date ? undefined : 'Cash-ins and withdrawals at your till show here.'} /> : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[980px] text-left text-sm">
                 <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">Reference</th><th className="font-semibold">Type</th><th className="font-semibold">Customer</th><th className="font-semibold">Account</th>
-                  <th className="text-right font-semibold">Amount (TZS)</th><th className="text-right font-semibold">You earned</th><th className="pl-4 font-semibold">Status</th><th className="px-5 font-semibold">Date</th></tr></thead>
+                  <th className="text-right font-semibold">Amount (TZS)</th><th className="text-right font-semibold">You earned</th><th className="pl-4 font-semibold">Status</th><th className="font-semibold">Date</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
                 <tbody>
                   {data.items.map((t) => (
                     <tr key={t.reference} {...rowProps(() => setParams({ ref: t.reference }), `Open transaction ${t.reference}`)}>
@@ -73,7 +74,8 @@ export default function AgentTransactions() {
                       <td className="text-right font-bold">{formatTzs(t.amount, { symbol: false })}</td>
                       <td className="text-right font-bold text-teal-700">{Number(t.commission) > 0 ? `+${formatTzs(t.commission, { symbol: false })}` : '—'}</td>
                       <td className="pl-4"><StatusBadge status={t.status} /></td>
-                      <td className="px-5 text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
+                      <td className="text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
+                    <td className="px-5 text-center"><RowMenu label={t.reference} items={[{ label: 'View details', onSelect: () => setParams({ ref: t.reference }) }]} /></td>
                     </tr>
                   ))}
                 </tbody>

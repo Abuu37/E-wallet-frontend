@@ -1,4 +1,5 @@
 import { Ban, ShieldCheck, UserCog, UserX } from 'lucide-react'
+import { RowMenu } from '../../../shared/ui/RowMenu'
 import { useMemo, useState, type FormEvent } from 'react'
 import { ApiError, api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
@@ -50,13 +51,13 @@ export default function StaffPage() {
         <SelectField id="kf-status" label="Status" value={status} onChange={setStatus} options={[['', 'All statuses'], ['ACTIVE', 'Active'], ['SUSPENDED', 'Suspended'], ['DISABLED', 'Disabled']]} />
       </FilterBar>
 
-      <TableCard title="All staff" countText={state.data ? `${rows.length} of ${all.length} staff` : undefined} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
+      <TableCard title="All staff" icon={UserCog} countText={state.data ? `${rows.length} of ${all.length} staff` : undefined} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
           <EmptyState title="Nothing matches these filters." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Staff member</th><th className="font-semibold">Staff no</th><th className="font-semibold">Job title</th><th className="font-semibold">Role</th><th className="font-semibold">Phone</th><th className="px-5 font-semibold">Status</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Staff member</th><th className="font-semibold">Staff no</th><th className="font-semibold">Job title</th><th className="font-semibold">Role</th><th className="font-semibold">Phone</th><th className="font-semibold">Status</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {rows.map((s, i) => (
                   <tr key={s.staffId} {...rowProps(() => setPanel({ kind: 'edit', id: s.staffId }), `Open ${s.firstName} ${s.lastName}`)}>
@@ -66,7 +67,8 @@ export default function StaffPage() {
                     <td>{s.jobTitle}</td>
                     <td><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold">{s.roleName ?? '—'}</span></td>
                     <td className="tabular-nums">{maskPhone(s.phoneNumber)}</td>
-                    <td className="px-5"><StatusBadge status={s.status} label={s.status.charAt(0) + s.status.slice(1).toLowerCase()} /></td>
+                    <td><StatusBadge status={s.status} label={s.status.charAt(0) + s.status.slice(1).toLowerCase()} /></td>
+                    <td className="px-5 text-center"><RowMenu label={`${s.firstName} ${s.lastName}`} items={[{ label: 'View details', onSelect: () => setPanel({ kind: 'edit', id: s.staffId }) }]} /></td>
                   </tr>
                 ))}
               </tbody>

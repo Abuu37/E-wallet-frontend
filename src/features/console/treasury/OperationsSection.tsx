@@ -1,11 +1,13 @@
-import { MoreVertical } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ShieldCheck } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { ApiError, api, newIdempotencyKey } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
 import { formatDate, formatDateTime, formatTime } from '../../../shared/lib/dates'
 import { formatTzs, normalizeAmount } from '../../../shared/lib/money'
 import { Button, EmptyState, ErrorState, Field, LoadingState } from '../../../shared/ui/controls'
 import { Modal } from '../../../shared/ui/Modal'
+import { RowMenu } from '../../../shared/ui/RowMenu'
+import { TitleIcon } from '../../../shared/ui/console'
 import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { toast } from '../../../shared/ui/toast'
 
@@ -31,13 +33,12 @@ const HELP: Record<OpType, string> = {
 }
 
 /** Moves that need two different staff members: sweeps, reversals and escrow corrections (S02b). */
-export function OperationsSection({ payIn = false, onPayInClosed }: { payIn?: boolean; onPayInClosed?: () => void } = {}) {
+export function OperationsSection({ payIn = false, onPayInClosed, visible = true }: { payIn?: boolean; onPayInClosed?: () => void; visible?: boolean } = {}) {
   const ops = useApi<Operation[]>((signal) => api('/treasury/operations', { query: { size: 50 }, signal }), [], 30_000)
   const [creating, setCreating] = useState(false)
   const [rejecting, setRejecting] = useState<Operation | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [detailId, setDetailId] = useState<string | null>(null)
-  const [menu, setMenu] = useState<{ id: string; top: number; right: number } | null>(null)
   const keys = useRef<Record<string, string>>({})
 
   async function approve(op: Operation) {
@@ -53,26 +54,19 @@ export function OperationsSection({ payIn = false, onPayInClosed }: { payIn?: bo
     } finally { setBusyId(null) }
   }
 
-  // The row menu closes on Escape, a click anywhere else, scrolling or resizing.
-  useEffect(() => {
-    if (!menu) return
-    const close = () => setMenu(null)
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    document.addEventListener('click', close)
-    document.addEventListener('keydown', onKey)
-    window.addEventListener('scroll', close, true)
-    window.addEventListener('resize', close)
-    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close) }
-  }, [menu])
-
   const rows = ops.data ?? []
   const detail = rows.find((o) => o.id === detailId) ?? null
-  const menuOp = rows.find((o) => o.id === menu?.id) ?? null
   const canDecide = (o: Operation) => o.status === 'PENDING' && !o.askedByYou
+  const menuItems = (o: Operation) => [
+    { label: 'View details', onSelect: () => setDetailId(o.id) },
+    ...(canDecide(o) ? [{ label: 'Approve', tone: 'success' as const, onSelect: () => void approve(o) }] : []),
+    ...(o.status === 'PENDING' ? [{ label: o.askedByYou ? 'Withdraw request' : 'Reject', tone: 'danger' as const, onSelect: () => setRejecting(o) }] : []),
+  ]
   return (
-    <section aria-label="Two-person approvals" className="rounded-2xl border border-line bg-white">
-      <div className="flex flex-wrap items-start justify-between gap-3 p-5 pb-3">
-        <h2 className="text-base font-extrabold">Two-person approvals</h2>
+    <>
+    <section aria-label="Two-person approvals" hidden={!visible} className="rounded-2xl border border-line bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
+        <h2 className="flex items-center gap-2.5 text-base font-extrabold"><TitleIcon icon={ShieldCheck} />Two-person approvals</h2>
         <Button onClick={() => setCreating(true)}>New request</Button>
       </div>
       {ops.loading && !ops.data ? <LoadingState /> : ops.error && !ops.data ? <ErrorState error={ops.error} onRetry={ops.reload} /> : rows.length === 0 ? (
@@ -95,26 +89,14 @@ export function OperationsSection({ payIn = false, onPayInClosed }: { payIn?: bo
                   <td className="pl-4">{o.status === 'APPROVED' && o.decidedBy ? o.decidedBy : <span className="text-muted">—</span>}</td>
                   <td className="whitespace-nowrap"><span className="block">{formatDate(o.createdAt)}</span><span className="text-[11px] text-muted">{formatTime(o.createdAt)}</span></td>
                   <td><StatusBadge status={o.status} /></td>
-                  <td className="px-5 text-center">
-                    <button type="button" aria-label={`Actions for ${o.opRef}`} aria-haspopup="menu" aria-expanded={menu?.id === o.id}
-                      onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setMenu(menu?.id === o.id ? null : { id: o.id, top: r.bottom + 4, right: window.innerWidth - r.right }) }}
-                      className={`inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${menu?.id === o.id ? 'bg-slate-100' : 'bg-white'}`}>
-                      <MoreVertical aria-hidden="true" size={16} />
-                    </button>
-                  </td>
+                  <td className="px-5 text-center"><RowMenu label={o.opRef} items={menuItems(o)} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      {menu && menuOp && (
-        <div role="menu" style={{ top: menu.top, right: menu.right }} onClick={(e) => e.stopPropagation()} className="fixed z-50 w-44 rounded-xl border border-line bg-white p-1.5 text-left shadow-xl">
-          <button type="button" role="menuitem" onClick={() => { setMenu(null); setDetailId(menuOp.id) }} className="h-9 w-full rounded-lg px-2.5 text-left text-[13px] font-medium hover:bg-slate-50">View details</button>
-          {canDecide(menuOp) && <button type="button" role="menuitem" onClick={() => { setMenu(null); void approve(menuOp) }} className="h-9 w-full rounded-lg px-2.5 text-left text-[13px] font-medium text-teal-800 hover:bg-slate-50">Approve</button>}
-          {menuOp.status === 'PENDING' && <button type="button" role="menuitem" onClick={() => { setMenu(null); setRejecting(menuOp) }} className="h-9 w-full rounded-lg px-2.5 text-left text-[13px] font-medium text-rose-700 hover:bg-slate-50">{menuOp.askedByYou ? 'Withdraw request' : 'Reject'}</button>}
-        </div>
-      )}
+    </section>
       <SidePanel open={Boolean(detail)} title={detail ? LABEL[detail.type] : ''} subtitle={detail?.opRef} onClose={() => setDetailId(null)}
         footer={detail && (detail.status === 'PENDING' ? (detail.askedByYou ? (
           <div className="flex flex-col gap-2"><p className="text-center text-xs text-muted">Waiting for a second staff member to approve it.</p>
@@ -143,7 +125,7 @@ export function OperationsSection({ payIn = false, onPayInClosed }: { payIn?: bo
       {(creating || payIn) && <NewOperation initialType={payIn && !creating ? 'ADJUSTMENT_PAY_IN' : 'SWEEP'}
         onClose={() => { setCreating(false); onPayInClosed?.() }} onDone={() => { setCreating(false); onPayInClosed?.(); ops.reload() }} />}
       {rejecting && <RejectDialog op={rejecting} onClose={() => setRejecting(null)} onDone={() => { setRejecting(null); ops.reload() }} />}
-    </section>
+    </>
   )
 }
 

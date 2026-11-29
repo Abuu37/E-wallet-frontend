@@ -1,5 +1,6 @@
-import { AlertTriangle, Building2, Landmark, MoreVertical, Receipt, ScrollText, TrendingUp } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { AlertTriangle, Building2, Landmark, Receipt, ScrollText, TrendingUp } from 'lucide-react'
+import { RowMenu } from '../../../shared/ui/RowMenu'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../../../shared/api/client'
@@ -36,11 +37,11 @@ function waited(iso: string): { text: string; late: boolean } {
   return { text, late: mins > 15 }
 }
 
-function Card({ title, subtitle, children, aside, tone = 'plain' }: { title: string; subtitle?: string; children: React.ReactNode; aside?: React.ReactNode; tone?: 'plain' | 'warn' }) {
+function Card({ title, icon: Icon, subtitle, children, aside, tone = 'plain' }: { title: string; icon?: React.ComponentType<{ size?: number }>; subtitle?: string; children: React.ReactNode; aside?: React.ReactNode; tone?: 'plain' | 'warn' }) {
   return (
     <section aria-label={title} className={`rounded-2xl border bg-white p-5 ${tone === 'warn' ? 'border-orange-200' : 'border-line'}`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col"><h2 className="text-[17px] font-bold">{title}</h2>{subtitle && <span className="text-[13px] text-muted">{subtitle}</span>}</div>
+        <div className="flex flex-col"><h2 className="flex items-center gap-2.5 text-[17px] font-bold">{Icon && <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand-dark"><Icon size={16} /></span>}{title}</h2>{subtitle && <span className="text-[13px] text-muted">{subtitle}</span>}</div>
         {aside}
       </div>
       {children}
@@ -70,23 +71,12 @@ export default function OverviewPage() {
   const [period, setPeriod] = useState<Period>('today')
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(todayInDar())
-  const [menuFor, setMenuFor] = useState<string | null>(null)
   const [detail, setDetail] = useState<Recent | null>(null)
 
   const query = period === 'month'
     ? { range: 'custom', from: monthStart(), to: todayInDar() }
     : period === 'custom' ? { range: 'custom', from, to } : { range: period }
   const state = useApi<OverviewResponse>((signal) => api('/admin/dashboard/overview', { query, signal }), [period, from, to], 30_000)
-
-  // A row menu closes on Escape or a click anywhere else.
-  useEffect(() => {
-    if (!menuFor) return
-    const close = () => setMenuFor(null)
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    document.addEventListener('click', close)
-    document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', onKey) }
-  }, [menuFor])
 
   if (state.loading && !state.data) return <LoadingState label="Loading overview…" />
   if (state.error && !state.data) return <ErrorState error={state.error} onRetry={state.reload} />
@@ -107,7 +97,6 @@ export default function OverviewPage() {
   const rangeLabel = period === 'today' ? 'today' : period === 'week' ? 'this week' : period === 'month' ? 'this month' : 'in range'
 
   async function copyRef(ref: string) {
-    setMenuFor(null)
     try { await navigator.clipboard.writeText(ref); toast.success('Reference copied', { description: ref }) } catch { toast.error('Could not copy', { description: 'Select the reference and copy it by hand.' }) }
   }
 
@@ -161,7 +150,7 @@ export default function OverviewPage() {
             )}
           </Card>
 
-          <Card title={`Float requests · ${pending.count} pending`} aside={<Link to="/console/treasury" className="text-[13px] font-semibold text-brand-dark no-underline hover:underline">Open treasury</Link>}>
+          <Card title={`Float requests · ${pending.count} pending`} icon={Building2} aside={<Link to="/console/treasury" className="text-[13px] font-semibold text-brand-dark no-underline hover:underline">Open treasury</Link>}>
             {pending.recentRequests.length === 0 ? <EmptyState title="No pending float requests" /> : (
               <ul>
                 {pending.recentRequests.map((r) => {
@@ -218,7 +207,7 @@ export default function OverviewPage() {
         </div>
       </div>
 
-      <Card title="Recent transactions" aside={<span className="text-[13px] text-muted">Latest {d.recentTransactions.length}</span>}>
+      <Card title="Recent transactions" icon={Receipt} aside={<span className="text-[13px] text-muted">Latest {d.recentTransactions.length}</span>}>
         {d.recentTransactions.length === 0 ? <EmptyState title="No transactions yet" /> : (
           <div className="-mx-5 overflow-x-auto">
             <table className="w-full min-w-[1040px] text-left text-[13px]">
@@ -241,19 +230,7 @@ export default function OverviewPage() {
                     <td className="text-right font-bold tabular-nums">{formatTzs(t.amount, { symbol: false })}</td>
                     <td className="pl-4"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[t.status] ?? 'bg-slate-100 text-slate-700'}`}>{titleCase(t.status)}</span></td>
                     <td><span className="block">{formatDate(t.createdAt)}</span><span className="text-[11px] text-muted">{formatTime(t.createdAt)}</span></td>
-                    <td className="relative px-5 text-center">
-                      <button type="button" aria-label={`Actions for ${t.referenceNo}`} aria-expanded={menuFor === t.referenceNo} aria-haspopup="menu"
-                        onClick={(e) => { e.stopPropagation(); setMenuFor(menuFor === t.referenceNo ? null : t.referenceNo) }}
-                        className={`inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${menuFor === t.referenceNo ? 'bg-slate-100' : 'bg-white'}`}>
-                        <MoreVertical aria-hidden="true" size={16} />
-                      </button>
-                      {menuFor === t.referenceNo && (
-                        <div role="menu" className="absolute right-6 top-11 z-20 w-48 rounded-xl border border-line bg-white p-1.5 text-left shadow-xl">
-                          <button type="button" role="menuitem" onClick={() => { setMenuFor(null); setDetail(t) }} className="h-9 w-full rounded-lg px-2.5 text-left text-[13px] font-medium hover:bg-slate-50">View details</button>
-                          <button type="button" role="menuitem" onClick={() => void copyRef(t.referenceNo)} className="h-9 w-full rounded-lg px-2.5 text-left text-[13px] font-medium hover:bg-slate-50">Copy reference</button>
-                        </div>
-                      )}
-                    </td>
+                    <td className="px-5 text-center"><RowMenu label={t.referenceNo} items={[{ label: 'View details', onSelect: () => setDetail(t) }, { label: 'Copy reference', onSelect: () => void copyRef(t.referenceNo) }]} /></td>
                   </tr>
                 ))}
               </tbody>

@@ -1,4 +1,5 @@
 import { Banknote, Lock, UserCheck, Users } from 'lucide-react'
+import { RowMenu } from '../../../shared/ui/RowMenu'
 import { useMemo, useState } from 'react'
 import { api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
@@ -81,13 +82,13 @@ export default function CustomersPage() {
         <DateField id="f-date" value={date} onChange={setDate} />
       </FilterBar>
 
-      <TableCard title="All customers" countText={state.data ? `${rows.length} of ${s?.totalCustomers ?? rows.length} customers` : undefined} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
+      <TableCard title="All customers" icon={Users} countText={state.data ? `${rows.length} of ${s?.totalCustomers ?? rows.length} customers` : undefined} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
           <EmptyState title="Nobody matches these filters." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-left text-sm">
-              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Customer</th><th className="font-semibold">Phone</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Balance (TZS)</th><th className="font-semibold">Identity</th><th className="font-semibold">Status</th><th className="px-5 font-semibold">Joined</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Customer</th><th className="font-semibold">Phone</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Balance (TZS)</th><th className="font-semibold">Identity</th><th className="font-semibold">Status</th><th className="font-semibold">Joined</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {rows.map((c, i) => (
                   <tr key={c.customerId} {...rowProps(() => setOpenId(c.customerId), `Open ${c.fullName}`)}>
@@ -98,7 +99,8 @@ export default function CustomersPage() {
                     <td className="text-right font-bold tabular-nums">{formatTzs(c.wallet?.availableBalance, { symbol: false })}</td>
                     <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${KYC_TONE[c.kycStatus] ?? KYC_TONE.NOT_STARTED}`}>{KYC_LABEL[c.kycStatus] ?? '—'}</span></td>
                     <td><StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /></td>
-                    <td className="px-5 text-xs">{formatDate(c.createdAt)}</td>
+                    <td className="text-xs">{formatDate(c.createdAt)}</td>
+                    <td className="px-5 text-center"><RowMenu label={c.fullName} items={[{ label: 'View details', onSelect: () => setOpenId(c.customerId) }]} /></td>
                   </tr>
                 ))}
               </tbody>

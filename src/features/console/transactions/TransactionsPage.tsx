@@ -1,3 +1,5 @@
+import { ArrowLeftRight } from 'lucide-react'
+import { RowMenu } from '../../../shared/ui/RowMenu'
 import { useMemo, useState } from 'react'
 import { api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
@@ -75,7 +77,7 @@ export default function TransactionsPage() {
         <DateField id="m-date" label="Date" value={date} onChange={reset(setDate)} />
       </FilterBar>
 
-      <TableCard title="Transactions" countText={state.data ? `${rows.length} shown${truncated ? ` · latest ${all.length} of ${state.data.totalElements}` : ''}` : undefined}
+      <TableCard title="Transactions" icon={ArrowLeftRight} countText={state.data ? `${rows.length} shown${truncated ? ` · latest ${all.length} of ${state.data.totalElements}` : ''}` : undefined}
         action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
           <EmptyState title="No transactions match these filters." />
@@ -84,7 +86,7 @@ export default function TransactionsPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[980px] text-left text-sm">
                 <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Transaction ID</th><th className="font-semibold">Type</th><th className="font-semibold">From</th><th className="font-semibold">To</th>
-                  <th className="text-right font-semibold">Amount (TZS)</th><th className="text-right font-semibold">Fee</th><th className="pl-4 font-semibold">Status</th><th className="px-5 font-semibold">Date</th></tr></thead>
+                  <th className="text-right font-semibold">Amount (TZS)</th><th className="text-right font-semibold">Fee</th><th className="pl-4 font-semibold">Status</th><th className="font-semibold">Date</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
                 <tbody>
                   {shown.map((t, i) => (
                     <tr key={t.reference} {...rowProps(() => setOpenRef(t.reference), `Open transaction ${t.reference}`)}>
@@ -96,7 +98,8 @@ export default function TransactionsPage() {
                       <td className="text-right font-bold tabular-nums">{formatTzs(t.amount, { symbol: false })}</td>
                       <td className="text-right tabular-nums">{formatTzs(t.fee, { symbol: false })}</td>
                       <td className="pl-4"><StatusBadge status={t.status} /></td>
-                      <td className="px-5 text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
+                      <td className="text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
+                    <td className="px-5 text-center"><RowMenu label={t.reference} items={[{ label: 'View details', onSelect: () => setOpenRef(t.reference) }]} /></td>
                     </tr>
                   ))}
                 </tbody>

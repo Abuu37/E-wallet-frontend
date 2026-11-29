@@ -96,7 +96,7 @@ export default function AgentCommission() {
         <DateField id="f-date" label="Date" value={date} onChange={reset(setDate)} />
       </FilterBar>
 
-      <TableCard title="Commission history" countText={`${rows.length} shown`} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows, own)} />}>
+      <TableCard title="Commission history" icon={Coins} countText={`${rows.length} shown`} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows, own)} />}>
         {rows.length === 0 ? <EmptyState title="No commission matches these filters." /> : (
           <>
             <div className="overflow-x-auto">
