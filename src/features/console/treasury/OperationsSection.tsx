@@ -17,7 +17,7 @@ interface Operation {
 }
 
 const LABEL: Record<OpType, string> = {
-  SWEEP: 'Sweep revenue to the company bank',
+  SWEEP: 'Sweep fee revenue to the company bank',
   REVERSAL: 'Reverse a wrong transfer',
   ADJUSTMENT_PAY_IN: 'Escrow correction: company paid in',
   ADJUSTMENT_CHARGE: 'Escrow correction: bank charge',
@@ -25,7 +25,7 @@ const LABEL: Record<OpType, string> = {
 const HELP: Record<OpType, string> = {
   SWEEP: 'Revenue and escrow both go down, and the money is paid to the company bank.',
   REVERSAL: 'A new opposite entry takes the amount back from the recipient and returns the fee. Nothing is edited or deleted.',
-  ADJUSTMENT_PAY_IN: 'The company paid its own money into the escrow account: escrow and revenue both go up.',
+  ADJUSTMENT_PAY_IN: 'The company paid its own money into the escrow account: escrow and Company funding both go up. Fee revenue is not touched.',
   ADJUSTMENT_CHARGE: 'The bank took a charge from the escrow account: escrow and revenue both go down.',
 }
 

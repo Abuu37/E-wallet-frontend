@@ -10,6 +10,7 @@ export interface OverviewResponse {
     escrowBankBalance: Amount
     commissionPoolBalance: Amount
     companyRevenueBalance: Amount
+    companyFundingBalance: Amount
     totalAgentFloatBalance: Amount
     totalAgentCommissionBalance: Amount
     totalCustomerWalletBalance: Amount

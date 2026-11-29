@@ -61,8 +61,8 @@ export default function TreasuryPage() {
       )}
 
       {balances.data && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Company balances">
-          {([['Escrow bank', balances.data.escrowBalance, 'Real money in the trust account'], ['Revenue', balances.data.revenueBalance, 'Fees kept by WalletPesa'], ['Commission pool', balances.data.commissionPoolBalance, 'Pays agent commission']] as const).map(([label, value, sub]) => (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Company balances">
+          {([['Escrow bank', balances.data.escrowBalance, 'Real money in the trust account'], ['Fee revenue', balances.data.revenueBalance, 'Fees customers paid'], ['Company funding', balances.data.companyFundingBalance, 'Money the company paid in'], ['Commission pool', balances.data.commissionPoolBalance, 'Pays agent commission']] as const).map(([label, value, sub]) => (
             <div key={label} className="rounded-2xl border border-line bg-white p-5"><span className="text-[13px] font-semibold text-muted">{label}</span><p className="text-xl font-extrabold tabular-nums">{formatTzs(value)}</p><span className="text-xs text-muted">{sub}</span></div>
           ))}
         </div>
@@ -130,7 +130,7 @@ export default function TreasuryPage() {
         <ReviewPanel request={panel.request} canManage={canManage} onClose={() => setPanel(null)} onDone={() => { setPanel(null); state.reload() }} />
       )}
       {panel?.kind === 'refill' && (
-        <RefillPanel onClose={() => setPanel(null)} onDone={() => { setPanel(null); state.reload(); balances.reload() }} />
+        <RefillPanel balances={balances.data} onClose={() => setPanel(null)} onDone={() => { setPanel(null); state.reload(); balances.reload() }} />
       )}
 
       {has('TREASURY_OPERATE') && <OperationsSection payIn={payIn} onPayInClosed={() => setPayIn(false)} />}
@@ -208,7 +208,9 @@ function ReviewPanel({ request: r, canManage, onClose, onDone }: { request: Trea
   )
 }
 
-function RefillPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+function RefillPanel({ balances, onClose, onDone }: { balances: TreasuryBalances | null | undefined; onClose: () => void; onDone: () => void }) {
+  const funding = Number(amountOf(balances?.companyFundingBalance ?? 0))
+  const [source, setSource] = useState<'COMPANY_FUNDING' | 'REVENUE'>(funding > 0 ? 'COMPANY_FUNDING' : 'REVENUE')
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
   const [busy, setBusy] = useState(false)
@@ -220,8 +222,8 @@ function RefillPanel({ onClose, onDone }: { onClose: () => void; onDone: () => v
   async function submit() {
     setBusy(true); setError(null)
     try {
-      await api('/treasury/commission/topup', { method: 'POST', body: { amount: clean, description: description.trim() }, idempotencyKey: attemptKey })
-      toast.success('Commission pool refilled', { description: 'The money moved from revenue to the commission pool.' })
+      await api('/treasury/commission/topup', { method: 'POST', body: { amount: clean, description: description.trim(), source }, idempotencyKey: attemptKey })
+      toast.success('Commission pool refilled', { description: source === 'COMPANY_FUNDING' ? 'The money moved from Company funding to the commission pool.' : 'The money moved from fee revenue to the commission pool.' })
       onDone()
     } catch (err) {
       setError(reportError(err, 'Pool not refilled', 'Could not refill the commission pool.'))
@@ -229,13 +231,17 @@ function RefillPanel({ onClose, onDone }: { onClose: () => void; onDone: () => v
   }
 
   return (
-    <Modal open radius="small" width={480} title="Refill commission pool" subtitle="From revenue · one finance staff member" onClose={onClose}
+    <Modal open radius="small" width={480} title="Refill commission pool" subtitle="One finance staff member" onClose={onClose}
       footer={<div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
         <Button block loading={busy} disabled={!valid} onClick={() => void submit()}>Refill pool {valid ? `with ${formatTzs(clean)}` : ''}</Button></div>}>
       <div className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">Take the money from
+          <select value={source} onChange={(e) => setSource(e.target.value as 'COMPANY_FUNDING' | 'REVENUE')} className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal">
+            <option value="COMPANY_FUNDING">Company funding · {formatTzs(balances?.companyFundingBalance ?? 0)}</option>
+            <option value="REVENUE">Fee revenue · {formatTzs(balances?.revenueBalance ?? 0)}</option></select></label>
         <Field label="Amount (TZS)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} hint="Whole shillings, e.g. 5,000,000" />
         <Field label="Description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={255} hint="Why the pool needs funding, e.g. start of month" />
-        <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Sandbox · demo money. The money moves from revenue to the commission pool straight away, and agents are paid their commission from it. It must be covered by the revenue balance.</p>
+        <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Sandbox · demo money. The money moves to the commission pool straight away, and agents are paid their commission from it. It must be covered by the balance you choose.</p>
       </div>
     </Modal>
   )

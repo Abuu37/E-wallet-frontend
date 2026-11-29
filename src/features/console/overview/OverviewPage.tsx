@@ -115,11 +115,12 @@ export default function OverviewPage() {
         <span className="text-[13px] text-muted">Refreshed {refreshed} · every 30 s</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
         <Kpi dark label="Escrow bank" value={formatCompact(d.liquidityCards.escrowBankBalance)} unit="TZS" sub="Ledger escrow wallet · backs all e-money" icon={Landmark} iconClass="bg-white/10 text-white" />
         <Kpi label="Commission pool" value={formatCompact(d.liquidityCards.commissionPoolBalance)} unit="TZS" sub={Number(amountOf(d.liquidityCards.commissionPoolBalance)) < 100_000 ? 'Pool is low: refill it from revenue' : 'Pays agents their commission'} icon={Building2} iconClass={Number(amountOf(d.liquidityCards.commissionPoolBalance)) < 100_000 ? 'bg-orange-50 text-orange-700' : 'bg-slate-100 text-slate-600'} subClass={Number(amountOf(d.liquidityCards.commissionPoolBalance)) < 100_000 ? 'font-bold text-orange-700' : undefined} />
         <Kpi label="Transactions" value={d.transactionMetrics.totalCount.toLocaleString('en-US')} sub={`Completed ${rangeLabel}`} icon={Receipt} subClass="text-green-600" />
-        <Kpi label="Revenue" value={formatCompact(d.liquidityCards.companyRevenueBalance)} unit="TZS" sub="Fees collected to date" icon={TrendingUp} iconClass="bg-green-50 text-green-600" subClass="text-green-600" />
+        <Kpi label="Fee revenue" value={formatCompact(d.liquidityCards.companyRevenueBalance)} unit="TZS" sub="Fees collected to date" icon={TrendingUp} iconClass="bg-green-50 text-green-600" subClass="text-green-600" />
+        <Kpi label="Company funding" value={formatCompact(d.liquidityCards.companyFundingBalance)} unit="TZS" sub="Company money paid into escrow" icon={Landmark} iconClass="bg-slate-100 text-slate-600" />
         <Kpi label="Ledger status" value={balanced ? 'Balanced' : 'Not balanced'} sub={`Checked ${refreshed}`} icon={ScrollText}
           valueClass={balanced ? 'text-green-700' : 'text-red-700'} iconClass={balanced ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'} subClass={balanced ? undefined : 'font-bold text-red-700'} />
       </div>
