@@ -1,4 +1,6 @@
 import { Ban, ShieldCheck, UserCog, UserX } from 'lucide-react'
+import { PAGE_SIZE } from '../../../shared/lib/paging'
+import { Pager } from '../../../shared/ui/Pager'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { useMemo, useState, type FormEvent } from 'react'
 import { ApiError, api } from '../../../shared/api/client'
@@ -27,11 +29,15 @@ export default function StaffPage() {
   const state = useApi<StaffRow[] | { staff?: StaffRow[] }>((signal) => api('/staff', { signal }), [])
   const all: StaffRow[] = useMemo(() => (Array.isArray(state.data) ? state.data : state.data?.staff ?? []), [state.data])
 
+  const [page, setPage] = useState(0)
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
     return all.filter((s) => (!status || s.status === status)
       && (!q || [`${s.firstName} ${s.lastName}`, s.staffNo, s.phoneNumber, s.jobTitle].some((v) => v?.toLowerCase().includes(q))))
   }, [all, search, status])
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const current = Math.min(page, pages - 1)
+  const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
   const count = (st: string) => all.filter((s) => s.status === st).length
 
   return (
@@ -55,13 +61,14 @@ export default function StaffPage() {
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
           <EmptyState title="Nothing matches these filters." />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+<div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Staff member</th><th className="font-semibold">Staff no</th><th className="font-semibold">Job title</th><th className="font-semibold">Role</th><th className="font-semibold">Phone</th><th className="font-semibold">Status</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
-                {rows.map((s, i) => (
+                {shown.map((s, i) => (
                   <tr key={s.staffId} {...rowProps(() => setPanel({ kind: 'edit', id: s.staffId }), `Open ${s.firstName} ${s.lastName}`)}>
-                    <td className="px-5 py-3 text-muted">{i + 1}</td>
+                    <td className="px-5 py-3 text-muted">{current * PAGE_SIZE + i + 1}</td>
                     <td><PersonCell name={`${s.firstName} ${s.lastName}`} sub={s.jobTitle} /></td>
                     <td className="font-mono text-xs">{s.staffNo}</td>
                     <td>{s.jobTitle}</td>
@@ -74,6 +81,8 @@ export default function StaffPage() {
               </tbody>
             </table>
           </div>
+          <Pager page={current} pages={pages} onPage={setPage} />
+        </>
         )}
       </TableCard>
 

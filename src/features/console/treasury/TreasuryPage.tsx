@@ -1,4 +1,6 @@
 import { Inbox } from 'lucide-react'
+import { PAGE_SIZE } from '../../../shared/lib/paging'
+import { Pager } from '../../../shared/ui/Pager'
 import { useMemo, useState } from 'react'
 import { api, newIdempotencyKey } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
@@ -36,6 +38,7 @@ export default function TreasuryPage() {
   const state = useApi<TreasuryList>((signal) => api('/treasury/requests', { query: { status: status || undefined, size: 100 }, signal }), [status], 30_000)
 
   // The server filters by status; search, type and date narrow the loaded page in the browser.
+  const [page, setPage] = useState(0)
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (state.data?.requests ?? []).filter((r) =>
@@ -43,6 +46,9 @@ export default function TreasuryPage() {
       && (!date || r.createdAt.slice(0, 10) === date)
       && (!q || [r.agentName, r.agentNumber, r.requestRef, r.accountNumber, r.requestedByUserName].some((v) => v?.toLowerCase().includes(q))))
   }, [state.data, type, date, search])
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const current = Math.min(page, pages - 1)
+  const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
 
   const summary = state.data?.summary
   const filtering = Boolean(search || status || type || date)
@@ -120,15 +126,16 @@ export default function TreasuryPage() {
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
           <EmptyState title="No requests match these filters." />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+<div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead><tr className="text-xs text-muted">
                 <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold">Type</th><th className="font-semibold">Account</th>
                 <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold">Requested</th><th className="font-semibold">Status</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
-                {rows.map((r, i) => (
+                {shown.map((r, i) => (
                   <tr key={r.requestId} className="border-t border-line hover:bg-surface">
-                    <td className="px-5 py-3 text-muted">{i + 1}</td>
+                    <td className="px-5 py-3 text-muted">{current * PAGE_SIZE + i + 1}</td>
                     <td className="font-mono text-xs">{r.requestRef}</td>
                     <td><span className="inline-flex items-center gap-2"><span aria-hidden="true" className={`h-2 w-2 rounded-full ${isRetired(r.requestType) ? 'bg-slate-300' : 'bg-accent'}`} />{TYPE_LABEL[r.requestType]}</span></td>
                     <td>{r.agentName ? <><b className="block">{r.agentName}</b><span className="text-xs text-muted">{r.accountNumber}</span></> : <span className="text-muted">Company ledger</span>}</td>
@@ -141,6 +148,8 @@ export default function TreasuryPage() {
               </tbody>
             </table>
           </div>
+          <Pager page={current} pages={pages} onPage={setPage} />
+        </>
         )}
       </section>
 

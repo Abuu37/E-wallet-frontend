@@ -1,4 +1,6 @@
 import { ShieldCheck } from 'lucide-react'
+import { PAGE_SIZE } from '../../../shared/lib/paging'
+import { Pager } from '../../../shared/ui/Pager'
 import { useRef, useState } from 'react'
 import { ApiError, api, newIdempotencyKey } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
@@ -54,7 +56,11 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
     } finally { setBusyId(null) }
   }
 
+  const [page, setPage] = useState(0)
   const rows = ops.data ?? []
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const current = Math.min(page, pages - 1)
+  const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
   const detail = rows.find((o) => o.id === detailId) ?? null
   const canDecide = (o: Operation) => o.status === 'PENDING' && !o.askedByYou
   const menuItems = (o: Operation) => [
@@ -72,16 +78,17 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
       {ops.loading && !ops.data ? <LoadingState /> : ops.error && !ops.data ? <ErrorState error={ops.error} onRetry={ops.reload} /> : rows.length === 0 ? (
         <EmptyState title="Nothing waiting" />
       ) : (
-        <div className="overflow-x-auto">
+        <>
+<div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead><tr className="text-xs text-muted">
               <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold">Activity</th><th className="font-semibold">Initiated by</th>
               <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold">Approved by</th><th className="font-semibold">Date</th><th className="font-semibold">Status</th><th className="px-5 text-center font-semibold">Action</th>
             </tr></thead>
             <tbody>
-              {rows.map((o, i) => (
+              {shown.map((o, i) => (
                 <tr key={o.id} onClick={() => setDetailId(o.id)} className="cursor-pointer border-t border-line align-middle hover:bg-slate-50">
-                  <td className="px-5 py-3 text-muted">{i + 1}</td>
+                  <td className="px-5 py-3 text-muted">{current * PAGE_SIZE + i + 1}</td>
                   <td className="font-mono text-xs">{o.opRef}</td>
                   <td className="max-w-[260px] font-semibold">{LABEL[o.type]}</td>
                   <td>{o.requestedBy}</td>
@@ -95,6 +102,8 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
             </tbody>
           </table>
         </div>
+          <Pager page={current} pages={pages} onPage={setPage} />
+        </>
       )}
     </section>
       <SidePanel open={Boolean(detail)} title={detail ? LABEL[detail.type] : ''} subtitle={detail?.opRef} onClose={() => setDetailId(null)}

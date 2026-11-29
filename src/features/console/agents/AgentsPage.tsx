@@ -1,4 +1,6 @@
 import { Banknote, Store, UserCheck, UserX } from 'lucide-react'
+import { PAGE_SIZE } from '../../../shared/lib/paging'
+import { Pager } from '../../../shared/ui/Pager'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { useFormik } from 'formik'
 import { useMemo, useState } from 'react'
@@ -52,12 +54,16 @@ export default function AgentsPage() {
   const state = useApi<AgentList>((signal) => api('/agents', { query: { status: status || undefined, size: 100 }, signal }), [status])
 
   const regions = useMemo(() => [...new Set((state.data?.agents ?? []).map((a) => a.regionName).filter((r): r is string => Boolean(r)))].sort(), [state.data])
+  const [page, setPage] = useState(0)
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (state.data?.agents ?? []).filter((a) =>
       (!region || a.regionName === region) && (!date || a.createdAt?.slice(0, 10) === date)
       && (!q || [`${a.firstName} ${a.lastName}`, a.agentNumber, a.phone].some((v) => v?.toLowerCase().includes(q))))
   }, [state.data, search, region, date])
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const current = Math.min(page, pages - 1)
+  const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
 
   const s = state.data?.summary
   const canUpdate = has('USER_UPDATE')
@@ -84,17 +90,18 @@ export default function AgentsPage() {
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
           <EmptyState title="Nobody matches these filters." />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+<div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Agent ID</th><th className="font-semibold">Agent</th><th className="font-semibold">Region</th><th className="font-semibold">Phone</th><th className="text-right font-semibold">Float (TZS)</th><th className="font-semibold">Status</th><th className="font-semibold">Joined</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
-                {rows.map((a, i) => (
+                {shown.map((a, i) => (
                   <tr key={a.agentId} {...rowProps(() => setPanel({ kind: 'status', agent: a }), `Open ${a.firstName} ${a.lastName}`)}>
-                    <td className="px-5 py-3 text-muted">{i + 1}</td>
+                    <td className="px-5 py-3 text-muted">{current * PAGE_SIZE + i + 1}</td>
                     <td className="font-mono text-xs">{a.agentNumber}</td>
                     <td><PersonCell name={`${a.firstName} ${a.lastName}`} sub={a.districtName} /></td>
                     <td>{a.regionName ?? '—'}</td>
-                    <td className="tabular-nums">{maskPhone(a.phone)}</td>
+                    <td className="whitespace-nowrap tabular-nums">{a.phone}</td>
                     <td className="text-right font-bold tabular-nums">{formatTzs(a.floatAccount?.balance, { symbol: false })}</td>
                     <td><StatusBadge status={a.status} label={a.status.charAt(0) + a.status.slice(1).toLowerCase()} /></td>
                     <td className="whitespace-nowrap text-xs">{formatDate(a.createdAt)}</td>
@@ -104,6 +111,8 @@ export default function AgentsPage() {
               </tbody>
             </table>
           </div>
+          <Pager page={current} pages={pages} onPage={setPage} />
+        </>
         )}
       </TableCard>
 

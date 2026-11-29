@@ -76,7 +76,7 @@ export default function AuditPage() {
       && (!q || [e.actorName, actionLabel(e.action), targetOf(e), e.reason].some((v) => v?.toLowerCase().includes(q))))
   }, [all, search, module, staff, date])
 
-  const PAGE = 15
+  const PAGE = 10
   const pages = Math.max(1, Math.ceil(rows.length / PAGE))
   const shown = rows.slice(page * PAGE, page * PAGE + PAGE)
 

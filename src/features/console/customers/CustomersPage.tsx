@@ -1,4 +1,6 @@
 import { Banknote, Lock, UserCheck, Users } from 'lucide-react'
+import { PAGE_SIZE } from '../../../shared/lib/paging'
+import { Pager } from '../../../shared/ui/Pager'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { useMemo, useState } from 'react'
 import { api } from '../../../shared/api/client'
@@ -58,10 +60,14 @@ export default function CustomersPage() {
   const [openId, setOpenId] = useState<string | null>(null)
   const state = useApi<CustomerList>((signal) => api('/customers', { query: { status: status || undefined, size: 100 }, signal }), [status])
 
+  const [page, setPage] = useState(0)
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (state.data?.customers ?? []).filter((c) => (!date || c.createdAt?.slice(0, 10) === date) && (!kyc || c.kycStatus === kyc) && (!q || [c.fullName, c.phoneNumber, c.wallet?.accountNumber].some((v) => v?.toLowerCase().includes(q))))
   }, [state.data, search, date, kyc])
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const current = Math.min(page, pages - 1)
+  const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
 
   const s = state.data?.summary
   return (
@@ -86,13 +92,14 @@ export default function CustomersPage() {
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
           <EmptyState title="Nobody matches these filters." />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+<div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-left text-sm">
               <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Customer</th><th className="font-semibold">Phone</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Balance (TZS)</th><th className="font-semibold">Identity</th><th className="font-semibold">Status</th><th className="font-semibold">Joined</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
-                {rows.map((c, i) => (
+                {shown.map((c, i) => (
                   <tr key={c.customerId} {...rowProps(() => setOpenId(c.customerId), `Open ${c.fullName}`)}>
-                    <td className="px-5 py-3 text-muted">{i + 1}</td>
+                    <td className="px-5 py-3 text-muted">{current * PAGE_SIZE + i + 1}</td>
                     <td><PersonCell name={c.fullName} sub={maskEmail(c.email)} /></td>
                     <td className="tabular-nums">{maskPhone(c.phoneNumber)}</td>
                     <td className="font-mono text-xs">{c.wallet ? `•••• ${c.wallet.accountNumber.slice(-4)}` : '—'}</td>
@@ -106,6 +113,8 @@ export default function CustomersPage() {
               </tbody>
             </table>
           </div>
+          <Pager page={current} pages={pages} onPage={setPage} />
+        </>
         )}
       </TableCard>
 
