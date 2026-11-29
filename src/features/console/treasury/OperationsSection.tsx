@@ -90,7 +90,7 @@ export function OperationsSection({ payIn = false, onPayInClosed }: { payIn?: bo
                   <td className="px-5 py-3 text-muted">{i + 1}</td>
                   <td className="font-mono text-xs">{o.opRef}</td>
                   <td className="max-w-[260px] font-semibold">{LABEL[o.type]}</td>
-                  <td>{o.requestedBy}{o.askedByYou && <span className="block text-xs text-muted">you</span>}</td>
+                  <td>{o.requestedBy}</td>
                   <td className="text-right font-bold tabular-nums">{formatTzs(o.amount, { symbol: false })}</td>
                   <td className="pl-4">{o.status === 'APPROVED' && o.decidedBy ? o.decidedBy : <span className="text-muted">—</span>}</td>
                   <td className="whitespace-nowrap"><span className="block">{formatDate(o.createdAt)}</span><span className="text-[11px] text-muted">{formatTime(o.createdAt)}</span></td>
