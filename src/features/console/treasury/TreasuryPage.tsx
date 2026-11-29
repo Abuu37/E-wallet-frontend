@@ -18,6 +18,7 @@ const FILTER_TYPES = [['', 'All types'], ['TOPUP', 'Float top-up'], ['WITHDRAWAL
 export default function TreasuryPage() {
   const { has } = useSession()
   const canManage = has('FLOAT_MANAGE')
+  const [payIn, setPayIn] = useState(false)
   const [status, setStatus] = useState('')
   const [type, setType] = useState('')
   const [search, setSearch] = useState('')
@@ -46,7 +47,10 @@ export default function TreasuryPage() {
           <h1 className="text-2xl font-extrabold tracking-tight">Treasury</h1>
           <p className="text-sm text-muted">Company balances, float requests and the commission pool.</p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        {has('TREASURY_OPERATE') && <Button variant="secondary" onClick={() => setPayIn(true)}>Company pay-in</Button>}
         {has('COMMISSION_MANAGE') && <Button onClick={() => setPanel({ kind: 'refill' })}>Refill commission pool</Button>}
+        </div>
       </div>
 
       {balances.data && Number(amountOf(balances.data.commissionPoolBalance)) < POOL_LOW && (
@@ -128,7 +132,7 @@ export default function TreasuryPage() {
         <RefillPanel onClose={() => setPanel(null)} onDone={() => { setPanel(null); state.reload(); balances.reload() }} />
       )}
 
-      {has('TREASURY_OPERATE') && <OperationsSection />}
+      {has('TREASURY_OPERATE') && <OperationsSection payIn={payIn} onPayInClosed={() => setPayIn(false)} />}
     </div>
   )
 }

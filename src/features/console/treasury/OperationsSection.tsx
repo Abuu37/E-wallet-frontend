@@ -30,7 +30,7 @@ const HELP: Record<OpType, string> = {
 }
 
 /** Moves that need two different staff members: sweeps, reversals and escrow corrections (S02b). */
-export function OperationsSection() {
+export function OperationsSection({ payIn = false, onPayInClosed }: { payIn?: boolean; onPayInClosed?: () => void } = {}) {
   const ops = useApi<Operation[]>((signal) => api('/treasury/operations', { query: { size: 50 }, signal }), [], 30_000)
   const [creating, setCreating] = useState(false)
   const [rejecting, setRejecting] = useState<Operation | null>(null)
@@ -88,14 +88,15 @@ export function OperationsSection() {
           </table>
         </div>
       )}
-      {creating && <NewOperation onClose={() => setCreating(false)} onDone={() => { setCreating(false); ops.reload() }} />}
+      {(creating || payIn) && <NewOperation initialType={payIn && !creating ? 'ADJUSTMENT_PAY_IN' : 'SWEEP'}
+        onClose={() => { setCreating(false); onPayInClosed?.() }} onDone={() => { setCreating(false); onPayInClosed?.(); ops.reload() }} />}
       {rejecting && <RejectDialog op={rejecting} onClose={() => setRejecting(null)} onDone={() => { setRejecting(null); ops.reload() }} />}
     </section>
   )
 }
 
-function NewOperation({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const [type, setType] = useState<OpType>('SWEEP')
+function NewOperation({ initialType, onClose, onDone }: { initialType: OpType; onClose: () => void; onDone: () => void }) {
+  const [type, setType] = useState<OpType>(initialType)
   const [amount, setAmount] = useState('')
   const [target, setTarget] = useState('')
   const [reason, setReason] = useState('')
