@@ -5,7 +5,7 @@ import { formatDateTime } from '../../../shared/lib/dates'
 import { formatTzs, normalizeAmount } from '../../../shared/lib/money'
 import { Button, EmptyState, ErrorState, Field, LoadingState } from '../../../shared/ui/controls'
 import { Modal } from '../../../shared/ui/Modal'
-import { SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
+import { StatusBadge } from '../../../shared/ui/SidePanel'
 import { toast } from '../../../shared/ui/toast'
 
 type OpType = 'SWEEP' | 'REVERSAL' | 'ADJUSTMENT_PAY_IN' | 'ADJUSTMENT_CHARGE'
@@ -120,7 +120,7 @@ function NewOperation({ initialType, onClose, onDone }: { initialType: OpType; o
   }
 
   return (
-    <SidePanel open title="New request" subtitle="Needs a second staff member" onClose={onClose}
+    <Modal open radius="small" width={480} title={type === 'ADJUSTMENT_PAY_IN' ? 'Company pay-in' : 'New request'} subtitle="Needs a second staff member" onClose={onClose}
       footer={<div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
         <Button block loading={busy} disabled={!valid} onClick={() => void submit()}>Send for approval</Button></div>}>
       <div className="flex flex-col gap-4">
@@ -133,7 +133,7 @@ function NewOperation({ initialType, onClose, onDone }: { initialType: OpType; o
           : <Field label="Amount (TZS)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} hint="Whole shillings, e.g. 500,000" />}
         <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} hint="The second person reads this before approving." />
       </div>
-    </SidePanel>
+    </Modal>
   )
 }
 

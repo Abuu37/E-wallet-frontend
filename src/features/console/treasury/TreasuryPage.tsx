@@ -6,6 +6,7 @@ import { formatDate, formatDateTime } from '../../../shared/lib/dates'
 import { amountOf, formatTzs, normalizeAmount } from '../../../shared/lib/money'
 import { reportError, toast } from '../../../shared/ui/toast'
 import { Button, EmptyState, ErrorState, Field, LoadingState } from '../../../shared/ui/controls'
+import { Modal } from '../../../shared/ui/Modal'
 import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { OperationsSection } from './OperationsSection'
 import { SlipView } from './SlipView'
@@ -228,7 +229,7 @@ function RefillPanel({ onClose, onDone }: { onClose: () => void; onDone: () => v
   }
 
   return (
-    <SidePanel open title="Refill commission pool" subtitle="From revenue · one finance staff member" onClose={onClose}
+    <Modal open radius="small" width={480} title="Refill commission pool" subtitle="From revenue · one finance staff member" onClose={onClose}
       footer={<div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
         <Button block loading={busy} disabled={!valid} onClick={() => void submit()}>Refill pool {valid ? `with ${formatTzs(clean)}` : ''}</Button></div>}>
       <div className="flex flex-col gap-4">
@@ -236,6 +237,6 @@ function RefillPanel({ onClose, onDone }: { onClose: () => void; onDone: () => v
         <Field label="Description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={255} hint="Why the pool needs funding, e.g. start of month" />
         <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Sandbox · demo money. The money moves from revenue to the commission pool straight away, and agents are paid their commission from it. It must be covered by the revenue balance.</p>
       </div>
-    </SidePanel>
+    </Modal>
   )
 }
