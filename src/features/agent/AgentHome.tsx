@@ -79,7 +79,8 @@ export default function AgentHome() {
 
       <section aria-label="Recent transactions" className="flex flex-col gap-2 rounded-[20px] border border-line bg-white p-5">
         <div className="flex items-baseline justify-between"><h2 className="text-lg font-extrabold">Recent</h2><Link to="/agent/transactions" className="text-sm font-bold text-brand-dark">All transactions</Link></div>
-        {d.recentTransactions.length === 0 ? <EmptyState title="No transactions yet" description="Your cash-ins appear here." /> : (
+        {(
+          <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] border-collapse text-sm">
               <thead><tr className="text-left text-slate-600"><th className="px-2 py-2.5 font-bold"><SortHeader label="Time" k="time" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 font-bold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 font-bold"><SortHeader label="Customer" k="customer" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 text-right font-bold"><SortHeader label="Amount" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 text-right font-bold"><SortHeader label="Commission" k="commission" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 font-bold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th></tr></thead>
@@ -97,6 +98,8 @@ export default function AgentHome() {
               </tbody>
             </table>
           </div>
+          {d.recentTransactions.length === 0 && <EmptyState title="No transactions yet" description="Your cash-ins appear here." />}
+          </>
         )}
       </section>
     </div>

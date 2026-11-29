@@ -66,7 +66,7 @@ export default function AgentTransactions() {
       </FilterBar>
 
       <TableCard title="Your transactions" icon={Receipt} >
-        {data.items.length === 0 ? <EmptyState title={search || type || date ? 'No transactions match these filters.' : 'No transactions yet'} description={search || type || date ? undefined : 'Cash-ins and withdrawals at your till show here.'} /> : (
+        {(
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[980px] text-left text-sm">
@@ -88,6 +88,7 @@ export default function AgentTransactions() {
                 </tbody>
               </table>
             </div>
+            {data.items.length === 0 && <EmptyState title={search || type || date ? 'No transactions match these filters.' : 'No transactions yet'} description={search || type || date ? undefined : 'Cash-ins and withdrawals at your till show here.'} />}
             <div className="flex items-center justify-between border-t border-line px-5 py-3 text-sm">
               <span className="text-muted">Page {page + 1} of {pages}</span>
               <div className="flex gap-2">

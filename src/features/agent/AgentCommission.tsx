@@ -105,7 +105,7 @@ export default function AgentCommission() {
       </FilterBar>
 
       <TableCard title="Commission history" icon={Coins} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows, own)} />}>
-        {rows.length === 0 ? <EmptyState title="No commission matches these filters." /> : (
+        {(
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-sm">
@@ -125,6 +125,7 @@ export default function AgentCommission() {
                 </tbody>
               </table>
             </div>
+            {rows.length === 0 && (earning.length === 0 ? <EmptyState title="No commission yet" description="Commission appears here as you serve customers." /> : <EmptyState title="No commission matches these filters." />)}
             <div className="flex items-center justify-between border-t border-line px-5 py-3 text-sm">
               <span className="text-muted">Page {page + 1} of {pages}</span>
               <div className="flex gap-2">
