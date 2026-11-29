@@ -118,7 +118,7 @@ export default function AgentsPage() {
                     <td><StatusBadge status={a.status} label={a.status.charAt(0) + a.status.slice(1).toLowerCase()} /></td>
                     <td className="whitespace-nowrap text-xs">{formatDate(a.createdAt)}</td>
                     {canTx && <td className="text-center"><Link to={`/console/agents/${a.agentId}/transactions`} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-label={`Transactions of ${`${a.firstName} ${a.lastName}`}`}
-                      className="text-xs font-medium text-slate-400 no-underline transition-colors hover:text-brand-dark focus-visible:text-brand-dark">View</Link></td>}
+                      className="text-xs font-medium text-slate-400 no-underline transition-colors hover:text-brand-dark hover:underline focus-visible:text-brand-dark focus-visible:underline">View</Link></td>}
                     <td className="px-5 text-center"><RowMenu label={`${a.firstName} ${a.lastName}`} items={[{ label: 'View details', onSelect: () => setPanel({ kind: 'status', agent: a }) }]} /></td>
                   </tr>
                 ))}
