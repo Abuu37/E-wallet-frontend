@@ -1407,7 +1407,8 @@
               "path": [
                 "treasury"
               ]
-            }
+            },
+            "description": "escrowBalance, revenueBalance (fees only), companyFundingBalance (money the company paid in itself), commissionPoolBalance and totalDistributedFloat."
           }
         },
         {
@@ -1428,7 +1429,7 @@
           }
         },
         {
-          "name": "Refill commission pool from revenue",
+          "name": "Refill commission pool from company funding",
           "request": {
             "method": "POST",
             "header": [
@@ -1455,14 +1456,52 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"amount\": 50000,\n  \"description\": \"Start of month\"\n}",
+              "raw": "{\n  \"amount\": 300000,\n  \"description\": \"Launch pool\",\n  \"source\": \"COMPANY_FUNDING\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "One finance staff member. Needs enough revenue."
+            "description": "One finance staff member. source COMPANY_FUNDING takes the money the company paid in itself. Needs enough in Company funding. Owed agent commission is paid straight afterwards."
+          }
+        },
+        {
+          "name": "Refill commission pool from fee revenue",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required. Resend the same key to retry safely; the stored answer comes back."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/treasury/commission/topup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "treasury",
+                "commission",
+                "topup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 50000,\n  \"description\": \"Start of month\",\n  \"source\": \"REVENUE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "source REVENUE takes fees customers paid. Leaving source out also means REVENUE. Needs enough fee revenue."
           }
         }
       ]
@@ -2234,7 +2273,44 @@
                 }
               }
             },
-            "description": "type: SWEEP, REVERSAL, ADJUSTMENT_PAY_IN or ADJUSTMENT_CHARGE. For REVERSAL send targetReference instead of amount."
+            "description": "type: SWEEP (fee revenue to the company bank), REVERSAL, ADJUSTMENT_PAY_IN or ADJUSTMENT_CHARGE. For REVERSAL send targetReference instead of amount."
+          }
+        },
+        {
+          "name": "Company pay-in (company put its own money into escrow)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required. Resend the same key to retry safely; the stored answer comes back."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/treasury/operations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "treasury",
+                "operations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ADJUSTMENT_PAY_IN\",\n  \"amount\": 500000,\n  \"reason\": \"Company funding deposit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Escrow and Company funding both go up. Fee revenue is not touched. Needs a second staff member to approve. Record it only after the real deposit reached the escrow bank account."
           }
         },
         {
@@ -2394,7 +2470,7 @@
                 }
               ]
             },
-            "description": "range: today, 7d, 30d or custom with from and to (yyyy-MM-dd)."
+            "description": "range: today, 7d, 30d or custom with from and to (yyyy-MM-dd). liquidityCards has companyRevenueBalance (fees) and companyFundingBalance; transactionMetrics.breakdown has floatTopups."
           }
         },
         {
