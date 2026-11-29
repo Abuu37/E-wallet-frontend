@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 interface SidePanelProps {
   open: boolean
@@ -10,10 +10,27 @@ interface SidePanelProps {
   footer?: ReactNode
 }
 
-/** Detail panel that slides in from the right. Esc closes it; focus moves in and returns on close. */
-export function SidePanel({ open, title, subtitle, onClose, children, footer }: SidePanelProps) {
+const EXIT_MS = 200
+
+/** Detail panel that slides in from the right and slides back out. Esc closes it; focus moves in and returns on close. */
+export function SidePanel(props: SidePanelProps) {
+  const { open, onClose } = props
   const panelRef = useRef<HTMLElement>(null)
   const returnTo = useRef<Element | null>(null)
+  const last = useRef(props)
+  // Stay on screen while the exit animation plays, then unmount.
+  const [mounted, setMounted] = useState(open)
+  const [exiting, setExiting] = useState(false)
+  if (open && (!mounted || exiting)) { setMounted(true); setExiting(false) }
+  if (!open && mounted && !exiting) setExiting(true)
+
+  useEffect(() => { if (open) last.current = props })
+
+  useEffect(() => {
+    if (!exiting) return
+    const timer = window.setTimeout(() => { setMounted(false); setExiting(false) }, EXIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [exiting])
 
   useEffect(() => {
     if (!open) return
@@ -27,12 +44,15 @@ export function SidePanel({ open, title, subtitle, onClose, children, footer }: 
     }
   }, [open, onClose])
 
-  if (!open) return null
+  if (!mounted) return null
+  // While sliding out the owner may already have cleared its content, so show what was there a moment ago.
+  const { title, subtitle, children, footer } = open ? props : last.current
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <button type="button" aria-label="Close panel" tabIndex={-1} className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <button type="button" aria-label="Close panel" tabIndex={-1} onClick={onClose}
+        className={`absolute inset-0 bg-black/40 motion-reduce:animate-none ${exiting ? 'animate-[fade-out_.2s_ease-in_forwards]' : 'animate-[fade-in_.18s_ease-out]'}`} />
       <section ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-        className="relative flex h-full w-full max-w-md flex-col bg-white shadow-2xl outline-none animate-[slide-in_.18s_ease-out] motion-reduce:animate-none">
+        className={`relative flex h-full w-full max-w-md flex-col bg-white shadow-2xl outline-none motion-reduce:animate-none ${exiting ? 'pointer-events-none animate-[slide-out_.2s_ease-in_forwards]' : 'animate-[slide-in_.18s_ease-out]'}`}>
         <header className="flex items-start justify-between gap-3 border-b border-line p-5">
           <div className="min-w-0">
             {subtitle && <p className="truncate text-xs font-semibold text-muted">{subtitle}</p>}

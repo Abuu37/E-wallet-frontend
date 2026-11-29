@@ -130,7 +130,7 @@ export function OperationsSection({ payIn = false, onPayInClosed }: { payIn?: bo
             <DetailRow label="Activity">{HELP[detail.type]}</DetailRow>
             <DetailRow label="Reason">{detail.reason}</DetailRow>
             {detail.targetReference && <DetailRow label="Transfer reversed">{detail.targetReference}</DetailRow>}
-            <DetailRow label="Asked by">{detail.requestedBy}{detail.askedByYou ? ' (you)' : ''}</DetailRow>
+            <DetailRow label="Asked by">{detail.requestedBy}</DetailRow>
             <DetailRow label="Asked on">{formatDateTime(detail.createdAt)}</DetailRow>
             {detail.status === 'APPROVED' && <DetailRow label="Approved by">{detail.decidedBy ?? '—'}</DetailRow>}
             {detail.status === 'REJECTED' && <DetailRow label={detail.decidedBy ? 'Rejected by' : 'Withdrawn by'}>{detail.decidedBy ?? detail.requestedBy}</DetailRow>}
