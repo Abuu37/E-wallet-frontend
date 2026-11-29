@@ -1,11 +1,13 @@
 import { ScrollText } from 'lucide-react'
+import { columnMatches, useColumnFilters } from '../../../shared/lib/columnFilters'
+import { FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
 import { useMemo, useState } from 'react'
 import { api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
 import { downloadCsv } from '../../../shared/lib/csv'
 import { formatDate, formatDateTime, formatTime } from '../../../shared/lib/dates'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
-import { DateField, ExportButton, FilterBar, PageHeader, PersonCell, SearchField, SelectField, TableCard } from '../../../shared/ui/console'
+import { DateField, ExportButton, FilterBar, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
 import { DetailRow, SidePanel } from '../../../shared/ui/SidePanel'
 
@@ -58,12 +60,13 @@ const show = (v: unknown) => (Array.isArray(v) ? v.join(', ') || '(none)' : v ==
 
 export default function AuditPage() {
   const [search, setSearch] = useState('')
-  const [module, setModule] = useState('')
-  const [staff, setStaff] = useState('')
+  const cf = useColumnFilters()
   const [date, setDate] = useState('')
   const [page, setPage] = useState(0)
   /** Changing a filter returns to the first page. */
   const reset = (set: (v: string) => void) => (v: string) => { set(v); setPage(0) }
+  const setFilter = (key: string, ticked: string[]) => { cf.set(key, ticked); setPage(0) }
+  const clearFilters = () => { cf.clear(); setPage(0) }
   const [open, setOpen] = useState<Entry | null>(null)
   const state = useApi<AuditList>((signal) => api('/audit-logs', { query: { size: 200 }, signal }), [], 30_000)
 
@@ -72,9 +75,11 @@ export default function AuditPage() {
   const people = useMemo(() => [...new Set(all.map((e) => e.actorName))].sort(), [all])
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return all.filter((e) => (!module || e.module === module) && (!staff || e.actorName === staff) && (!date || e.createdAt.slice(0, 10) === date)
+    return all.filter((e) => columnMatches(cf.values, 'module', e.module) && columnMatches(cf.values, 'staff', e.actorName) && (!date || e.createdAt.slice(0, 10) === date)
       && (!q || [e.actorName, actionLabel(e.action), targetOf(e), e.reason].some((v) => v?.toLowerCase().includes(q))))
-  }, [all, search, module, staff, date])
+  }, [all, search, cf.values, date])
+  const moduleOptions: [string, string][] = modules.map((m) => [m, moduleLabel(m)])
+  const staffOptions: [string, string][] = people.map((p) => [p, p])
 
   const PAGE = 10
   const pages = Math.max(1, Math.ceil(rows.length / PAGE))
@@ -84,22 +89,21 @@ export default function AuditPage() {
     <div className="flex flex-col gap-5">
       <PageHeader title="Audit log" subtitle="Every staff action and status change: who, what, before and after, when. Entries cannot be edited or deleted." />
 
-      <FilterBar label="Filter the audit log" active={Boolean(search || module || staff || date)} onClear={() => { setPage(0); setSearch(''); setModule(''); setStaff(''); setDate('') }}>
+      <FilterBar label="Filter the audit log" active={Boolean(search || date)} onClear={() => { setPage(0); setSearch(''); setDate('') }}>
         <SearchField id="kf-q" value={search} onChange={reset(setSearch)} placeholder="Search by staff, action, target or reason" />
-        <SelectField id="kf-module" label="Module" value={module} onChange={reset(setModule)} options={[['', 'All modules'], ...modules.map((m): [string, string] => [m, moduleLabel(m)])]} />
-        <SelectField id="kf-staff" label="Staff" value={staff} onChange={reset(setStaff)} options={[['', 'All staff'], ...people.map((p): [string, string] => [p, p])]} />
         <DateField id="kf-date" label="Date" value={date} onChange={reset(setDate)} />
       </FilterBar>
+      <FilterChips values={cf.values} columns={{ staff: { title: 'Staff', options: staffOptions }, module: { title: 'Module', options: moduleOptions } }} onChange={setFilter} onClear={clearFilters} />
 
       <TableCard title="Entries" icon={ScrollText} countText={state.data ? `${rows.length} of ${state.data.totalElements}` : undefined}
         action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
-        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
+        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : all.length === 0 ? (
           <EmptyState title={all.length === 0 ? 'No entries yet' : 'Nothing matches these filters.'} description={all.length === 0 ? 'Staff actions such as role changes, treasury decisions and status changes appear here.' : undefined} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[860px] text-left text-sm">
-                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">When</th><th className="font-semibold">Staff</th><th className="font-semibold">Module</th><th className="font-semibold">Action</th><th className="px-5 font-semibold">Target</th></tr></thead>
+                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">When</th><th className="font-semibold"><HeaderFilter label="Staff" options={staffOptions} selected={cf.values.staff ?? []} onChange={(v) => setFilter('staff', v)} /></th><th className="font-semibold"><HeaderFilter label="Module" options={moduleOptions} selected={cf.values.module ?? []} onChange={(v) => setFilter('module', v)} /></th><th className="font-semibold">Action</th><th className="px-5 font-semibold">Target</th></tr></thead>
                 <tbody>
                   {shown.map((e, i) => (
                     <tr key={e.id} {...rowProps(() => setOpen(e), `Open entry: ${actionLabel(e.action)} by ${e.actorName}`)}>
@@ -114,6 +118,7 @@ export default function AuditPage() {
                 </tbody>
               </table>
             </div>
+            {rows.length === 0 && <EmptyState title="Nothing matches these filters." description={all.length === 0 ? 'Staff actions such as role changes, treasury decisions and status changes appear here.' : undefined} />}
             <div className="flex items-center justify-between border-t border-line px-5 py-3 text-sm">
               <span className="text-muted">Page {page + 1} of {pages}</span>
               <div className="flex gap-2">

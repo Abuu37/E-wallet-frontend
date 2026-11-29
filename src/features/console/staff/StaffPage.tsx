@@ -1,4 +1,6 @@
 import { Ban, ShieldCheck, UserCog, UserX } from 'lucide-react'
+import { columnMatches, useColumnFilters } from '../../../shared/lib/columnFilters'
+import { FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
 import { RowMenu } from '../../../shared/ui/RowMenu'
@@ -11,7 +13,7 @@ import { formatDateTime } from '../../../shared/lib/dates'
 import { downloadCsv } from '../../../shared/lib/csv'
 import { maskEmail, maskPhone, toE164Tz } from '../../../shared/lib/phone'
 import { Button, EmptyState, ErrorState, Field, LoadingState } from '../../../shared/ui/controls'
-import { ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, SelectField, TableCard } from '../../../shared/ui/console'
+import { ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
 import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { reportError, toast } from '../../../shared/ui/toast'
@@ -19,22 +21,25 @@ import { reportError, toast } from '../../../shared/ui/toast'
 interface StaffRow { staffId: string; staffNo: string; firstName: string; middleName: string | null; lastName: string; phoneNumber: string; jobTitle: string; status: string; roleName: string | null }
 interface StaffDetail extends StaffRow { userId: string; email: string; createdAt: string; updatedAt: string }
 
+const STATUS_OPTIONS: [string, string][] = [['ACTIVE', 'Active'], ['SUSPENDED', 'Suspended'], ['DISABLED', 'Disabled']]
+
 type Panel = { kind: 'add' } | { kind: 'edit'; id: string } | null
 
 export default function StaffPage() {
   const { has } = useSession()
   const [panel, setPanel] = useState<Panel>(null)
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
+  const cf = useColumnFilters()
   const state = useApi<StaffRow[] | { staff?: StaffRow[] }>((signal) => api('/staff', { signal }), [])
   const all: StaffRow[] = useMemo(() => (Array.isArray(state.data) ? state.data : state.data?.staff ?? []), [state.data])
 
   const [page, setPage] = useState(0)
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return all.filter((s) => (!status || s.status === status)
+    return all.filter((s) => columnMatches(cf.values, 'status', s.status) && columnMatches(cf.values, 'role', s.roleName)
       && (!q || [`${s.firstName} ${s.lastName}`, s.staffNo, s.phoneNumber, s.jobTitle].some((v) => v?.toLowerCase().includes(q))))
-  }, [all, search, status])
+  }, [all, search, cf.values])
+  const roleOptions: [string, string][] = [...new Set(all.map((s) => s.roleName).filter((r): r is string => Boolean(r)))].sort().map((r) => [r, r])
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
   const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
@@ -52,19 +57,19 @@ export default function StaffPage() {
         { label: 'Disabled', value: String(count('DISABLED')), icon: UserX },
       ]} />}
 
-      <FilterBar label="Filter staff" active={Boolean(search || status)} onClear={() => { setSearch(''); setStatus('') }}>
+      <FilterBar label="Filter staff" active={Boolean(search)} onClear={() => { setSearch('') }}>
         <SearchField id="kf-q" value={search} onChange={setSearch} placeholder="Search by name, staff number or phone" />
-        <SelectField id="kf-status" label="Status" value={status} onChange={setStatus} options={[['', 'All statuses'], ['ACTIVE', 'Active'], ['SUSPENDED', 'Suspended'], ['DISABLED', 'Disabled']]} />
       </FilterBar>
+      <FilterChips values={cf.values} columns={{ role: { title: 'Role', options: roleOptions }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} />
 
       <TableCard title="All staff" icon={UserCog} countText={state.data ? `${rows.length} of ${all.length} staff` : undefined} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
-        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
+        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : all.length === 0 ? (
           <EmptyState title="Nothing matches these filters." />
         ) : (
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Staff member</th><th className="font-semibold">Staff no</th><th className="font-semibold">Job title</th><th className="font-semibold">Role</th><th className="font-semibold">Phone</th><th className="font-semibold">Status</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Staff member</th><th className="font-semibold">Staff no</th><th className="font-semibold">Job title</th><th className="font-semibold"><HeaderFilter label="Role" options={roleOptions} selected={cf.values.role ?? []} onChange={(v) => cf.set('role', v)} /></th><th className="font-semibold">Phone</th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {shown.map((s, i) => (
                   <tr key={s.staffId} {...rowProps(() => setPanel({ kind: 'edit', id: s.staffId }), `Open ${s.firstName} ${s.lastName}`)}>
@@ -81,6 +86,7 @@ export default function StaffPage() {
               </tbody>
             </table>
           </div>
+          {rows.length === 0 && <EmptyState title="Nothing matches these filters." />}
           <Pager page={current} pages={pages} onPage={setPage} />
         </>
         )}

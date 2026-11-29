@@ -1,4 +1,6 @@
 import { ArrowRight, Banknote, Store, UserCheck, UserX } from 'lucide-react'
+import { columnMatches, useColumnFilters } from '../../../shared/lib/columnFilters'
+import { FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
 import { Link } from 'react-router-dom'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
@@ -13,7 +15,7 @@ import { downloadCsv } from '../../../shared/lib/csv'
 import { formatTzs } from '../../../shared/lib/money'
 import { maskEmail, maskPhone, toE164Tz } from '../../../shared/lib/phone'
 import { Button, EmptyState, ErrorState, Field, LoadingState } from '../../../shared/ui/controls'
-import { Avatar, BalanceBlock, DateField, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, SelectField, TableCard } from '../../../shared/ui/console'
+import { Avatar, BalanceBlock, DateField, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
 import { Modal } from '../../../shared/ui/Modal'
 import { ResetPinButton } from '../../../shared/ui/ResetPinButton'
@@ -43,26 +45,28 @@ interface AgentList {
 interface Region { id: string; name: string }
 interface District { id: string; name: string; regionId: string }
 
+const STATUS_OPTIONS: [string, string][] = [['ACTIVE', 'Active'], ['SUSPENDED', 'Suspended'], ['DEACTIVATED', 'Deactivated']]
+
 type Panel = { kind: 'onboard' } | { kind: 'status'; agent: AgentRow } | null
 
 export default function AgentsPage() {
   const { has } = useSession()
   const canTx = has('TRANSACTION_VIEW_ALL')
-  const [status, setStatus] = useState('')
-  const [region, setRegion] = useState('')
+  const cf = useColumnFilters()
   const [date, setDate] = useState('')
   const [search, setSearch] = useState('')
   const [panel, setPanel] = useState<Panel>(null)
-  const state = useApi<AgentList>((signal) => api('/agents', { query: { status: status || undefined, size: 100 }, signal }), [status])
+  const state = useApi<AgentList>((signal) => api('/agents', { query: { size: 100 }, signal }), [])
 
   const regions = useMemo(() => [...new Set((state.data?.agents ?? []).map((a) => a.regionName).filter((r): r is string => Boolean(r)))].sort(), [state.data])
   const [page, setPage] = useState(0)
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (state.data?.agents ?? []).filter((a) =>
-      (!region || a.regionName === region) && (!date || a.createdAt?.slice(0, 10) === date)
+      columnMatches(cf.values, 'region', a.regionName) && columnMatches(cf.values, 'status', a.status) && (!date || a.createdAt?.slice(0, 10) === date)
       && (!q || [`${a.firstName} ${a.lastName}`, a.agentNumber, a.phone].some((v) => v?.toLowerCase().includes(q))))
-  }, [state.data, search, region, date])
+  }, [state.data, search, cf.values, date])
+  const regionOptions: [string, string][] = regions.map((r) => [r, r])
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
   const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
@@ -81,21 +85,20 @@ export default function AgentsPage() {
         { label: 'Total float', value: formatTzs(s.totalAgentFloatBalance, { symbol: false }), unit: 'TZS', icon: Banknote },
       ]} />}
 
-      <FilterBar label="Filter agents" active={Boolean(search || status || region || date)} onClear={() => { setSearch(''); setStatus(''); setRegion(''); setDate('') }}>
+      <FilterBar label="Filter agents" active={Boolean(search || date)} onClear={() => { setSearch(''); setDate('') }}>
         <SearchField id="f-q" value={search} onChange={setSearch} placeholder="Search by agent ID, name or phone" />
-        <SelectField id="f-status" label="Status" value={status} onChange={setStatus} options={[['', 'All statuses'], ['ACTIVE', 'Active'], ['SUSPENDED', 'Suspended'], ['DEACTIVATED', 'Deactivated']]} />
-        <SelectField id="f-region" label="Region" value={region} onChange={setRegion} options={[['', 'All regions'], ...regions.map((r): [string, string] => [r, r])]} />
         <DateField id="f-date" value={date} onChange={setDate} />
       </FilterBar>
+      <FilterChips values={cf.values} columns={{ region: { title: 'Region', options: regionOptions }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} />
 
       <TableCard title="All agents" icon={Store} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
-        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
+        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : (state.data?.agents ?? []).length === 0 ? (
           <EmptyState title="Nobody matches these filters." />
         ) : (
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
-              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Agent ID</th><th className="font-semibold">Agent name</th><th className="font-semibold">Region</th><th className="font-semibold">Phone Number</th><th className="text-right font-semibold">Float (TZS)</th><th className="font-semibold">Status</th><th className="font-semibold">Joined</th>{canTx && <th className="text-center font-semibold">Transactions</th>}<th className="px-5 text-center font-semibold">Action</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Agent ID</th><th className="font-semibold">Agent name</th><th className="font-semibold"><HeaderFilter label="Region" options={regionOptions} selected={cf.values.region ?? []} onChange={(v) => cf.set('region', v)} /></th><th className="font-semibold">Phone Number</th><th className="text-right font-semibold">Float (TZS)</th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} /></th><th className="font-semibold">Joined</th>{canTx && <th className="text-center font-semibold">Transactions</th>}<th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {shown.map((a, i) => (
                   <tr key={a.agentId} {...rowProps(() => setPanel({ kind: 'status', agent: a }), `Open ${a.firstName} ${a.lastName}`)}>
@@ -115,6 +118,7 @@ export default function AgentsPage() {
               </tbody>
             </table>
           </div>
+          {rows.length === 0 && <EmptyState title="Nobody matches these filters." />}
           <Pager page={current} pages={pages} onPage={setPage} />
         </>
         )}

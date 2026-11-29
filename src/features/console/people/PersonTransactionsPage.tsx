@@ -1,4 +1,6 @@
 import { ArrowLeft, ArrowLeftRight } from 'lucide-react'
+import { columnMatches, useColumnFilters } from '../../../shared/lib/columnFilters'
+import { FilterChips, HeaderFilter, SortButton } from '../../../shared/ui/ColumnFilter'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../../shared/api/client'
@@ -6,7 +8,7 @@ import { useApi } from '../../../shared/api/useApi'
 import { formatDate, formatTime } from '../../../shared/lib/dates'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { formatTzs } from '../../../shared/lib/money'
-import { Avatar, DateField, ExportButton, FilterBar, SearchField, SelectField, TableCard } from '../../../shared/ui/console'
+import { Avatar, DateField, ExportButton, FilterBar, SearchField, TableCard } from '../../../shared/ui/console'
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { Pager } from '../../../shared/ui/Pager'
 import { RowMenu } from '../../../shared/ui/RowMenu'
@@ -16,6 +18,7 @@ import { TxDetailPanel } from '../transactions/TxDetailPanel'
 import { exportTxCsv, txLabel, type TxItem } from '../transactions/txShared'
 
 type Amount = number | string
+const STATUS_OPTIONS: [string, string][] = [['COMPLETED', 'Completed'], ['PENDING', 'Pending'], ['FAILED', 'Failed']]
 type Kind = 'agent' | 'customer'
 
 interface PersonTx { total: number; moneyIn: Amount; moneyOut: Amount; accountNumbers: string[]; transactions: TxItem[]; limit: number }
@@ -62,11 +65,13 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
   const tx = useApi<PersonTx>((signal) => api(`${base}/${id}/transactions`, { signal }), [kind, id], 30_000)
 
   const [search, setSearch] = useState('')
-  const [type, setType] = useState('')
-  const [status, setStatus] = useState('')
+  const cf = useColumnFilters()
+  const [newestFirst, setNewestFirst] = useState(true)
   const [date, setDate] = useState('')
   const [page, setPage] = useState(0)
   const reset = (set: (v: string) => void) => (v: string) => { set(v); setPage(0) }
+  const setFilter = (key: string, ticked: string[]) => { cf.set(key, ticked); setPage(0) }
+  const clearFilters = () => { cf.clear(); setPage(0) }
   const [openRef, setOpenRef] = useState<string | null>(null)
 
   const mine = useMemo(() => new Set(tx.data?.accountNumbers ?? []), [tx.data])
@@ -82,10 +87,12 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
   const types = useMemo(() => [...new Set(all.map((t) => t.type))].sort(), [all])
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return all.filter((t) =>
-      (!type || t.type === type) && (!status || t.status === status) && (!date || t.createdAt.slice(0, 10) === date)
+    const list = all.filter((t) =>
+      columnMatches(cf.values, 'type', t.type) && columnMatches(cf.values, 'status', t.status) && (!date || t.createdAt.slice(0, 10) === date)
       && (!q || [t.reference, t.fromAccountName, t.toAccountName, t.fromAccountNumber, t.toAccountNumber].some((v) => v?.toLowerCase().includes(q))))
-  }, [all, search, type, status, date])
+    return newestFirst ? list : [...list].reverse()
+  }, [all, search, cf.values, date, newestFirst])
+  const typeOptions: [string, string][] = types.map((t) => [t, txLabel(t)])
 
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
@@ -131,24 +138,23 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
         <div className="flex flex-col gap-1 rounded-2xl border border-line bg-white px-5 py-4"><span className="text-[13px] font-semibold text-muted">Money out</span><b className="text-xl tabular-nums text-rose-700">{d ? `- ${formatTzs(d.moneyOut)}` : '—'}</b></div>
       </div>
 
-      <FilterBar label="Filter these transactions" active={Boolean(search || type || status || date)} onClear={() => { setPage(0); setSearch(''); setType(''); setStatus(''); setDate('') }}>
+      <FilterBar label="Filter these transactions" active={Boolean(search || date)} onClear={() => { setPage(0); setSearch(''); setDate('') }}>
         <SearchField id="p-q" value={search} onChange={reset(setSearch)} placeholder="Search by ID, name or account number" />
-        <SelectField id="p-type" label="Type" value={type} onChange={reset(setType)} options={[['', 'All types'], ...types.map((t): [string, string] => [t, txLabel(t)])]} />
-        <SelectField id="p-status" label="Status" value={status} onChange={reset(setStatus)} options={[['', 'All statuses'], ['COMPLETED', 'Completed'], ['PENDING', 'Pending'], ['FAILED', 'Failed']]} />
         <DateField id="p-date" label="Date" value={date} onChange={reset(setDate)} />
       </FilterBar>
+      <FilterChips values={cf.values} columns={{ type: { title: 'Type', options: typeOptions }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={setFilter} onClear={clearFilters} />
 
       <TableCard title={p ? `Transactions of ${p.name}` : 'Transactions'} icon={ArrowLeftRight}
         countText={d ? `${rows.length} shown${d.total > all.length ? ` · latest ${all.length} of ${d.total}` : ''}` : undefined}
         action={<ExportButton disabled={rows.length === 0} onClick={() => exportTxCsv(`${(p?.code ?? 'person').replace(/\s+/g, '-')}-transactions.csv`, rows)} />}>
-        {tx.loading && !d ? <LoadingState /> : tx.error && !d ? <ErrorState error={tx.error} onRetry={tx.reload} /> : rows.length === 0 ? (
+        {tx.loading && !d ? <LoadingState /> : tx.error && !d ? <ErrorState error={tx.error} onRetry={tx.reload} /> : all.length === 0 ? (
           <EmptyState title={all.length === 0 ? 'No transactions yet.' : 'Nothing matches these filters.'} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1000px] text-left text-sm">
-                <thead><tr className="text-xs text-muted"><th className="px-5 font-semibold">#</th><th className="font-semibold">Transaction ID</th><th className="font-semibold">Type</th><th className="font-semibold">Counterparty</th>
-                  <th className="text-right font-semibold">Amount (TZS)</th><th className="text-right font-semibold">Fee</th><th className="font-semibold">Status</th><th className="font-semibold">Date</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+                <thead><tr className="text-xs text-muted"><th className="px-5 font-semibold">#</th><th className="font-semibold">Transaction ID</th><th className="font-semibold"><HeaderFilter label="Type" options={typeOptions} selected={cf.values.type ?? []} onChange={(v) => setFilter('type', v)} /></th><th className="font-semibold">Counterparty</th>
+                  <th className="text-right font-semibold">Amount (TZS)</th><th className="text-right font-semibold">Fee</th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => setFilter('status', v)} /></th><th className="font-semibold"><SortButton label="Date" descending={newestFirst} onToggle={() => setNewestFirst((d) => !d)} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
                 <tbody>
                   {shown.map((t, i) => {
                     const dir = direction(t)
@@ -170,6 +176,7 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
                 </tbody>
               </table>
             </div>
+            {rows.length === 0 && <EmptyState title="Nothing matches these filters." />}
             <Pager page={current} pages={pages} onPage={setPage} />
           </>
         )}

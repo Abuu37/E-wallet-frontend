@@ -1,4 +1,6 @@
 import { ArrowRight, Banknote, Lock, UserCheck, Users } from 'lucide-react'
+import { columnMatches, useColumnFilters } from '../../../shared/lib/columnFilters'
+import { FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
 import { Link } from 'react-router-dom'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
@@ -12,7 +14,7 @@ import { downloadCsv } from '../../../shared/lib/csv'
 import { formatTzs } from '../../../shared/lib/money'
 import { maskEmail, maskNida, maskPhone } from '../../../shared/lib/phone'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
-import { Avatar, BalanceBlock, DateField, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, SelectField, TableCard } from '../../../shared/ui/console'
+import { Avatar, BalanceBlock, DateField, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
 import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { reportError, toast } from '../../../shared/ui/toast'
@@ -46,6 +48,8 @@ interface CustomerProfile {
   kycStatus: 'NOT_STARTED' | 'PENDING' | 'VERIFIED' | 'FAILED'
 }
 
+const KYC_OPTIONS: [string, string][] = [['NOT_STARTED', 'Not started'], ['PENDING', 'Pending'], ['VERIFIED', 'Verified'], ['FAILED', 'Failed']]
+const STATUS_OPTIONS: [string, string][] = [['ACTIVE', 'Active'], ['SUSPENDED', 'Locked'], ['PENDING', 'Pending']]
 const KYC_LABEL: Record<string, string> = { NOT_STARTED: 'Not started', PENDING: 'Pending', VERIFIED: 'Verified', FAILED: 'Failed' }
 const KYC_TONE: Record<string, string> = { NOT_STARTED: 'bg-slate-100 text-slate-700', PENDING: 'bg-amber-50 text-amber-800', VERIFIED: 'bg-teal-50 text-teal-800', FAILED: 'bg-rose-50 text-rose-800' }
 
@@ -55,18 +59,17 @@ const STATUS_LABEL: Record<string, string> = { ACTIVE: 'Active', SUSPENDED: 'Loc
 export default function CustomersPage() {
   const { has } = useSession()
   const canTx = has('TRANSACTION_VIEW_ALL')
-  const [status, setStatus] = useState('')
+  const cf = useColumnFilters()
   const [search, setSearch] = useState('')
   const [date, setDate] = useState('')
-  const [kyc, setKyc] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
-  const state = useApi<CustomerList>((signal) => api('/customers', { query: { status: status || undefined, size: 100 }, signal }), [status])
+  const state = useApi<CustomerList>((signal) => api('/customers', { query: { size: 100 }, signal }), [])
 
   const [page, setPage] = useState(0)
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return (state.data?.customers ?? []).filter((c) => (!date || c.createdAt?.slice(0, 10) === date) && (!kyc || c.kycStatus === kyc) && (!q || [c.fullName, c.phoneNumber, c.wallet?.accountNumber].some((v) => v?.toLowerCase().includes(q))))
-  }, [state.data, search, date, kyc])
+    return (state.data?.customers ?? []).filter((c) => (!date || c.createdAt?.slice(0, 10) === date) && columnMatches(cf.values, 'kyc', c.kycStatus) && columnMatches(cf.values, 'status', c.status) && (!q || [c.fullName, c.phoneNumber, c.wallet?.accountNumber].some((v) => v?.toLowerCase().includes(q))))
+  }, [state.data, search, date, cf.values])
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
   const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
@@ -83,21 +86,20 @@ export default function CustomersPage() {
         { label: 'Wallet balances', value: formatTzs(s.totalCustomerWalletBalance, { symbol: false }), unit: 'TZS', icon: Banknote },
       ]} />}
 
-      <FilterBar label="Filter customers" active={Boolean(search || status || date || kyc)} onClear={() => { setSearch(''); setStatus(''); setDate(''); setKyc('') }}>
+      <FilterBar label="Filter customers" active={Boolean(search || date)} onClear={() => { setSearch(''); setDate('') }}>
         <SearchField id="f-q" value={search} onChange={setSearch} placeholder="Search by name, phone or account number" />
-        <SelectField id="f-status" label="Status" value={status} onChange={setStatus} options={[['', 'All statuses'], ['ACTIVE', 'Active'], ['SUSPENDED', 'Locked'], ['PENDING', 'Pending']]} />
-        <SelectField id="f-kyc" label="Identity" value={kyc} onChange={setKyc} options={[['', 'All'], ['NOT_STARTED', 'Not started'], ['PENDING', 'Pending'], ['VERIFIED', 'Verified'], ['FAILED', 'Failed']]} />
         <DateField id="f-date" value={date} onChange={setDate} />
       </FilterBar>
+      <FilterChips values={cf.values} columns={{ kyc: { title: 'Identity', options: KYC_OPTIONS }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} />
 
       <TableCard title="All customers" icon={Users} countText={state.data ? `${rows.length} of ${s?.totalCustomers ?? rows.length} customers` : undefined} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
-        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
+        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : (state.data?.customers ?? []).length === 0 ? (
           <EmptyState title="Nobody matches these filters." />
         ) : (
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-left text-sm">
-              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Customer</th><th className="font-semibold">Phone</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Balance (TZS)</th><th className="font-semibold">Identity</th><th className="font-semibold">Status</th><th className="font-semibold">Joined</th>{canTx && <th className="text-center font-semibold">Transactions</th>}<th className="px-5 text-center font-semibold">Action</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Customer</th><th className="font-semibold">Phone</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Balance (TZS)</th><th className="font-semibold"><HeaderFilter label="Identity" options={KYC_OPTIONS} selected={cf.values.kyc ?? []} onChange={(v) => cf.set('kyc', v)} /></th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} /></th><th className="font-semibold">Joined</th>{canTx && <th className="text-center font-semibold">Transactions</th>}<th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {shown.map((c, i) => (
                   <tr key={c.customerId} {...rowProps(() => setOpenId(c.customerId), `Open ${c.fullName}`)}>
@@ -117,6 +119,7 @@ export default function CustomersPage() {
               </tbody>
             </table>
           </div>
+          {rows.length === 0 && <EmptyState title="Nobody matches these filters." />}
           <Pager page={current} pages={pages} onPage={setPage} />
         </>
         )}

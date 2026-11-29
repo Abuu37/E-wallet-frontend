@@ -1,4 +1,6 @@
 import { ShieldCheck } from 'lucide-react'
+import { columnMatches, useColumnFilters } from '../../../shared/lib/columnFilters'
+import { FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
 import { useRef, useState } from 'react'
@@ -27,6 +29,8 @@ const LABEL: Record<OpType, string> = {
   ADJUSTMENT_PAY_IN: 'Escrow correction: company paid in',
   ADJUSTMENT_CHARGE: 'Escrow correction: bank charge',
 }
+const ACTIVITY_OPTIONS = (Object.keys(LABEL) as OpType[]).map((k): [string, string] => [k, LABEL[k]])
+const STATUS_OPTIONS: [string, string][] = [['PENDING', 'Pending'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected']]
 const HELP: Record<OpType, string> = {
   SWEEP: 'Fee revenue is paid out to the company bank.',
   REVERSAL: 'The transfer is taken back and returned to the sender.',
@@ -56,8 +60,10 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
     } finally { setBusyId(null) }
   }
 
+  const cf = useColumnFilters()
   const [page, setPage] = useState(0)
-  const rows = ops.data ?? []
+  const everything = ops.data ?? []
+  const rows = everything.filter((o) => columnMatches(cf.values, 'activity', o.type) && columnMatches(cf.values, 'status', o.status))
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
   const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
@@ -75,15 +81,16 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
         <h2 className="flex items-center gap-2.5 text-base font-extrabold"><TitleIcon icon={ShieldCheck} />Two-person approvals</h2>
         <Button size="sm" onClick={() => setCreating(true)}>New request</Button>
       </div>
-      {ops.loading && !ops.data ? <LoadingState /> : ops.error && !ops.data ? <ErrorState error={ops.error} onRetry={ops.reload} /> : rows.length === 0 ? (
+      <div className="px-5"><FilterChips values={cf.values} columns={{ activity: { title: 'Activity', options: ACTIVITY_OPTIONS }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} /></div>
+      {ops.loading && !ops.data ? <LoadingState /> : ops.error && !ops.data ? <ErrorState error={ops.error} onRetry={ops.reload} /> : everything.length === 0 ? (
         <EmptyState title="Nothing waiting" />
       ) : (
         <>
 <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead><tr className="text-xs text-muted">
-              <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold">Activity</th><th className="font-semibold">Initiated by</th>
-              <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold">Approved by</th><th className="font-semibold">Date</th><th className="font-semibold">Status</th><th className="px-5 text-center font-semibold">Action</th>
+              <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold"><HeaderFilter label="Activity" options={ACTIVITY_OPTIONS} selected={cf.values.activity ?? []} onChange={(v) => cf.set('activity', v)} /></th><th className="font-semibold">Initiated by</th>
+              <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold">Approved by</th><th className="font-semibold">Date</th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} /></th><th className="px-5 text-center font-semibold">Action</th>
             </tr></thead>
             <tbody>
               {shown.map((o, i) => (
@@ -102,6 +109,7 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
             </tbody>
           </table>
         </div>
+          {rows.length === 0 && <EmptyState title="Nothing matches these filters." />}
           <Pager page={current} pages={pages} onPage={setPage} />
         </>
       )}
