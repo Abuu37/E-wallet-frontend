@@ -1,6 +1,6 @@
 import { Inbox } from 'lucide-react'
-import { columnMatches, useColumnFilters } from '../../../shared/lib/columnFilters'
-import { FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
+import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
+import { DateRangeFilter, FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
 import { useMemo, useState } from 'react'
@@ -22,6 +22,7 @@ import { isRetired, POOL_LOW, TYPE_LABEL, type TreasuryBalances, type TreasuryLi
 
 type Panel = { kind: 'review'; request: TreasuryRequest } | { kind: 'refill' } | null
 
+const NO_RANGE = { from: '', to: '' }
 const TYPE_OPTIONS: [string, string][] = [['TOPUP', 'Float top-up'], ['WITHDRAWAL', 'Float withdrawal']]
 const STATUS_OPTIONS: [string, string][] = [['PENDING', 'Pending'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected']]
 
@@ -33,7 +34,6 @@ export default function TreasuryPage() {
   const [statement, setStatement] = useState<StatementWallet | null>(null)
   const cf = useColumnFilters()
   const [search, setSearch] = useState('')
-  const [date, setDate] = useState('')
   const [panel, setPanel] = useState<Panel>(null)
 
   const balances = useApi<TreasuryBalances | null>((signal) => (has('COMPANY_WALLET_VIEW') ? api<TreasuryBalances>('/treasury', { signal }) : Promise.resolve(null)), [], 30_000)
@@ -45,15 +45,15 @@ export default function TreasuryPage() {
     const q = search.trim().toLowerCase()
     return (state.data?.requests ?? []).filter((r) =>
       columnMatches(cf.values, 'type', r.requestType) && columnMatches(cf.values, 'status', r.status)
-      && (!date || r.createdAt.slice(0, 10) === date)
+      && inDateRange(cf.ranges, 'date', r.createdAt)
       && (!q || [r.agentName, r.agentNumber, r.requestRef, r.accountNumber, r.requestedByUserName].some((v) => v?.toLowerCase().includes(q))))
-  }, [state.data, cf.values, date, search])
+  }, [state.data, cf.values, cf.ranges, search])
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
   const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
 
   const summary = state.data?.summary
-  const filtering = Boolean(search || date)
+  const filtering = Boolean(search)
 
   return (
     <div className="flex flex-col gap-5">
@@ -99,11 +99,9 @@ export default function TreasuryPage() {
       <div role="search" aria-label="Filter requests" className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4">
         <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-semibold">Search
           <input id="f-q" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by reference, agent or account" className="h-10 rounded-lg border border-slate-300 px-3 text-sm font-normal" /></label>
-        <label className="flex flex-col gap-1 text-xs font-semibold">Date
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-10 rounded-lg border border-slate-300 px-2 text-sm font-normal" /></label>
-        {filtering && <Button variant="ghost" onClick={() => { setSearch(''); setDate('') }}>Clear</Button>}
+        {filtering && <Button variant="ghost" onClick={() => { setSearch('') }}>Clear</Button>}
       </div>
-      <FilterChips values={cf.values} columns={{ type: { title: 'Type', options: TYPE_OPTIONS }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} />
+      <FilterChips values={cf.values} columns={{ type: { title: 'Type', options: TYPE_OPTIONS }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} ranges={cf.ranges} rangeTitles={{ date: 'Requested' }} onRange={cf.setRange} />
 
       {has('TREASURY_OPERATE') && (
         <div role="tablist" aria-label="Treasury lists" className="relative grid w-[400px] max-w-full grid-cols-2 rounded-full bg-slate-100 p-[3px]">
@@ -120,15 +118,13 @@ export default function TreasuryPage() {
           <h2 className="flex items-center gap-2.5 text-base font-extrabold"><TitleIcon icon={Inbox} />Treasury requests</h2>
           <span className="text-xs text-muted">{rows.length} shown</span>
         </div>
-        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : (state.data?.requests ?? []).length === 0 ? (
-          <EmptyState title="No requests match these filters." />
-        ) : (
+        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : (
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead><tr className="text-xs text-muted">
                 <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold"><HeaderFilter label="Type" options={TYPE_OPTIONS} selected={cf.values.type ?? []} onChange={(v) => cf.set('type', v)} /></th><th className="font-semibold">Account</th>
-                <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold">Requested</th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+                <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold"><DateRangeFilter label="Requested" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => cf.setRange('date', r)} /></th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {shown.map((r, i) => (
                   <tr key={r.requestId} className="border-t border-line hover:bg-surface">
@@ -145,7 +141,7 @@ export default function TreasuryPage() {
               </tbody>
             </table>
           </div>
-          {rows.length === 0 && <EmptyState title="No requests match these filters." />}
+          {rows.length === 0 && ((state.data?.requests ?? []).length === 0 ? <EmptyState title="No requests match these filters." /> : <EmptyState title="No requests match these filters." />)}
           <Pager page={current} pages={pages} onPage={setPage} />
         </>
         )}

@@ -63,9 +63,7 @@ export default function StaffPage() {
       <FilterChips values={cf.values} columns={{ role: { title: 'Role', options: roleOptions }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} />
 
       <TableCard title="All staff" icon={UserCog} countText={state.data ? `${rows.length} of ${all.length} staff` : undefined} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
-        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : all.length === 0 ? (
-          <EmptyState title="Nothing matches these filters." />
-        ) : (
+        {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : (
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
@@ -86,7 +84,7 @@ export default function StaffPage() {
               </tbody>
             </table>
           </div>
-          {rows.length === 0 && <EmptyState title="Nothing matches these filters." />}
+          {rows.length === 0 && (all.length === 0 ? <EmptyState title="Nothing matches these filters." /> : <EmptyState title="Nothing matches these filters." />)}
           <Pager page={current} pages={pages} onPage={setPage} />
         </>
         )}
