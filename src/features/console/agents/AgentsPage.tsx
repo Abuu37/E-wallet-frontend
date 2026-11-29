@@ -86,21 +86,22 @@ export default function AgentsPage() {
         <DateField id="f-date" value={date} onChange={setDate} />
       </FilterBar>
 
-      <TableCard title="All agents" icon={Store} countText={state.data ? String(rows.length) : undefined} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
+      <TableCard title="All agents" icon={Store} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : rows.length === 0 ? (
           <EmptyState title="Nobody matches these filters." />
         ) : (
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
-              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Agent ID</th><th className="font-semibold">Agent</th><th className="font-semibold">Region</th><th className="text-right font-semibold">Float (TZS)</th><th className="font-semibold">Status</th><th className="font-semibold">Joined</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Agent ID</th><th className="font-semibold">Agent name</th><th className="font-semibold">Region</th><th className="font-semibold">Phone</th><th className="text-right font-semibold">Float (TZS)</th><th className="font-semibold">Status</th><th className="font-semibold">Joined</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {shown.map((a, i) => (
                   <tr key={a.agentId} {...rowProps(() => setPanel({ kind: 'status', agent: a }), `Open ${a.firstName} ${a.lastName}`)}>
                     <td className="px-5 py-3 text-muted">{current * PAGE_SIZE + i + 1}</td>
                     <td className="font-mono text-xs">{a.agentNumber}</td>
-                    <td><PersonCell name={`${a.firstName} ${a.lastName}`} sub={a.phone} /></td>
+                    <td><PersonCell name={`${a.firstName} ${a.lastName}`} sub={a.districtName} /></td>
                     <td>{a.regionName ?? '—'}</td>
+                    <td className="whitespace-nowrap tabular-nums">{a.phone}</td>
                                         <td className="text-right font-bold tabular-nums">{formatTzs(a.floatAccount?.balance, { symbol: false })}</td>
                     <td><StatusBadge status={a.status} label={a.status.charAt(0) + a.status.slice(1).toLowerCase()} /></td>
                     <td className="whitespace-nowrap text-xs">{formatDate(a.createdAt)}</td>
