@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { sortRows, useSort } from '../../shared/lib/sorting'
+import { SortHeader } from '../../shared/ui/ColumnFilter'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
 import { formatDate, formatTime } from '../../shared/lib/dates'
@@ -23,8 +25,14 @@ const TYPE_TEXT = (type: string) => (type === 'CASH_IN' ? 'Cash-in' : type === '
 const BTN_PRIMARY = 'inline-flex h-12 items-center rounded-xl bg-brand px-[18px] font-bold text-white no-underline hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300'
 const BTN_SECONDARY = 'inline-flex h-12 items-center rounded-xl border border-slate-300 bg-white px-[18px] font-bold text-ink no-underline hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200'
 
+const SORT: Record<string, (t: AgentOverview['recentTransactions'][number]) => string | number | null> = {
+  time: (t) => Date.parse(t.createdAt), type: (t) => t.type, customer: (t) => t.customerName, amount: (t) => Number(t.amount),
+  commission: (t) => Number(t.commissionEarned ?? 0), ref: (t) => t.internalReference,
+}
+
 export default function AgentHome() {
   const state = useApi<AgentOverview>((signal) => api('/agent/dashboard/overview', { signal }), [], 30_000)
+  const sort = useSort()
   if (state.loading && !state.data) return <LoadingState label="Loading your dashboard…" />
   if (state.error && !state.data) return <ErrorState error={state.error} onRetry={state.reload} />
   const d = state.data!
@@ -74,9 +82,9 @@ export default function AgentHome() {
         {d.recentTransactions.length === 0 ? <EmptyState title="No transactions yet" description="Your cash-ins appear here." /> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] border-collapse text-sm">
-              <thead><tr className="text-left text-slate-600"><th className="px-2 py-2.5 font-bold">Time</th><th className="px-2 font-bold">Type</th><th className="px-2 font-bold">Customer</th><th className="px-2 text-right font-bold">Amount</th><th className="px-2 text-right font-bold">Commission</th><th className="px-2 font-bold">Reference</th></tr></thead>
+              <thead><tr className="text-left text-slate-600"><th className="px-2 py-2.5 font-bold"><SortHeader label="Time" k="time" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 font-bold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 font-bold"><SortHeader label="Customer" k="customer" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 text-right font-bold"><SortHeader label="Amount" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 text-right font-bold"><SortHeader label="Commission" k="commission" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 font-bold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th></tr></thead>
               <tbody>
-                {d.recentTransactions.map((t) => (
+                {sortRows(d.recentTransactions, sort.sort, SORT).map((t) => (
                   <tr key={t.internalReference} className="border-t border-slate-100">
                     <td className="px-2 py-3">{formatTime(t.createdAt)}<span className="block text-xs text-slate-500">{formatDate(t.createdAt)}</span></td>
                     <td className="px-2"><span className={`rounded-full px-2 py-1 text-xs font-bold ${TYPE_CHIP(t.type)}`}>{TYPE_TEXT(t.type)}</span></td>

@@ -72,12 +72,12 @@ export function TitleIcon({ icon: Icon }: { icon: LucideIcon }) {
   return <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand-dark"><Icon size={16} /></span>
 }
 
-export function TableCard({ title, icon, countText, action, children }: { title: string; icon?: LucideIcon; countText?: string; action?: ReactNode; children: ReactNode }) {
+export function TableCard({ title, icon, action, children }: { title: string; icon?: LucideIcon; action?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title} className="rounded-2xl border border-line bg-white">
       <div className="flex items-center justify-between p-5 pb-2">
         <h2 className="flex items-center gap-2.5 text-base font-extrabold">{icon && <TitleIcon icon={icon} />}{title}</h2>
-        <div className="flex items-center gap-3">{countText && <span className="text-xs text-muted">{countText}</span>}{action}</div>
+        <div className="flex items-center gap-3">{action}</div>
       </div>
       {children}
     </section>

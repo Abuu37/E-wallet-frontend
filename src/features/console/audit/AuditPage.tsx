@@ -1,6 +1,7 @@
 import { ScrollText } from 'lucide-react'
+import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
-import { DateRangeFilter, FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
+import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
 import { useMemo, useState } from 'react'
 import { api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
@@ -59,10 +60,14 @@ function targetOf(e: Entry): string {
 const show = (v: unknown) => (Array.isArray(v) ? v.join(', ') || '(none)' : v === null || v === undefined ? '—' : String(v))
 
 const NO_RANGE = { from: '', to: '' }
+const SORT: Record<string, (e: Entry) => string | number | null> = {
+  when: (e) => Date.parse(e.createdAt), staff: (e) => e.actorName, module: (e) => moduleLabel(e.module), action: (e) => actionLabel(e.action), target: (e) => targetOf(e),
+}
 
 export default function AuditPage() {
   const [search, setSearch] = useState('')
   const cf = useColumnFilters()
+  const sort = useSort()
   const [page, setPage] = useState(0)
   /** Changing a filter returns to the first page. */
   const reset = (set: (v: string) => void) => (v: string) => { set(v); setPage(0) }
@@ -75,11 +80,12 @@ export default function AuditPage() {
   const all = useMemo(() => state.data?.entries ?? [], [state.data])
   const modules = useMemo(() => [...new Set(all.map((e) => e.module))].sort(), [all])
   const people = useMemo(() => [...new Set(all.map((e) => e.actorName))].sort(), [all])
-  const rows = useMemo(() => {
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return all.filter((e) => columnMatches(cf.values, 'module', e.module) && columnMatches(cf.values, 'staff', e.actorName) && inDateRange(cf.ranges, 'date', e.createdAt)
       && (!q || [e.actorName, actionLabel(e.action), targetOf(e), e.reason].some((v) => v?.toLowerCase().includes(q))))
   }, [all, search, cf.values, cf.ranges])
+  const rows = sortRows(filtered, sort.sort, SORT)
   const moduleOptions: [string, string][] = modules.map((m) => [m, moduleLabel(m)])
   const staffOptions: [string, string][] = people.map((p) => [p, p])
 
@@ -91,18 +97,19 @@ export default function AuditPage() {
     <div className="flex flex-col gap-5">
       <PageHeader title="Audit log" subtitle="Every staff action and status change: who, what, before and after, when. Entries cannot be edited or deleted." />
 
-      <FilterBar label="Filter the audit log" active={Boolean(search)} onClear={() => { setPage(0); setSearch('') }}>
+      <FilterBar label="Filter the audit log" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); clearFilters() }}>
         <SearchField id="kf-q" value={search} onChange={reset(setSearch)} placeholder="Search by staff, action, target or reason" />
+        <ColumnSelect id="kf-module" label="Module" allLabel="All modules" options={moduleOptions} selected={cf.values.module ?? []} onChange={(v) => setFilter('module', v)} />
+        <ColumnSelect id="kf-staff" label="Staff" allLabel="All staff" options={staffOptions} selected={cf.values.staff ?? []} onChange={(v) => setFilter('staff', v)} />
+        <ColumnDate id="kf-date" label="Date" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => setFilterRange('date', r)} />
       </FilterBar>
-      <FilterChips values={cf.values} columns={{ staff: { title: 'Staff', options: staffOptions }, module: { title: 'Module', options: moduleOptions } }} onChange={setFilter} onClear={clearFilters} ranges={cf.ranges} rangeTitles={{ date: 'When' }} onRange={setFilterRange} />
 
-      <TableCard title="Entries" icon={ScrollText} countText={state.data ? `${rows.length} of ${state.data.totalElements}` : undefined}
-        action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
+      <TableCard title="Entries" icon={ScrollText} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[860px] text-left text-sm">
-                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold"><DateRangeFilter label="When" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => setFilterRange('date', r)} /></th><th className="font-semibold"><HeaderFilter label="Staff" options={staffOptions} selected={cf.values.staff ?? []} onChange={(v) => setFilter('staff', v)} /></th><th className="font-semibold"><HeaderFilter label="Module" options={moduleOptions} selected={cf.values.module ?? []} onChange={(v) => setFilter('module', v)} /></th><th className="font-semibold">Action</th><th className="px-5 font-semibold">Target</th></tr></thead>
+                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold"><SortHeader label="When" k="when" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Staff" k="staff" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Module" k="module" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Action" k="action" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 font-semibold"><SortHeader label="Target" k="target" sort={sort.sort} onSort={sort.toggle} /></th></tr></thead>
                 <tbody>
                   {shown.map((e, i) => (
                     <tr key={e.id} {...rowProps(() => setOpen(e), `Open entry: ${actionLabel(e.action)} by ${e.actorName}`)}>

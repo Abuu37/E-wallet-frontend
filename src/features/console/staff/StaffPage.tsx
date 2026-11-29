@@ -1,6 +1,7 @@
 import { Ban, ShieldCheck, UserCog, UserX } from 'lucide-react'
+import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, useColumnFilters } from '../../../shared/lib/columnFilters'
-import { FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
+import { ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
 import { RowMenu } from '../../../shared/ui/RowMenu'
@@ -23,6 +24,10 @@ interface StaffDetail extends StaffRow { userId: string; email: string; createdA
 
 const STATUS_OPTIONS: [string, string][] = [['ACTIVE', 'Active'], ['SUSPENDED', 'Suspended'], ['DISABLED', 'Disabled']]
 
+const SORT: Record<string, (s: StaffRow) => string | number | null> = {
+  name: (s) => `${s.firstName} ${s.lastName}`, no: (s) => s.staffNo, job: (s) => s.jobTitle, role: (s) => s.roleName, phone: (s) => s.phoneNumber, status: (s) => s.status,
+}
+
 type Panel = { kind: 'add' } | { kind: 'edit'; id: string } | null
 
 export default function StaffPage() {
@@ -30,15 +35,17 @@ export default function StaffPage() {
   const [panel, setPanel] = useState<Panel>(null)
   const [search, setSearch] = useState('')
   const cf = useColumnFilters()
+  const sort = useSort()
   const state = useApi<StaffRow[] | { staff?: StaffRow[] }>((signal) => api('/staff', { signal }), [])
   const all: StaffRow[] = useMemo(() => (Array.isArray(state.data) ? state.data : state.data?.staff ?? []), [state.data])
 
   const [page, setPage] = useState(0)
-  const rows = useMemo(() => {
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return all.filter((s) => columnMatches(cf.values, 'status', s.status) && columnMatches(cf.values, 'role', s.roleName)
       && (!q || [`${s.firstName} ${s.lastName}`, s.staffNo, s.phoneNumber, s.jobTitle].some((v) => v?.toLowerCase().includes(q))))
   }, [all, search, cf.values])
+  const rows = sortRows(filtered, sort.sort, SORT)
   const roleOptions: [string, string][] = [...new Set(all.map((s) => s.roleName).filter((r): r is string => Boolean(r)))].sort().map((r) => [r, r])
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
@@ -57,17 +64,18 @@ export default function StaffPage() {
         { label: 'Disabled', value: String(count('DISABLED')), icon: UserX },
       ]} />}
 
-      <FilterBar label="Filter staff" active={Boolean(search)} onClear={() => { setSearch('') }}>
+      <FilterBar label="Filter staff" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); cf.clear() }}>
         <SearchField id="kf-q" value={search} onChange={setSearch} placeholder="Search by name, staff number or phone" />
+        <ColumnSelect id="kf-status" label="Status" allLabel="All statuses" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} />
+        <ColumnSelect id="kf-role" label="Role" allLabel="All roles" options={roleOptions} selected={cf.values.role ?? []} onChange={(v) => cf.set('role', v)} />
       </FilterBar>
-      <FilterChips values={cf.values} columns={{ role: { title: 'Role', options: roleOptions }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} />
 
-      <TableCard title="All staff" icon={UserCog} countText={state.data ? `${rows.length} of ${all.length} staff` : undefined} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
+      <TableCard title="All staff" icon={UserCog} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : (
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Staff member</th><th className="font-semibold">Staff no</th><th className="font-semibold">Job title</th><th className="font-semibold"><HeaderFilter label="Role" options={roleOptions} selected={cf.values.role ?? []} onChange={(v) => cf.set('role', v)} /></th><th className="font-semibold">Phone</th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold"><SortHeader label="Staff member" k="name" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Staff no" k="no" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Job title" k="job" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Role" k="role" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Phone" k="phone" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Status" k="status" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {shown.map((s, i) => (
                   <tr key={s.staffId} {...rowProps(() => setPanel({ kind: 'edit', id: s.staffId }), `Open ${s.firstName} ${s.lastName}`)}>

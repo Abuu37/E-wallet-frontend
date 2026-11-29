@@ -1,6 +1,6 @@
 import { ShieldCheck } from 'lucide-react'
-import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
-import { DateRangeFilter, FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
+import { sortRows, useSort } from '../../../shared/lib/sorting'
+import { SortHeader } from '../../../shared/ui/ColumnFilter'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
 import { useRef, useState } from 'react'
@@ -29,9 +29,9 @@ const LABEL: Record<OpType, string> = {
   ADJUSTMENT_PAY_IN: 'Escrow correction: company paid in',
   ADJUSTMENT_CHARGE: 'Escrow correction: bank charge',
 }
-const NO_RANGE = { from: '', to: '' }
-const ACTIVITY_OPTIONS = (Object.keys(LABEL) as OpType[]).map((k): [string, string] => [k, LABEL[k]])
-const STATUS_OPTIONS: [string, string][] = [['PENDING', 'Pending'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected']]
+const SORT: Record<string, (o: Operation) => string | number | null> = {
+  ref: (o) => o.opRef, type: (o) => LABEL[o.type], by: (o) => o.requestedBy, amount: (o) => Number(o.amount), approver: (o) => o.decidedBy, date: (o) => Date.parse(o.createdAt), status: (o) => o.status,
+}
 const HELP: Record<OpType, string> = {
   SWEEP: 'Fee revenue is paid out to the company bank.',
   REVERSAL: 'The transfer is taken back and returned to the sender.',
@@ -61,10 +61,10 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
     } finally { setBusyId(null) }
   }
 
-  const cf = useColumnFilters()
+  const sort = useSort()
   const [page, setPage] = useState(0)
   const everything = ops.data ?? []
-  const rows = everything.filter((o) => columnMatches(cf.values, 'activity', o.type) && columnMatches(cf.values, 'status', o.status) && inDateRange(cf.ranges, 'date', o.createdAt))
+  const rows = sortRows(everything, sort.sort, SORT)
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
   const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
@@ -82,15 +82,11 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
         <h2 className="flex items-center gap-2.5 text-base font-extrabold"><TitleIcon icon={ShieldCheck} />Two-person approvals</h2>
         <Button size="sm" onClick={() => setCreating(true)}>New request</Button>
       </div>
-      <div className="px-5"><FilterChips values={cf.values} columns={{ activity: { title: 'Activity', options: ACTIVITY_OPTIONS }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} ranges={cf.ranges} rangeTitles={{ date: 'Date' }} onRange={cf.setRange} /></div>
       {ops.loading && !ops.data ? <LoadingState /> : ops.error && !ops.data ? <ErrorState error={ops.error} onRetry={ops.reload} /> : (
         <>
 <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-sm">
-            <thead><tr className="text-xs text-muted">
-              <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold"><HeaderFilter label="Activity" options={ACTIVITY_OPTIONS} selected={cf.values.activity ?? []} onChange={(v) => cf.set('activity', v)} /></th><th className="font-semibold">Initiated by</th>
-              <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold">Approved by</th><th className="font-semibold"><DateRangeFilter label="Date" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => cf.setRange('date', r)} /></th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} /></th><th className="px-5 text-center font-semibold">Action</th>
-            </tr></thead>
+            <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Activity" k="type" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Initiated by" k="by" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="pl-4 font-semibold"><SortHeader label="Approved by" k="approver" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Date" k="date" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Status" k="status" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
             <tbody>
               {shown.map((o, i) => (
                 <tr key={o.id} onClick={() => setDetailId(o.id)} className="cursor-pointer border-t border-line align-middle hover:bg-slate-50">

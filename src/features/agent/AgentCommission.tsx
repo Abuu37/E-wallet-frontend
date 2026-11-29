@@ -1,4 +1,6 @@
 import { Coins, Hash, TrendingUp, Wallet } from 'lucide-react'
+import { sortRows, useSort } from '../../shared/lib/sorting'
+import { SortHeader } from '../../shared/ui/ColumnFilter'
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../../shared/api/client'
@@ -24,6 +26,7 @@ export default function AgentCommission() {
   const [type, setType] = useState('')
   const [date, setDate] = useState('')
   const [page, setPage] = useState(0)
+  const sort = useSort()
   const [openRef, setOpenRef] = useState<string | null>(null)
   const reset = (set: (v: string) => void) => (v: string) => { set(v); setPage(0) }
 
@@ -46,8 +49,13 @@ export default function AgentCommission() {
       return (!type || t.type === type) && (!date || dayInDar(t.createdAt) === date) && (!q || [t.reference, c.name, c.account].some((v) => v.toLowerCase().includes(q)))
     })
   }, [earning, own, search, type, date])
+  const SORT: Record<string, (t: (typeof earning)[number]) => string | number | null> = {
+    ref: (t) => t.reference, type: (t) => typeLabel(t.type), customer: (t) => counterparty(t, own).name,
+    amount: (t) => Number(amountOf(t.amount)), earned: (t) => Number(amountOf(t.commission)), date: (t) => Date.parse(t.createdAt),
+  }
+  const sorted = sortRows(rows, sort.sort, SORT)
   const pages = Math.max(1, Math.ceil(rows.length / PAGE))
-  const shown = rows.slice(page * PAGE, page * PAGE + PAGE)
+  const shown = sorted.slice(page * PAGE, page * PAGE + PAGE)
 
   if ((txs.loading && !txs.data) || (overview.loading && !overview.data)) return <LoadingState />
   if (overview.error && !overview.data) return <ErrorState error={overview.error} onRetry={overview.reload} />
@@ -96,12 +104,12 @@ export default function AgentCommission() {
         <DateField id="f-date" label="Date" value={date} onChange={reset(setDate)} />
       </FilterBar>
 
-      <TableCard title="Commission history" icon={Coins} countText={`${rows.length} shown`} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows, own)} />}>
+      <TableCard title="Commission history" icon={Coins} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows, own)} />}>
         {rows.length === 0 ? <EmptyState title="No commission matches these filters." /> : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold">Type</th><th className="font-semibold">Customer</th><th className="text-right font-semibold">Amount (TZS)</th><th className="text-right font-semibold">You earned</th><th className="px-5 font-semibold">Date</th></tr></thead>
+                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Customer" k="customer" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="You earned" k="earned" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 font-semibold"><SortHeader label="Date" k="date" sort={sort.sort} onSort={sort.toggle} /></th></tr></thead>
                 <tbody>
                   {shown.map((t, i) => (
                     <tr key={t.reference} {...rowProps(() => setOpenRef(t.reference), `Open transaction ${t.reference}`)}>

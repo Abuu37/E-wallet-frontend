@@ -1,6 +1,7 @@
 import { Inbox } from 'lucide-react'
+import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
-import { DateRangeFilter, FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
+import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
 import { useMemo, useState } from 'react'
@@ -23,6 +24,10 @@ import { isRetired, POOL_LOW, TYPE_LABEL, type TreasuryBalances, type TreasuryLi
 type Panel = { kind: 'review'; request: TreasuryRequest } | { kind: 'refill' } | null
 
 const NO_RANGE = { from: '', to: '' }
+const SORT: Record<string, (r: TreasuryRequest) => string | number | null> = {
+  ref: (r) => r.requestRef, type: (r) => TYPE_LABEL[r.requestType] ?? r.requestType, account: (r) => r.agentName, amount: (r) => Number(r.amount),
+  date: (r) => Date.parse(r.createdAt), status: (r) => r.status,
+}
 const TYPE_OPTIONS: [string, string][] = [['TOPUP', 'Float top-up'], ['WITHDRAWAL', 'Float withdrawal']]
 const STATUS_OPTIONS: [string, string][] = [['PENDING', 'Pending'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected']]
 
@@ -33,6 +38,7 @@ export default function TreasuryPage() {
   const [tab, setTab] = useState<'requests' | 'approvals'>('requests')
   const [statement, setStatement] = useState<StatementWallet | null>(null)
   const cf = useColumnFilters()
+  const sort = useSort()
   const [search, setSearch] = useState('')
   const [panel, setPanel] = useState<Panel>(null)
 
@@ -41,19 +47,20 @@ export default function TreasuryPage() {
 
   // Search, date and the header filters narrow the loaded requests in the browser.
   const [page, setPage] = useState(0)
-  const rows = useMemo(() => {
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (state.data?.requests ?? []).filter((r) =>
       columnMatches(cf.values, 'type', r.requestType) && columnMatches(cf.values, 'status', r.status)
       && inDateRange(cf.ranges, 'date', r.createdAt)
       && (!q || [r.agentName, r.agentNumber, r.requestRef, r.accountNumber, r.requestedByUserName].some((v) => v?.toLowerCase().includes(q))))
   }, [state.data, cf.values, cf.ranges, search])
+  const rows = sortRows(filtered, sort.sort, SORT)
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
   const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
 
   const summary = state.data?.summary
-  const filtering = Boolean(search)
+  const filtering = Boolean(search) || cf.active
 
   return (
     <div className="flex flex-col gap-5">
@@ -99,9 +106,11 @@ export default function TreasuryPage() {
       <div role="search" aria-label="Filter requests" className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4">
         <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-semibold">Search
           <input id="f-q" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by reference, agent or account" className="h-10 rounded-lg border border-slate-300 px-3 text-sm font-normal" /></label>
-        {filtering && <Button variant="ghost" onClick={() => { setSearch('') }}>Clear</Button>}
+        <ColumnSelect id="f-status" label="Status" allLabel="All statuses" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} />
+        <ColumnSelect id="f-type" label="Type" allLabel="All types" options={TYPE_OPTIONS} selected={cf.values.type ?? []} onChange={(v) => cf.set('type', v)} />
+        <ColumnDate id="f-date" label="Date" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => cf.setRange('date', r)} />
+        {filtering && <Button variant="ghost" onClick={() => { setSearch(''); cf.clear() }}>Clear</Button>}
       </div>
-      <FilterChips values={cf.values} columns={{ type: { title: 'Type', options: TYPE_OPTIONS }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} ranges={cf.ranges} rangeTitles={{ date: 'Requested' }} onRange={cf.setRange} />
 
       {has('TREASURY_OPERATE') && (
         <div role="tablist" aria-label="Treasury lists" className="relative grid w-[400px] max-w-full grid-cols-2 rounded-full bg-slate-100 p-[3px]">
@@ -116,15 +125,12 @@ export default function TreasuryPage() {
       <section aria-label="Treasury requests" hidden={tab !== 'requests'} className="animate-[tab-in_.22s_ease-out] rounded-2xl border border-line bg-white motion-reduce:animate-none">
         <div className="flex items-center justify-between p-5 pb-2">
           <h2 className="flex items-center gap-2.5 text-base font-extrabold"><TitleIcon icon={Inbox} />Treasury requests</h2>
-          <span className="text-xs text-muted">{rows.length} shown</span>
         </div>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : (
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead><tr className="text-xs text-muted">
-                <th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold"><HeaderFilter label="Type" options={TYPE_OPTIONS} selected={cf.values.type ?? []} onChange={(v) => cf.set('type', v)} /></th><th className="font-semibold">Account</th>
-                <th className="text-right font-semibold">Amount (TZS)</th><th className="pl-4 font-semibold"><DateRangeFilter label="Requested" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => cf.setRange('date', r)} /></th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Account" k="account" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="pl-4 font-semibold"><SortHeader label="Requested" k="date" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Status" k="status" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {shown.map((r, i) => (
                   <tr key={r.requestId} className="border-t border-line hover:bg-surface">

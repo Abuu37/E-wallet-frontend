@@ -1,4 +1,6 @@
 import { Copy, Download, Receipt } from 'lucide-react'
+import { sortRows, useSort } from '../../shared/lib/sorting'
+import { SortHeader } from '../../shared/ui/ColumnFilter'
 import { RowMenu } from '../../shared/ui/RowMenu'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -17,10 +19,16 @@ const PAGE = 10
 const CHIP = (type: string) => (type === 'CASH_IN' ? 'bg-teal-100 text-teal-800' : 'bg-slate-100')
 
 /** Transactions (A06): every cash-in the agent made and every withdrawal paid at their till. */
+const SORT: Record<string, (t: TillTx) => string | number | null> = {
+  ref: (t) => t.reference, type: (t) => t.type, customer: (t) => t.customerName, account: (t) => t.customerAccount,
+  amount: (t) => Number(t.amount), earned: (t) => Number(t.commission), status: (t) => t.status, date: (t) => Date.parse(t.createdAt),
+}
+
 export default function AgentTransactions() {
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
+  const sort = useSort()
   const [type, setType] = useState('')
   const [date, setDate] = useState('')
   const [page, setPage] = useState(0)
@@ -57,15 +65,14 @@ export default function AgentTransactions() {
         <DateField id="f-date" label="Date" value={date} onChange={reset(setDate)} />
       </FilterBar>
 
-      <TableCard title="Your transactions" icon={Receipt} countText={`${total} ${total === 1 ? 'transaction' : 'transactions'}`}>
+      <TableCard title="Your transactions" icon={Receipt} >
         {data.items.length === 0 ? <EmptyState title={search || type || date ? 'No transactions match these filters.' : 'No transactions yet'} description={search || type || date ? undefined : 'Cash-ins and withdrawals at your till show here.'} /> : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[980px] text-left text-sm">
-                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">Reference</th><th className="font-semibold">Type</th><th className="font-semibold">Customer</th><th className="font-semibold">Account</th>
-                  <th className="text-right font-semibold">Amount (TZS)</th><th className="text-right font-semibold">You earned</th><th className="pl-4 font-semibold">Status</th><th className="font-semibold">Date</th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Customer" k="customer" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Account" k="account" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="You earned" k="earned" sort={sort.sort} onSort={sort.toggle} /></th><th className="pl-4 font-semibold"><SortHeader label="Status" k="status" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Date" k="date" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
                 <tbody>
-                  {data.items.map((t) => (
+                  {sortRows(data.items, sort.sort, SORT).map((t) => (
                     <tr key={t.reference} {...rowProps(() => setParams({ ref: t.reference }), `Open transaction ${t.reference}`)}>
                       <td className="px-5 py-3 font-mono text-xs font-bold">{t.reference}</td>
                       <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${CHIP(t.type)}`}>{TILL_TYPE_LABEL[t.type] ?? t.type}</span></td>

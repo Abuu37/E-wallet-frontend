@@ -1,6 +1,7 @@
-import { ArrowLeftRight } from 'lucide-react'
+import { ArrowLeftRight, Banknote, Coins, Receipt } from 'lucide-react'
+import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
-import { DateRangeFilter, FilterChips, HeaderFilter, SortButton } from '../../../shared/ui/ColumnFilter'
+import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
 import { TxDetailPanel } from './TxDetailPanel'
 import { exportTxCsv, txLabel, type TxItem } from './txShared'
 import { RowMenu } from '../../../shared/ui/RowMenu'
@@ -18,13 +19,17 @@ interface TxList { transactions: TxItem[]; page: number; size: number; totalElem
 
 const FETCH = 200
 const PAGE = 10
+const SORT: Record<string, (t: TxItem) => string | number | null> = {
+  ref: (t) => t.reference, type: (t) => txLabel(t.type), from: (t) => t.fromAccountName, to: (t) => t.toAccountName,
+  amount: (t) => Number(t.amount), fee: (t) => Number(t.fee ?? 0), status: (t) => t.status, date: (t) => Date.parse(t.createdAt),
+}
 const NO_RANGE = { from: '', to: '' }
 const STATUS_OPTIONS: [string, string][] = [['COMPLETED', 'Completed'], ['PENDING', 'Pending'], ['FAILED', 'Failed']]
 
 export default function TransactionsPage() {
   const [search, setSearch] = useState('')
   const cf = useColumnFilters()
-  const [newestFirst, setNewestFirst] = useState(true)
+  const sort = useSort()
   const [page, setPage] = useState(0)
   /** Changing a filter returns to the first page. */
   const reset = (set: (v: string) => void) => (v: string) => { set(v); setPage(0) }
@@ -36,46 +41,49 @@ export default function TransactionsPage() {
 
   const all = useMemo(() => state.data?.transactions ?? [], [state.data])
   const types = useMemo(() => [...new Set(all.map((t) => t.type))].sort(), [all])
-  const rows = useMemo(() => {
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     const list = all.filter((t) =>
       columnMatches(cf.values, 'type', t.type) && columnMatches(cf.values, 'status', t.status) && inDateRange(cf.ranges, 'date', t.createdAt)
       && (!q || [t.reference, t.fromAccountName, t.toAccountName, t.fromAccountNumber, t.toAccountNumber].some((v) => v?.toLowerCase().includes(q))))
-    return newestFirst ? list : [...list].reverse()
-  }, [all, search, cf.values, cf.ranges, newestFirst])
+    return list
+  }, [all, search, cf.values, cf.ranges])
+  const rows = sortRows(filtered, sort.sort, SORT)
   const typeOptions: [string, string][] = types.map((t) => [t, txLabel(t)])
 
   const pages = Math.max(1, Math.ceil(rows.length / PAGE))
   const shown = rows.slice(page * PAGE, page * PAGE + PAGE)
   const completed = rows.filter((t) => t.status === 'COMPLETED')
-  const truncated = (state.data?.totalElements ?? 0) > all.length
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Transactions" subtitle="Every cash-in, cash-out, fee and commission on the platform. Click a row for its details." />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Summary of the rows shown">
-        {[['Transactions', String(rows.length)],
-          ['Volume (completed)', formatTzs(sumAmounts(completed.map((t) => t.amount)))],
-          ['Fees collected', formatTzs(sumAmounts(completed.map((t) => t.fee)))],
-          ['Agent commission', formatTzs(sumAmounts(completed.map((t) => t.commission)))]].map(([k, v]) => (
-          <div key={k} className="flex flex-col rounded-2xl border border-line bg-white px-4 py-3"><span className="text-xs font-semibold text-muted">{k}</span><b className="truncate text-lg tabular-nums">{v}</b></div>
+        {([[ArrowLeftRight, 'Transactions', String(rows.length)],
+          [Banknote, 'Volume (completed)', formatTzs(sumAmounts(completed.map((t) => t.amount)))],
+          [Receipt, 'Fees collected', formatTzs(sumAmounts(completed.map((t) => t.fee)))],
+          [Coins, 'Agent commission', formatTzs(sumAmounts(completed.map((t) => t.commission)))]] as const).map(([Icon, k, v]) => (
+          <div key={k} className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Icon aria-hidden="true" size={20} /></span>
+            <div className="flex min-w-0 flex-col"><span className="text-xs font-semibold text-muted">{k}</span><b className="truncate text-lg tabular-nums">{v}</b></div>
+          </div>
         ))}
       </div>
 
-      <FilterBar label="Filter transactions" active={Boolean(search)} onClear={() => { setPage(0); setSearch('') }}>
+      <FilterBar label="Filter transactions" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); clearFilters() }}>
         <SearchField id="m-q" value={search} onChange={reset(setSearch)} placeholder="Search by ID, name or account number" />
+        <ColumnSelect id="m-type" label="Type" allLabel="All types" options={typeOptions} selected={cf.values.type ?? []} onChange={(v) => setFilter('type', v)} />
+        <ColumnSelect id="m-status" label="Status" allLabel="All statuses" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => setFilter('status', v)} />
+        <ColumnDate id="m-date" label="Date" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => setFilterRange('date', r)} />
       </FilterBar>
-      <FilterChips values={cf.values} columns={{ type: { title: 'Type', options: typeOptions }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={setFilter} onClear={clearFilters} ranges={cf.ranges} rangeTitles={{ date: 'Date' }} onRange={setFilterRange} />
 
-      <TableCard title="Transactions" icon={ArrowLeftRight} countText={state.data ? `${rows.length} shown${truncated ? ` · latest ${all.length} of ${state.data.totalElements}` : ''}` : undefined}
-        action={<ExportButton disabled={rows.length === 0} onClick={() => exportTxCsv('transactions.csv', rows)} />}>
+      <TableCard title="Transactions" icon={ArrowLeftRight} action={<ExportButton disabled={rows.length === 0} onClick={() => exportTxCsv('transactions.csv', rows)} />}>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1080px] text-left text-sm">
-                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Transaction ID</th><th className="font-semibold"><HeaderFilter label="Type" options={typeOptions} selected={cf.values.type ?? []} onChange={(v) => setFilter('type', v)} /></th><th className="font-semibold">From</th><th className="font-semibold">To</th>
-                  <th className="text-right font-semibold">Amount (TZS)</th><th className="text-right font-semibold">Fee</th><th className="pl-4 font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => setFilter('status', v)} /></th><th className="font-semibold"><span className="flex items-center justify-between gap-2"><SortButton label="Date" descending={newestFirst} onToggle={() => setNewestFirst((d) => !d)} /><DateRangeFilter label="Date" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => setFilterRange('date', r)} hideLabel /></span></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold"><SortHeader label="Transaction ID" k="ref" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="From" k="from" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="To" k="to" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Fee" k="fee" sort={sort.sort} onSort={sort.toggle} /></th><th className="pl-4 font-semibold"><SortHeader label="Status" k="status" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Date" k="date" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
                 <tbody>
                   {shown.map((t, i) => (
                     <tr key={t.reference} {...rowProps(() => setOpenRef(t.reference), `Open transaction ${t.reference}`)}>

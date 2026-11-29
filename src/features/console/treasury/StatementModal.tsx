@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { sortRows, useSort } from '../../../shared/lib/sorting'
+import { SortHeader } from '../../../shared/ui/ColumnFilter'
 import { api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
 import { formatDateTime } from '../../../shared/lib/dates'
@@ -29,10 +31,15 @@ const STATEMENT_TITLE: Record<StatementWallet, string> = {
   COMMISSION: 'Commission pool',
 }
 
+const SORT: Record<string, (l: Statement['lines'][number]) => string | number | null> = {
+  date: (l) => Date.parse(l.date), ref: (l) => l.reference, what: (l) => l.description, in: (l) => Number(l.moneyIn), out: (l) => Number(l.moneyOut), balance: (l) => Number(l.balance),
+}
+
 /** A bank-style statement for one company wallet: every movement, money in and out, and the balance after each. */
 export function StatementModal({ wallet, onClose }: { wallet: StatementWallet; onClose: () => void }) {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+  const sort = useSort()
   const state = useApi<Statement>((signal) => api('/treasury/statement', { query: { wallet, from: from || undefined, to: to || undefined }, signal }), [wallet, from, to], 30_000)
   const s = state.data
   const dateInput = 'h-[38px] rounded-[10px] border border-line px-2.5 text-[13px] font-medium text-ink'
@@ -60,9 +67,9 @@ export function StatementModal({ wallet, onClose }: { wallet: StatementWallet; o
             {s.lines.length === 0 ? <EmptyState title="No movements" description="Nothing was recorded for this wallet in this period." /> : (
               <div className="overflow-x-auto rounded-xl border border-line">
                 <table className="w-full min-w-[760px] text-left text-sm">
-                  <thead><tr className="bg-surface text-xs text-muted"><th className="px-4 py-2 font-semibold">Date</th><th className="font-semibold">Reference</th><th className="font-semibold">What happened</th><th className="text-right font-semibold">Money in</th><th className="text-right font-semibold">Money out</th><th className="px-4 text-right font-semibold">Balance</th></tr></thead>
+                  <thead><tr className="bg-surface text-xs text-muted"><th className="px-4 py-2 font-semibold"><SortHeader label="Date" k="date" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="What happened" k="what" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Money in" k="in" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Money out" k="out" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-4 text-right font-semibold"><SortHeader label="Balance" k="balance" sort={sort.sort} onSort={sort.toggle} /></th></tr></thead>
                   <tbody>
-                    {s.lines.map((l, i) => (
+                    {sortRows(s.lines, sort.sort, SORT).map((l, i) => (
                       <tr key={`${l.reference}-${i}`} className="border-t border-line align-top">
                         <td className="whitespace-nowrap px-4 py-2.5 text-xs text-muted">{formatDateTime(l.date)}</td>
                         <td className="font-mono text-xs">{l.reference}</td>

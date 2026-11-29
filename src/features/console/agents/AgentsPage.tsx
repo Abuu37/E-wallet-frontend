@@ -1,6 +1,7 @@
 import { ArrowRight, Banknote, Store, UserCheck, UserX } from 'lucide-react'
+import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
-import { DateRangeFilter, FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
+import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
 import { Link } from 'react-router-dom'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
@@ -48,24 +49,31 @@ interface District { id: string; name: string; regionId: string }
 const NO_RANGE = { from: '', to: '' }
 const STATUS_OPTIONS: [string, string][] = [['ACTIVE', 'Active'], ['SUSPENDED', 'Suspended'], ['DEACTIVATED', 'Deactivated']]
 
+const SORT: Record<string, (a: AgentRow) => string | number | null> = {
+  id: (a) => a.agentNumber, name: (a) => `${a.firstName} ${a.lastName}`, region: (a) => a.regionName, phone: (a) => a.phone,
+  float: (a) => Number(a.floatAccount?.balance ?? 0), status: (a) => a.status, joined: (a) => Date.parse(a.createdAt),
+}
+
 type Panel = { kind: 'onboard' } | { kind: 'status'; agent: AgentRow } | null
 
 export default function AgentsPage() {
   const { has } = useSession()
   const canTx = has('TRANSACTION_VIEW_ALL')
   const cf = useColumnFilters()
+  const sort = useSort()
   const [search, setSearch] = useState('')
   const [panel, setPanel] = useState<Panel>(null)
   const state = useApi<AgentList>((signal) => api('/agents', { query: { size: 100 }, signal }), [])
 
   const regions = useMemo(() => [...new Set((state.data?.agents ?? []).map((a) => a.regionName).filter((r): r is string => Boolean(r)))].sort(), [state.data])
   const [page, setPage] = useState(0)
-  const rows = useMemo(() => {
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (state.data?.agents ?? []).filter((a) =>
       columnMatches(cf.values, 'region', a.regionName) && columnMatches(cf.values, 'status', a.status) && inDateRange(cf.ranges, 'date', a.createdAt)
       && (!q || [`${a.firstName} ${a.lastName}`, a.agentNumber, a.phone].some((v) => v?.toLowerCase().includes(q))))
   }, [state.data, search, cf.values, cf.ranges])
+  const rows = sortRows(filtered, sort.sort, SORT)
   const regionOptions: [string, string][] = regions.map((r) => [r, r])
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
@@ -85,17 +93,19 @@ export default function AgentsPage() {
         { label: 'Total float', value: formatTzs(s.totalAgentFloatBalance, { symbol: false }), unit: 'TZS', icon: Banknote },
       ]} />}
 
-      <FilterBar label="Filter agents" active={Boolean(search)} onClear={() => { setSearch('') }}>
+      <FilterBar label="Filter agents" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); cf.clear() }}>
         <SearchField id="f-q" value={search} onChange={setSearch} placeholder="Search by agent ID, name or phone" />
+        <ColumnSelect id="f-status" label="Status" allLabel="All statuses" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} />
+        <ColumnSelect id="f-region" label="Region" allLabel="All regions" options={regionOptions} selected={cf.values.region ?? []} onChange={(v) => cf.set('region', v)} />
+        <ColumnDate id="f-date" label="Joined" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => cf.setRange('date', r)} />
       </FilterBar>
-      <FilterChips values={cf.values} columns={{ region: { title: 'Region', options: regionOptions }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} ranges={cf.ranges} rangeTitles={{ date: 'Joined' }} onRange={cf.setRange} />
 
       <TableCard title="All agents" icon={Store} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : (
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
-              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Agent ID</th><th className="font-semibold">Agent name</th><th className="font-semibold"><HeaderFilter label="Region" options={regionOptions} selected={cf.values.region ?? []} onChange={(v) => cf.set('region', v)} /></th><th className="font-semibold">Phone Number</th><th className="text-right font-semibold">Float (TZS)</th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} /></th><th className="font-semibold"><DateRangeFilter label="Joined" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => cf.setRange('date', r)} /></th>{canTx && <th className="text-center font-semibold">Transactions</th>}<th className="px-5 text-center font-semibold">Action</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold"><SortHeader label="Agent ID" k="id" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Agent name" k="name" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Region" k="region" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Phone Number" k="phone" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Float (TZS)" k="float" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Status" k="status" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Joined" k="joined" sort={sort.sort} onSort={sort.toggle} /></th>{canTx && <th className="text-center font-semibold">Transactions</th>}<th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {shown.map((a, i) => (
                   <tr key={a.agentId} {...rowProps(() => setPanel({ kind: 'status', agent: a }), `Open ${a.firstName} ${a.lastName}`)}>
@@ -108,7 +118,7 @@ export default function AgentsPage() {
                     <td><StatusBadge status={a.status} label={a.status.charAt(0) + a.status.slice(1).toLowerCase()} /></td>
                     <td className="whitespace-nowrap text-xs">{formatDate(a.createdAt)}</td>
                     {canTx && <td className="text-center"><Link to={`/console/agents/${a.agentId}/transactions`} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-label={`Transactions of ${`${a.firstName} ${a.lastName}`}`}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-bold text-brand-dark no-underline hover:bg-blue-100">View<ArrowRight aria-hidden="true" size={14} /></Link></td>}
+                      className="inline-flex items-center gap-1 text-[13px] font-bold text-brand-dark no-underline hover:underline">View<ArrowRight aria-hidden="true" size={14} /></Link></td>}
                     <td className="px-5 text-center"><RowMenu label={`${a.firstName} ${a.lastName}`} items={[{ label: 'View details', onSelect: () => setPanel({ kind: 'status', agent: a }) }]} /></td>
                   </tr>
                 ))}

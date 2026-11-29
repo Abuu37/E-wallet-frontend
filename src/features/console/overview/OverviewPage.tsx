@@ -1,4 +1,6 @@
 import { AlertTriangle, Building2, Landmark, Receipt, ScrollText, TrendingUp } from 'lucide-react'
+import { sortRows, useSort } from '../../../shared/lib/sorting'
+import { SortHeader } from '../../../shared/ui/ColumnFilter'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -19,6 +21,10 @@ const PERIODS: { key: Period; label: string }[] = [
 ]
 
 type Recent = OverviewResponse['recentTransactions'][number]
+const RECENT_SORT: Record<string, (t: Recent) => string | number | null> = {
+  ref: (t) => t.referenceNo, from: (t) => t.fromAccountName, fromNo: (t) => t.fromAccountNumber, to: (t) => t.toAccountName, toNo: (t) => t.toAccountNumber,
+  amount: (t) => Number(t.amount), status: (t) => t.status, date: (t) => Date.parse(t.createdAt),
+}
 
 function monthStart(): string { return `${todayInDar().slice(0, 8)}01` }
 
@@ -72,6 +78,7 @@ export default function OverviewPage() {
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(todayInDar())
   const [detail, setDetail] = useState<Recent | null>(null)
+  const sort = useSort()
 
   const query = period === 'month'
     ? { range: 'custom', from: monthStart(), to: todayInDar() }
@@ -81,6 +88,7 @@ export default function OverviewPage() {
   if (state.loading && !state.data) return <LoadingState label="Loading overview…" />
   if (state.error && !state.data) return <ErrorState error={state.error} onRetry={state.reload} />
   const d = state.data!
+  const recent = sortRows(d.recentTransactions, sort.sort, RECENT_SORT)
   const refreshed = formatTime(d.timestamp)
 
   const trend = d.transactionMetrics.trend.map((p) => ({ label: p.period, volume: Number(amountOf(p.volume)), count: p.count }))
@@ -211,15 +219,9 @@ export default function OverviewPage() {
         {d.recentTransactions.length === 0 ? <EmptyState title="No transactions yet" /> : (
           <div className="-mx-5 overflow-x-auto">
             <table className="w-full min-w-[1040px] text-left text-[13px]">
-              <thead>
-                <tr className="border-y border-line bg-surface text-xs text-muted">
-                  <th className="px-5 py-2.5 font-semibold">#</th><th className="font-semibold">Reference</th><th className="font-semibold">From</th><th className="font-semibold">Account number</th>
-                  <th className="font-semibold">To</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Amount (TZS)</th>
-                  <th className="pl-4 font-semibold">Status</th><th className="font-semibold">Date</th><th className="px-5 text-center font-semibold">Action</th>
-                </tr>
-              </thead>
+              <thead><tr className="border-y border-line bg-surface text-xs text-muted"><th className="px-5 py-2.5 font-semibold">#</th><th className="font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="From" k="from" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Account number" k="fromNo" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="To" k="to" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Account number" k="toNo" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="pl-4 font-semibold"><SortHeader label="Status" k="status" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Date" k="date" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
-                {d.recentTransactions.map((t, i) => (
+                {recent.map((t, i) => (
                   <tr key={t.referenceNo} className="border-b border-slate-100 hover:bg-surface">
                     <td className="px-5 py-2.5 text-muted">{i + 1}</td>
                     <td><span className="block font-mono text-xs">{t.referenceNo}</span><span className="text-[11px] text-muted">{titleCase(t.transactionType)}</span></td>

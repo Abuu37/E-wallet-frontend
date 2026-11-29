@@ -1,6 +1,7 @@
 import { ArrowRight, Banknote, Lock, UserCheck, Users } from 'lucide-react'
+import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
-import { DateRangeFilter, FilterChips, HeaderFilter } from '../../../shared/ui/ColumnFilter'
+import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
 import { Link } from 'react-router-dom'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
@@ -51,6 +52,10 @@ interface CustomerProfile {
 const NO_RANGE = { from: '', to: '' }
 const KYC_OPTIONS: [string, string][] = [['NOT_STARTED', 'Not started'], ['PENDING', 'Pending'], ['VERIFIED', 'Verified'], ['FAILED', 'Failed']]
 const STATUS_OPTIONS: [string, string][] = [['ACTIVE', 'Active'], ['SUSPENDED', 'Locked'], ['PENDING', 'Pending']]
+const SORT: Record<string, (c: CustomerRow) => string | number | null> = {
+  name: (c) => c.fullName, phone: (c) => c.phoneNumber, account: (c) => c.wallet?.accountNumber ?? null, balance: (c) => Number(c.wallet?.availableBalance ?? 0),
+  kyc: (c) => c.kycStatus, status: (c) => c.status, joined: (c) => Date.parse(c.createdAt),
+}
 const KYC_LABEL: Record<string, string> = { NOT_STARTED: 'Not started', PENDING: 'Pending', VERIFIED: 'Verified', FAILED: 'Failed' }
 const KYC_TONE: Record<string, string> = { NOT_STARTED: 'bg-slate-100 text-slate-700', PENDING: 'bg-amber-50 text-amber-800', VERIFIED: 'bg-teal-50 text-teal-800', FAILED: 'bg-rose-50 text-rose-800' }
 
@@ -61,15 +66,17 @@ export default function CustomersPage() {
   const { has } = useSession()
   const canTx = has('TRANSACTION_VIEW_ALL')
   const cf = useColumnFilters()
+  const sort = useSort()
   const [search, setSearch] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const state = useApi<CustomerList>((signal) => api('/customers', { query: { size: 100 }, signal }), [])
 
   const [page, setPage] = useState(0)
-  const rows = useMemo(() => {
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (state.data?.customers ?? []).filter((c) => inDateRange(cf.ranges, 'date', c.createdAt) && columnMatches(cf.values, 'kyc', c.kycStatus) && columnMatches(cf.values, 'status', c.status) && (!q || [c.fullName, c.phoneNumber, c.wallet?.accountNumber].some((v) => v?.toLowerCase().includes(q))))
   }, [state.data, search, cf.values, cf.ranges])
+  const rows = sortRows(filtered, sort.sort, SORT)
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
   const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
@@ -86,17 +93,19 @@ export default function CustomersPage() {
         { label: 'Wallet balances', value: formatTzs(s.totalCustomerWalletBalance, { symbol: false }), unit: 'TZS', icon: Banknote },
       ]} />}
 
-      <FilterBar label="Filter customers" active={Boolean(search)} onClear={() => { setSearch('') }}>
+      <FilterBar label="Filter customers" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); cf.clear() }}>
         <SearchField id="f-q" value={search} onChange={setSearch} placeholder="Search by name, phone or account number" />
+        <ColumnSelect id="f-status" label="Status" allLabel="All statuses" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} />
+        <ColumnSelect id="f-kyc" label="Identity" allLabel="All" options={KYC_OPTIONS} selected={cf.values.kyc ?? []} onChange={(v) => cf.set('kyc', v)} />
+        <ColumnDate id="f-date" label="Joined" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => cf.setRange('date', r)} />
       </FilterBar>
-      <FilterChips values={cf.values} columns={{ kyc: { title: 'Identity', options: KYC_OPTIONS }, status: { title: 'Status', options: STATUS_OPTIONS } }} onChange={cf.set} onClear={cf.clear} ranges={cf.ranges} rangeTitles={{ date: 'Joined' }} onRange={cf.setRange} />
 
-      <TableCard title="All customers" icon={Users} countText={state.data ? `${rows.length} of ${s?.totalCustomers ?? rows.length} customers` : undefined} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
+      <TableCard title="All customers" icon={Users} action={<ExportButton disabled={rows.length === 0} onClick={() => exportCsv(rows)} />}>
         {state.loading && !state.data ? <LoadingState /> : state.error && !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : (
           <>
 <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-left text-sm">
-              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Customer</th><th className="font-semibold">Phone</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Balance (TZS)</th><th className="font-semibold"><HeaderFilter label="Identity" options={KYC_OPTIONS} selected={cf.values.kyc ?? []} onChange={(v) => cf.set('kyc', v)} /></th><th className="font-semibold"><HeaderFilter label="Status" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} /></th><th className="font-semibold"><DateRangeFilter label="Joined" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => cf.setRange('date', r)} /></th>{canTx && <th className="text-center font-semibold">Transactions</th>}<th className="px-5 text-center font-semibold">Action</th></tr></thead>
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold"><SortHeader label="Customer" k="name" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Phone" k="phone" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Account number" k="account" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Balance (TZS)" k="balance" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Identity" k="kyc" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Status" k="status" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Joined" k="joined" sort={sort.sort} onSort={sort.toggle} /></th>{canTx && <th className="text-center font-semibold">Transactions</th>}<th className="px-5 text-center font-semibold">Action</th></tr></thead>
               <tbody>
                 {shown.map((c, i) => (
                   <tr key={c.customerId} {...rowProps(() => setOpenId(c.customerId), `Open ${c.fullName}`)}>
@@ -109,7 +118,7 @@ export default function CustomersPage() {
                     <td><StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /></td>
                     <td className="whitespace-nowrap text-xs">{formatDate(c.createdAt)}</td>
                     {canTx && <td className="text-center"><Link to={`/console/customers/${c.customerId}/transactions`} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-label={`Transactions of ${c.fullName}`}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-bold text-brand-dark no-underline hover:bg-blue-100">View<ArrowRight aria-hidden="true" size={14} /></Link></td>}
+                      className="inline-flex items-center gap-1 text-[13px] font-bold text-brand-dark no-underline hover:underline">View<ArrowRight aria-hidden="true" size={14} /></Link></td>}
                     <td className="px-5 text-center"><RowMenu label={c.fullName} items={[{ label: 'View details', onSelect: () => setOpenId(c.customerId) }]} /></td>
                   </tr>
                 ))}

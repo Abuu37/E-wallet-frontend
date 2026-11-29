@@ -1,10 +1,16 @@
 import { Check, TriangleAlert } from 'lucide-react'
+import { sortRows, useSort } from '../../../shared/lib/sorting'
+import { SortHeader } from '../../../shared/ui/ColumnFilter'
 import { useMemo, useState } from 'react'
 import { api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
 import { amountOf, formatTzs, normalizeAmount, subtractAmounts } from '../../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { PageHeader } from '../../../shared/ui/console'
+
+const SORT: Record<string, (b: Band) => string | number | null> = {
+  from: (b) => Number(b.minAmount), to: (b) => Number(b.maxAmount), fee: (b) => Number(b.fee), commission: (b) => Number(b.agentCommission), status: (b) => (b.active ? 'Live' : 'Inactive'),
+}
 
 interface Band {
   id: string
@@ -42,6 +48,7 @@ function coverage(bands: Band[]): { ok: boolean; text: string } {
 export default function TariffsPage() {
   const state = useApi<Band[]>((signal) => api('/tariffs', { signal }), [])
   const [selected, setSelected] = useState<string | null>(null)
+  const sort = useSort()
   const [preview, setPreview] = useState('40000')
 
   const bands = useMemo(() => state.data ?? [], [state.data])
@@ -74,9 +81,9 @@ export default function TariffsPage() {
             <section aria-label="Bands" className="rounded-[20px] border border-line bg-white px-5 pb-4 pt-2">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[520px] border-collapse text-sm">
-                  <thead><tr className="text-left text-slate-600"><th className="px-2 py-3 font-bold">From</th><th className="px-2 font-bold">To</th><th className="px-2 text-right font-bold">Customer fee</th><th className="px-2 text-right font-bold">Agent commission</th><th className="px-2 font-bold">Status</th></tr></thead>
+                  <thead><tr className="text-left text-slate-600"><th className="px-2 py-3 font-bold"><SortHeader label="From" k="from" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 font-bold"><SortHeader label="To" k="to" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 text-right font-bold"><SortHeader label="Customer fee" k="fee" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 text-right font-bold"><SortHeader label="Agent commission" k="commission" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-2 font-bold"><SortHeader label="Status" k="status" sort={sort.sort} onSort={sort.toggle} /></th></tr></thead>
                   <tbody>
-                    {ofType.map((b) => (
+                    {sortRows(ofType, sort.sort, SORT).map((b) => (
                       <tr key={b.id} className="border-t border-slate-100">
                         <td className="px-2 py-3.5 font-bold">{formatTzs(b.minAmount, { symbol: false })}</td>
                         <td className="px-2 font-bold">{formatTzs(b.maxAmount, { symbol: false })}</td>
