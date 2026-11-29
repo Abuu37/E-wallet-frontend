@@ -1,4 +1,4 @@
-import { ArrowRight, Banknote, Lock, UserCheck, Users } from 'lucide-react'
+import { Banknote, Lock, UserCheck, Users } from 'lucide-react'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
 import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
@@ -118,7 +118,7 @@ export default function CustomersPage() {
                     <td><StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /></td>
                     <td className="whitespace-nowrap text-xs">{formatDate(c.createdAt)}</td>
                     {canTx && <td className="text-center"><Link to={`/console/customers/${c.customerId}/transactions`} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-label={`Transactions of ${c.fullName}`}
-                      className="inline-flex items-center gap-1 text-[13px] font-bold text-brand-dark no-underline hover:underline">View<ArrowRight aria-hidden="true" size={14} /></Link></td>}
+                      className="text-xs font-medium text-slate-400 no-underline transition-colors hover:text-brand-dark focus-visible:text-brand-dark">View</Link></td>}
                     <td className="px-5 text-center"><RowMenu label={c.fullName} items={[{ label: 'View details', onSelect: () => setOpenId(c.customerId) }]} /></td>
                   </tr>
                 ))}

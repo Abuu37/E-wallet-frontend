@@ -11,7 +11,7 @@ import { useApi } from '../../../shared/api/useApi'
 import { formatDate, formatTime } from '../../../shared/lib/dates'
 import { formatTzs, sumAmounts } from '../../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
-import { ExportButton, FilterBar, PageHeader, SearchField, TableCard } from '../../../shared/ui/console'
+import { ExportButton, FilterBar, KpiRow, PageHeader, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
 import { StatusBadge } from '../../../shared/ui/SidePanel'
 
@@ -59,17 +59,12 @@ export default function TransactionsPage() {
     <div className="flex flex-col gap-5">
       <PageHeader title="Transactions" subtitle="Every cash-in, cash-out, fee and commission on the platform. Click a row for its details." />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Summary of the rows shown">
-        {([[ArrowLeftRight, 'Transactions', String(rows.length)],
-          [Banknote, 'Volume (completed)', formatTzs(sumAmounts(completed.map((t) => t.amount)))],
-          [Receipt, 'Fees collected', formatTzs(sumAmounts(completed.map((t) => t.fee)))],
-          [Coins, 'Agent commission', formatTzs(sumAmounts(completed.map((t) => t.commission)))]] as const).map(([Icon, k, v]) => (
-          <div key={k} className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Icon aria-hidden="true" size={20} /></span>
-            <div className="flex min-w-0 flex-col"><span className="text-xs font-semibold text-muted">{k}</span><b className="truncate text-lg tabular-nums">{v}</b></div>
-          </div>
-        ))}
-      </div>
+      <KpiRow items={[
+        { label: 'Transactions', value: String(rows.length), icon: ArrowLeftRight },
+        { label: 'Volume (completed)', value: formatTzs(sumAmounts(completed.map((t) => t.amount)), { symbol: false }), unit: 'TZS', icon: Banknote },
+        { label: 'Fees collected', value: formatTzs(sumAmounts(completed.map((t) => t.fee)), { symbol: false }), unit: 'TZS', icon: Receipt },
+        { label: 'Agent commission', value: formatTzs(sumAmounts(completed.map((t) => t.commission)), { symbol: false }), unit: 'TZS', icon: Coins },
+      ]} />
 
       <FilterBar label="Filter transactions" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); clearFilters() }}>
         <SearchField id="m-q" value={search} onChange={reset(setSearch)} placeholder="Search by ID, name or account number" />

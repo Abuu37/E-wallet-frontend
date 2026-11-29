@@ -140,9 +140,18 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
       </section>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Totals">
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-white px-5 py-4"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><ArrowLeftRight aria-hidden="true" size={20} /></span><div className="flex min-w-0 flex-col"><span className="text-[13px] font-semibold text-muted">Transactions</span><b className="text-xl tabular-nums">{d ? d.total.toLocaleString('en-US') : '—'}</b></div></div>
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-white px-5 py-4"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><ArrowDownLeft aria-hidden="true" size={20} /></span><div className="flex min-w-0 flex-col"><span className="text-[13px] font-semibold text-muted">Money in</span><b className="text-xl tabular-nums text-teal-700">{d ? `+ ${formatTzs(d.moneyIn)}` : '—'}</b></div></div>
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-white px-5 py-4"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700"><ArrowUpRight aria-hidden="true" size={20} /></span><div className="flex min-w-0 flex-col"><span className="text-[13px] font-semibold text-muted">Money out</span><b className="text-xl tabular-nums text-rose-700">{d ? `- ${formatTzs(d.moneyOut)}` : '—'}</b></div></div>
+        <div className="flex items-start justify-between rounded-2xl border border-line bg-white p-5">
+          <div className="flex min-w-0 flex-col gap-1"><span className="text-[13px] font-semibold text-muted">Transactions</span><span className="truncate text-xl font-extrabold tabular-nums">{d ? d.total.toLocaleString('en-US') : '—'}</span></div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><ArrowLeftRight aria-hidden="true" size={21} /></span>
+        </div>
+        <div className="flex items-start justify-between rounded-2xl border border-line bg-white p-5">
+          <div className="flex min-w-0 flex-col gap-1"><span className="text-[13px] font-semibold text-muted">Money in</span><span className="truncate text-xl font-extrabold tabular-nums text-teal-700">{d ? `+ ${formatTzs(d.moneyIn)}` : '—'}</span></div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><ArrowDownLeft aria-hidden="true" size={21} /></span>
+        </div>
+        <div className="flex items-start justify-between rounded-2xl border border-line bg-white p-5">
+          <div className="flex min-w-0 flex-col gap-1"><span className="text-[13px] font-semibold text-muted">Money out</span><span className="truncate text-xl font-extrabold tabular-nums text-rose-700">{d ? `- ${formatTzs(d.moneyOut)}` : '—'}</span></div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700"><ArrowUpRight aria-hidden="true" size={21} /></span>
+        </div>
       </div>
 
       <FilterBar label="Filter these transactions" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); clearFilters() }}>
