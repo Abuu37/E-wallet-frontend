@@ -1429,6 +1429,38 @@
           }
         },
         {
+          "name": "Wallet statement (bank-style)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/treasury/statement?wallet=COMPANY_FUNDING&from=&to=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "treasury",
+                "statement"
+              ],
+              "query": [
+                {
+                  "key": "wallet",
+                  "value": "COMPANY_FUNDING"
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "wallet: ESCROW, REVENUE, COMPANY_FUNDING or COMMISSION. Every movement with money in, money out and the balance after it, newest first. from and to are optional (yyyy-MM-dd)."
+          }
+        },
+        {
           "name": "Refill commission pool from company funding",
           "request": {
             "method": "POST",
