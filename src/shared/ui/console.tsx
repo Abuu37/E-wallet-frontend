@@ -125,6 +125,6 @@ export function DateField({ id, label = 'Joined', value, onChange }: { id: strin
 /** Exports the rows currently shown (after filters). Disabled when there is nothing to export. */
 export function ExportButton({ disabled, onClick }: { disabled?: boolean; onClick: () => void }) {
   return (
-    <Button variant="secondary" className="h-9 px-4 text-sm" disabled={disabled} onClick={onClick}>Export CSV</Button>
+    <Button variant="secondary" size="sm" disabled={disabled} onClick={onClick}>Export CSV</Button>
   )
 }

@@ -120,8 +120,8 @@ export default function AgentCommission() {
             <div className="flex items-center justify-between border-t border-line px-5 py-3 text-sm">
               <span className="text-muted">Page {page + 1} of {pages}</span>
               <div className="flex gap-2">
-                <Button variant="secondary" className="h-9 px-4 text-sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</Button>
-                <Button variant="secondary" className="h-9 px-4 text-sm" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>Next</Button>
+                <Button variant="secondary" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</Button>
+                <Button variant="secondary" size="sm" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>Next</Button>
               </div>
             </div>
           </>

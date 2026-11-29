@@ -107,12 +107,12 @@ export default function TreasuryPage() {
         <div role="tablist" aria-label="Treasury lists" className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full bg-slate-100 p-[3px]">
           {([['requests', 'Treasury requests'], ['approvals', 'Two-person approvals']] as const).map(([key, text]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`h-[34px] shrink-0 rounded-full px-4 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${tab === key ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}>{text}</button>
+              className={`h-[34px] shrink-0 rounded-full px-4 text-[13px] font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${tab === key ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}>{text}</button>
           ))}
         </div>
       )}
 
-      <section aria-label="Treasury requests" hidden={tab !== 'requests'} className="rounded-2xl border border-line bg-white">
+      <section aria-label="Treasury requests" hidden={tab !== 'requests'} className="animate-[tab-in_.22s_ease-out] rounded-2xl border border-line bg-white motion-reduce:animate-none">
         <div className="flex items-center justify-between p-5 pb-2">
           <h2 className="flex items-center gap-2.5 text-base font-extrabold"><TitleIcon icon={Inbox} />Treasury requests</h2>
           <span className="text-xs text-muted">{rows.length} shown</span>
