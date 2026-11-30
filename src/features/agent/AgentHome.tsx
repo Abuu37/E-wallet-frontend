@@ -4,7 +4,6 @@ import { sortRows, useSort } from '../../shared/lib/sorting'
 import { SortHeader } from '../../shared/ui/ColumnFilter'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
-import { formatDate, formatTime } from '../../shared/lib/dates'
 import { formatTzs } from '../../shared/lib/money'
 import { EmptyState, ErrorState, LoadingState } from '../../shared/ui/controls'
 import { TableCard } from '../../shared/ui/console'
@@ -59,27 +58,27 @@ export default function AgentHome() {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <section aria-label="Float" className={CARD}>
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1 self-stretch">
             <span className="flex items-center gap-2 text-[13px] font-semibold text-muted">Float
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${HEALTH_TONE[d.wallets.floatAccount.floatHealth] ?? 'bg-slate-100 text-slate-700'}`}>{d.wallets.floatAccount.floatHealth}</span></span>
             <span className="truncate text-xl font-extrabold">{formatTzs(d.wallets.floatAccount.balance, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
-            <span className="text-xs text-muted">Alert below 100,000 · <Link to="/agent/float" className="font-bold text-brand-dark no-underline hover:underline">Top up</Link></span>
+            <span className="mt-auto text-xs text-muted">Alert below 100,000 · <Link to="/agent/float" className="font-bold text-brand-dark no-underline hover:underline">Top up</Link></span>
           </div>
           <span className={ICON}><Droplet aria-hidden="true" size={21} /></span>
         </section>
         <section aria-label="Commission wallet" className={CARD}>
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1 self-stretch">
             <span className="text-[13px] font-semibold text-muted">Commission wallet</span>
             <span className="truncate text-xl font-extrabold text-teal-700">{formatTzs(d.wallets.commissionAccount.balance, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
-            <span className="text-xs text-muted">{formatTzs(d.todaySummary.commissionEarnedToday, { symbol: false })} earned today · <Link to="/agent/commission" className="font-bold text-brand-dark no-underline hover:underline">View commission</Link></span>
+            <span className="mt-auto text-xs text-muted">{formatTzs(d.todaySummary.commissionEarnedToday, { symbol: false })} earned today · <Link to="/agent/commission" className="font-bold text-brand-dark no-underline hover:underline">View commission</Link></span>
           </div>
           <span className={ICON}><Coins aria-hidden="true" size={21} /></span>
         </section>
         <section aria-label="Total transactions" className={CARD}>
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1 self-stretch">
             <span className="text-[13px] font-semibold text-muted">Total transactions</span>
             <span className="text-xl font-extrabold">{d.summary.totalTransactions}</span>
-            <span className="text-xs text-muted">{d.todaySummary.totalTransactionsCount} today</span>
+            <span className="mt-auto text-xs text-muted">{d.todaySummary.totalTransactionsCount} today</span>
           </div>
           <span className={ICON}><ArrowLeftRight aria-hidden="true" size={21} /></span>
         </section>
@@ -103,22 +102,22 @@ export default function AgentHome() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead><tr className="text-xs text-muted">
-              <th className="px-5 font-semibold"><SortHeader label="Time" k="time" sort={sort.sort} onSort={sort.toggle} /></th>
+              <th className="px-5 font-semibold">#</th>
+              <th className="font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th>
               <th className="font-semibold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th>
               <th className="font-semibold"><SortHeader label="Customer" k="customer" sort={sort.sort} onSort={sort.toggle} /></th>
               <th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th>
-              <th className="text-right font-semibold"><SortHeader label="Commission" k="commission" sort={sort.sort} onSort={sort.toggle} /></th>
-              <th className="px-5 font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th>
+              <th className="px-5 text-right font-semibold"><SortHeader label="Commission" k="commission" sort={sort.sort} onSort={sort.toggle} /></th>
             </tr></thead>
             <tbody>
-              {rows.map((t) => (
+              {rows.map((t, i) => (
                 <tr key={t.internalReference} className="border-t border-line">
-                  <td className="whitespace-nowrap px-5 text-xs">{formatTime(t.createdAt)}<br /><span className="text-muted">{formatDate(t.createdAt)}</span></td>
+                  <td className="px-5 text-xs text-muted">{i + 1}</td>
+                  <td className="font-mono text-xs text-slate-600">{t.internalReference}</td>
                   <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${TYPE_CHIP(t.type)}`}>{TYPE_TEXT(t.type)}</span></td>
                   <td>{t.customerName}</td>
                   <td className="text-right font-bold">{formatTzs(t.amount, { symbol: false })}</td>
-                  <td className="text-right font-bold text-teal-700">{t.commissionEarned ? `+${formatTzs(t.commissionEarned, { symbol: false })}` : '—'}</td>
-                  <td className="px-5 font-mono text-xs text-slate-600">{t.internalReference}</td>
+                  <td className="px-5 text-right font-bold text-teal-700">{t.commissionEarned ? `+${formatTzs(t.commissionEarned, { symbol: false })}` : '—'}</td>
                 </tr>
               ))}
             </tbody>
