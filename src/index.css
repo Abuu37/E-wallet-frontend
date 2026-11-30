@@ -293,3 +293,14 @@ input:-webkit-autofill:active {
   vertical-align: middle;
   line-height: 1.25;
 }
+
+/* The detail drawer travels the whole way in from the right edge and back out. */
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+
+@keyframes drawer-out {
+  from { transform: none; }
+  to { transform: translateX(100%); }
+}
