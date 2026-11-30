@@ -1,8 +1,8 @@
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Clock, Copy, Download, Receipt } from 'lucide-react'
+import { ArrowDown, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, CalendarDays, Clock, Coins, Copy, Download, Droplet, Hash, Landmark, Phone, Receipt, Send, Store, User, type LucideIcon } from 'lucide-react'
 import { sortRows, useSort } from '../../shared/lib/sorting'
 import { SortHeader } from '../../shared/ui/ColumnFilter'
 import { RowMenu } from '../../shared/ui/RowMenu'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
@@ -11,10 +11,11 @@ import { formatTzs } from '../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../shared/ui/controls'
 import { DateField, FilterBar, KpiRow, PageHeader, SearchField, SelectField, TableCard } from '../../shared/ui/console'
 import { rowProps } from '../../shared/ui/rowProps'
-import { DetailRow, SidePanel, StatusBadge } from '../../shared/ui/SidePanel'
+import { SidePanel, StatusBadge } from '../../shared/ui/SidePanel'
 import { toast } from '../../shared/ui/toast'
 import { txLabel } from '../console/transactions/txShared'
 import { TILL_TYPE_LABEL, type TillTx, type TillTxPage } from './agentApi'
+import { downloadReceiptPdf, type ReceiptAgent } from './receiptPdf'
 
 const PAGE = 10
 const CHIP = (type: string) => (type === 'CASH_IN' || type.endsWith('TOPUP') ? 'bg-teal-100 text-teal-800' : 'bg-slate-100')
@@ -107,43 +108,100 @@ export default function AgentTransactions() {
   )
 }
 
-function receiptText(t: TillTx): string {
-  return ['WalletPesa agent receipt', '', `Reference: ${t.reference}`, `Date: ${formatDateTime(t.createdAt)}`, `Type: ${typeText(t.type)}`,
-    `From: ${t.fromName} (${t.fromAccount})`, `To: ${t.toName} (${t.toAccount})`, `Amount: TZS ${formatTzs(t.amount, { symbol: false })}`,
-    `Customer fee: TZS ${formatTzs(t.customerFee, { symbol: false })}`, `Your commission: TZS ${formatTzs(t.commission, { symbol: false })}`, `Status: ${t.status}`].join('\n')
+type Theme = { hero: string; icon: LucideIcon; fromIcon: LucideIcon; toIcon: LucideIcon }
+/** Colour and icons by kind of transaction, so a glance tells a cash-in from a top-up from a payout. */
+function themeOf(type: string): Theme {
+  if (type === 'CASH_IN') return { hero: 'from-teal-600 to-teal-800', icon: ArrowDownToLine, fromIcon: Store, toIcon: User }
+  if (type === 'CASH_OUT') return { hero: 'from-indigo-600 to-indigo-800', icon: ArrowUpFromLine, fromIcon: User, toIcon: Store }
+  if (type.endsWith('TOPUP')) return { hero: 'from-blue-600 to-blue-800', icon: Droplet, fromIcon: Landmark, toIcon: Store }
+  if (type.includes('WITHDRAWAL')) return { hero: 'from-slate-700 to-slate-900', icon: Send, fromIcon: Store, toIcon: Landmark }
+  return { hero: 'from-blue-600 to-blue-800', icon: ArrowLeftRight, fromIcon: Landmark, toIcon: Store }
 }
 
-/** The full detail for one transaction: the full phone and account number. Withdrawals have no timeline or notes. */
+function Party({ caption, name, account, Icon, tone }: { caption: string; name: string; account: string; Icon: LucideIcon; tone: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5">
+      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon aria-hidden="true" size={20} /></span>
+      <span className="flex min-w-0 flex-col">
+        <span className="text-[11px] font-bold uppercase tracking-wide text-muted">{caption}</span>
+        <b className="truncate text-[15px]">{name || '—'}</b>
+        <span className="font-mono text-xs text-muted">{account}</span>
+      </span>
+    </div>
+  )
+}
+
+function Line({ icon: Icon, tone, label, value, strong }: { icon: LucideIcon; tone: string; label: string; value: ReactNode; strong?: string }) {
+  return (
+    <div className="flex items-center gap-3 py-2.5 text-sm">
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone}`}><Icon aria-hidden="true" size={16} /></span>
+      <span className="flex-1 text-muted">{label}</span>
+      <b className={`text-right ${strong ?? ''}`}>{value}</b>
+    </div>
+  )
+}
+
+/** The full detail for one transaction. The receipt downloads as a PDF with the WalletPesa letterhead. */
 export function TransactionPanel({ reference, onClose }: { reference: string; onClose: () => void }) {
   const detail = useApi<TillTx>((signal) => api(`/agent/transactions/${encodeURIComponent(reference)}`, { signal }), [reference])
+  const [saving, setSaving] = useState(false)
   const t = detail.data
 
   async function copy() {
     try { await navigator.clipboard.writeText(reference); toast.success('Reference copied', { description: reference }) } catch { toast.error('Could not copy', { description: 'Select it and copy by hand.' }) }
   }
-  function download(tx: TillTx) {
-    const url = URL.createObjectURL(new Blob([receiptText(tx)], { type: 'text/plain' }))
-    const a = document.createElement('a')
-    a.href = url; a.download = `${tx.reference}.txt`; a.click(); URL.revokeObjectURL(url)
-    toast.success('Receipt saved', { description: `${tx.reference}.txt` })
+  async function download(tx: TillTx) {
+    setSaving(true)
+    try {
+      let agent: ReceiptAgent | null = null
+      try {
+        const o = await api<{ agentProfile: { businessName: string; agentCode: string } }>('/agent/dashboard/overview')
+        agent = { businessName: o.agentProfile.businessName, agentCode: o.agentProfile.agentCode }
+      } catch { /* the receipt is still valid without the agent line */ }
+      await downloadReceiptPdf(tx, agent, typeText(tx.type))
+      toast.success('Receipt saved', { description: `${tx.reference}.pdf` })
+    } catch { toast.error('Could not create the receipt', { description: 'Please try again.' }) } finally { setSaving(false) }
   }
 
+  const th = t ? themeOf(t.type) : null
+  const HeroIcon = th?.icon ?? ArrowLeftRight
+
   return (
-    <SidePanel open title={t ? formatTzs(t.amount) : 'Transaction'} subtitle={`${reference}${t ? ` · ${typeText(t.type)}` : ''}`} onClose={onClose}
-      footer={t ? <div className="flex gap-2"><Button variant="secondary" onClick={() => void copy()}><Copy aria-hidden="true" size={16} /> Copy reference</Button><Button onClick={() => download(t)}><Download aria-hidden="true" size={16} /> Download receipt</Button></div> : undefined}>
-      {detail.loading && !t ? <LoadingState /> : detail.error && !t ? <ErrorState error={detail.error} onRetry={detail.reload} /> : t && (
-        <>
-          <div className="mb-4"><StatusBadge status={t.status} /></div>
-          <DetailRow label="Type">{typeText(t.type)}</DetailRow>
-          <DetailRow label="From"><b className="block">{t.fromName}</b><span className="font-mono text-xs text-muted">{t.fromAccount}</span></DetailRow>
-          <DetailRow label="To"><b className="block">{t.toName}</b><span className="font-mono text-xs text-muted">{t.toAccount}</span></DetailRow>
-          {t.customerPhone && <DetailRow label="Phone">{t.customerPhone}</DetailRow>}
-          <DetailRow label="Amount">{formatTzs(t.amount)}</DetailRow>
-          <DetailRow label="Customer fee">{formatTzs(t.customerFee)}</DetailRow>
-          <DetailRow label="Commission">{formatTzs(t.commission)}</DetailRow>
-          <DetailRow label="Date">{formatDateTime(t.createdAt)}</DetailRow>
-          <p className="mt-4 text-xs text-muted">Keep this reference if a customer asks about this transaction.</p>
-        </>
+    <SidePanel open title={t ? `${formatTzs(t.amount)}` : 'Transaction'} subtitle={`${reference}${t ? ` · ${typeText(t.type)}` : ''}`} onClose={onClose}
+      footer={t ? <div className="flex gap-2"><Button variant="secondary" onClick={() => void copy()}><Copy aria-hidden="true" size={16} /> Copy reference</Button><Button loading={saving} onClick={() => void download(t)}><Download aria-hidden="true" size={16} /> Download receipt (PDF)</Button></div> : undefined}>
+      {detail.loading && !t ? <LoadingState /> : detail.error && !t ? <ErrorState error={detail.error} onRetry={detail.reload} /> : t && th && (
+        <div className="flex flex-col gap-4">
+          <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${th.hero} p-5 text-white`}>
+            <HeroIcon aria-hidden="true" size={96} className="absolute -right-4 -top-3 text-white/10" />
+            <div className="relative flex flex-col gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20"><HeroIcon aria-hidden="true" size={18} /></span>
+                <span className="text-sm font-semibold text-white/90">{typeText(t.type)}</span>
+                <span className="ml-auto"><StatusBadge status={t.status} /></span>
+              </div>
+              <b className="text-[32px] font-extrabold leading-none tracking-tight">{formatTzs(t.amount, { symbol: false })} <span className="text-base font-semibold text-white/80">TZS</span></b>
+              <span className="flex items-center gap-1.5 text-[13px] text-white/80"><CalendarDays aria-hidden="true" size={14} />{formatDateTime(t.createdAt)}</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-stretch">
+            <Party caption="From" name={t.fromName} account={t.fromAccount} Icon={th.fromIcon} tone="bg-blue-50 text-brand" />
+            <span className="z-10 -my-2 flex justify-center"><span className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-white text-brand shadow-sm"><ArrowDown aria-hidden="true" size={14} /></span></span>
+            <Party caption="To" name={t.toName} account={t.toAccount} Icon={th.toIcon} tone="bg-teal-50 text-teal-700" />
+          </div>
+
+          <div className="rounded-2xl border border-line bg-white px-4 py-1.5">
+            <Line icon={Banknote} tone="bg-blue-50 text-brand" label="Amount" value={formatTzs(t.amount)} />
+            <div className="border-t border-line"><Line icon={Receipt} tone="bg-amber-50 text-amber-700" label="Customer fee" value={formatTzs(t.customerFee)} /></div>
+            <div className="border-t border-line"><Line icon={Coins} tone="bg-teal-50 text-teal-700" label="Commission" value={formatTzs(t.commission)} strong="text-teal-700" /></div>
+          </div>
+
+          <div className="rounded-2xl bg-surface px-4 py-1.5">
+            <Line icon={Hash} tone="bg-white text-slate-600" label="Reference" value={<span className="font-mono text-xs">{t.reference}</span>} />
+            {t.customerPhone && <div className="border-t border-line"><Line icon={Phone} tone="bg-white text-slate-600" label="Phone" value={t.customerPhone} /></div>}
+          </div>
+          <p className="text-xs text-muted">Keep this reference if a customer asks about this transaction.</p>
+        </div>
       )}
     </SidePanel>
   )
