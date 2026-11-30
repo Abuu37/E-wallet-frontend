@@ -20,7 +20,7 @@ export interface TillTxPage {
   page: number
   size: number
   totalElements: number
-  kpis: { todayCount: number; cashInToday: number; withdrawalsToday: number; pendingToday: number; commissionToday: Amount }
+  kpis: { totalCount: number; cashIns: number; withdrawals: number; pending: number; commission: Amount }
 }
 
 export interface LiveWithdrawal { reference: string; amount: Amount; customerName: string; customerPhone: string; matchCode: string | null; commission: Amount; createdAt: string }

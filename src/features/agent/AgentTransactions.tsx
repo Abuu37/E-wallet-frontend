@@ -55,10 +55,10 @@ export default function AgentTransactions() {
         action={<Link to="/agent/cash-in" className="inline-flex h-9 items-center rounded-full bg-brand px-4 text-sm font-bold text-white no-underline hover:bg-brand-dark">New cash-in</Link>} />
 
       <KpiRow items={[
-        { label: 'Today', value: String(k.todayCount), sub: 'transactions', icon: ArrowLeftRight },
-        { label: 'Cash-in today', value: String(k.cashInToday), sub: 'customers served', icon: ArrowDownToLine },
-        { label: 'Withdrawals today', value: String(k.withdrawalsToday), sub: 'paid at your till', icon: ArrowUpFromLine },
-        { label: 'Pending transactions', value: String(k.pendingToday), sub: k.pendingToday ? 'waiting' : 'none waiting', icon: Clock },
+        { label: 'Total transactions', value: String(k.totalCount), sub: 'all time', icon: ArrowLeftRight },
+        { label: 'Total cash-ins', value: String(k.cashIns), sub: 'customers served', icon: ArrowDownToLine },
+        { label: 'Total withdrawals', value: String(k.withdrawals), sub: 'paid at your till', icon: ArrowUpFromLine },
+        { label: 'Pending transactions', value: String(k.pending), sub: k.pending ? 'waiting' : 'none waiting', icon: Clock },
       ]} />
 
       <FilterBar label="Filter transactions" active={Boolean(search || type || date)} onClear={() => { setPage(0); setSearch(''); setQ(''); setType(''); setDate('') }}>
