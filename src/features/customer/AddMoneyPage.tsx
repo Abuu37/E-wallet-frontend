@@ -1,5 +1,8 @@
 import { ArrowLeft, Check, Landmark, Loader2, Plus, ShieldAlert } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useFormik } from 'formik'
+import * as yup from 'yup'
+import { pinField } from '../../shared/lib/forms'
+import { useRef, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, api, newIdempotencyKey } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
@@ -25,8 +28,6 @@ export default function AddMoneyPage() {
 
   const [step, setStep] = useState<Step>('form')
   const [bankId, setBankId] = useState('')
-  const [amount, setAmount] = useState('')
-  const [pin, setPin] = useState('')
   const [result, setResult] = useState<BankMoveResult | null>(null)
   const [failure, setFailure] = useState('')
   const attemptKey = useRef('')
@@ -39,18 +40,35 @@ export default function AddMoneyPage() {
   const balance = useApi<BankBalance | null>((signal) => (bank?.id && bank.usable ? api<BankBalance>(`/banks/${bank.id}/balance`, { signal }) : Promise.resolve(null)), [bank?.id, bank?.usable])
 
   const walletBalance = Number(amountOf(wallet.data?.balance ?? 0))
-  const n = normalizeAmount(amount)
-  const amountNum = n ? Number(n) : 0
   const perPayment = kyc.data ? Number(amountOf(kyc.data.perPaymentLimit)) : Infinity
   const maxBalance = kyc.data ? Number(amountOf(kyc.data.maxBalance)) : Infinity
   const bankAvailable = balance.data ? Number(amountOf(balance.data.availableTzs)) : Infinity
 
-  let amountError = ''
-  if (amountNum > 0 && amountNum < MIN) amountError = `The smallest amount is ${formatTzs(MIN, { symbol: false })} TZS.`
-  else if (amountNum > perPayment) amountError = `This is over your ${formatTzs(perPayment, { symbol: false })} TZS per-payment limit.`
-  else if (walletBalance + amountNum > maxBalance) amountError = `A wallet can hold at most ${formatTzs(maxBalance, { symbol: false })} TZS.`
-  else if (amountNum > bankAvailable) amountError = `Your bank has ${formatTzs(bankAvailable, { symbol: false })} TZS available.`
-  const canContinue = Boolean(bank?.usable) && amountNum >= MIN && !amountError
+  // The rules come from the limits above; Formik runs them on every keystroke.
+  const schema = useMemo(() => yup.object({
+    amount: yup.string().default('').test('amount', (v, ctx) => {
+      if (!v || !v.trim()) return ctx.createError({ message: 'Enter the amount' })
+      const n = normalizeAmount(v)
+      const num = n ? Number(n) : 0
+      if (!n || num <= 0) return ctx.createError({ message: 'Enter a valid amount, like 50,000' })
+      if (num < MIN) return ctx.createError({ message: `The smallest amount is ${formatTzs(MIN, { symbol: false })} TZS.` })
+      if (num > perPayment) return ctx.createError({ message: `This is over your ${formatTzs(perPayment, { symbol: false })} TZS per-payment limit.` })
+      if (walletBalance + num > maxBalance) return ctx.createError({ message: `A wallet can hold at most ${formatTzs(maxBalance, { symbol: false })} TZS.` })
+      if (num > bankAvailable) return ctx.createError({ message: `Your bank has ${formatTzs(bankAvailable, { symbol: false })} TZS available.` })
+      return true
+    }),
+    pin: pinField('your PIN'),
+  }), [walletBalance, perPayment, maxBalance, bankAvailable])
+  const f = useFormik({ initialValues: { amount: '', pin: '' }, validationSchema: schema, validateOnMount: true, onSubmit: () => undefined })
+  const amount = f.values.amount
+  const pin = f.values.pin
+  const setAmount = (v: string) => { void f.setFieldValue('amount', v) }
+  const setPin = (v: string) => { void f.setFieldValue('pin', v) }
+  const n = normalizeAmount(amount)
+  const amountNum = n ? Number(n) : 0
+
+  const amountError = amount.trim() || f.touched.amount ? (f.errors.amount ?? '') : ''
+  const canContinue = Boolean(bank?.usable) && !f.errors.amount
 
   async function confirm() {
     if (pin.length !== 4 || !bank) return
@@ -102,8 +120,8 @@ export default function AddMoneyPage() {
           {bank && !bank.usable && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">The name on this account does not match your name on WalletPesa, so it cannot be used.</p>}
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="am-amount" className="text-sm font-semibold">Amount (TZS)</label>
-            <input id="am-amount" inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" aria-invalid={amountError ? true : undefined}
+            <label htmlFor="am-amount" className="text-sm font-semibold">Amount (TZS) <span aria-hidden="true" className="text-rose-600">*</span></label>
+            <input id="am-amount" name="amount" aria-required="true" onBlur={() => void f.setFieldTouched('amount', true)} inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" aria-invalid={amountError ? true : undefined}
               className={`h-16 w-full rounded-xl border bg-white px-4 text-3xl font-extrabold tracking-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${amountError ? 'border-[#DC2626]' : 'border-slate-300 focus-visible:border-brand'}`} />
             <div className="flex flex-wrap gap-2">{CHIPS.map((c) => <button key={c} type="button" onClick={() => setAmount(c)} className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold hover:border-brand hover:bg-blue-50 hover:text-brand">{formatTzs(c, { symbol: false })}</button>)}</div>
             <p role={amountError ? 'alert' : undefined} className={`text-sm ${amountError ? 'font-semibold text-[#DC2626]' : 'text-muted'}`}>
@@ -125,8 +143,9 @@ export default function AddMoneyPage() {
             <div className="flex justify-between"><dt className="text-muted">Fee</dt><dd className="font-bold">0 TZS</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Wallet after</dt><dd className="font-bold">{formatTzs(walletBalance + amountNum, { symbol: false })} TZS</dd></div>
           </dl>
+          <p className="-mb-2 text-center text-sm font-semibold">Enter your PIN to approve <span aria-hidden="true" className="text-rose-600">*</span></p>
           <PinPad value={pin} onChange={setPin} label="Enter your PIN to approve" />
-          <Button block disabled={pin.length !== 4} onClick={() => void confirm()}>Add {formatTzs(amountNum, { symbol: false })} TZS</Button>
+          <Button block disabled={Boolean(f.errors.pin)} onClick={() => void confirm()}>Add {formatTzs(amountNum, { symbol: false })} TZS</Button>
           <p className="text-center text-xs text-muted">{DEMO_LABEL}: the matching debit appears on the Sandbox bank.</p>
         </section>
       )}

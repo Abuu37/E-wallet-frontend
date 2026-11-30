@@ -1,5 +1,8 @@
 import { ArrowLeft, Check, Loader2, ShieldAlert, UserCheck, UserX } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useFormik } from 'formik'
+import * as yup from 'yup'
+import { fieldError, pinField, tzPhoneField } from '../../shared/lib/forms'
+import { useRef, useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError, api, newIdempotencyKey } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
@@ -23,12 +26,9 @@ export default function SendMoneyPage() {
   const saved = useApi<Beneficiary[]>((signal) => api('/beneficiaries', { signal }), [])
 
   const [step, setStep] = useState<Step>('who')
-  const [phone, setPhone] = useState('')
   const [lookup, setLookup] = useState<Lookup | null>(null)
   const [looking, setLooking] = useState(false)
-  const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<Quote | null>(null)
-  const [pin, setPin] = useState('')
   const [result, setResult] = useState<TransferResult | null>(null)
   const [failure, setFailure] = useState('')
   const attemptKey = useRef('')
@@ -36,13 +36,37 @@ export default function SendMoneyPage() {
   const quoteTimer = useRef<number | undefined>(undefined)
 
   const balance = Number(amountOf(wallet.data?.balance ?? 0))
+  const perPayment = kyc.data ? Number(amountOf(kyc.data.perPaymentLimit)) : Infinity
+  const leftToday = kyc.data ? Math.max(0, Number(amountOf(kyc.data.dailyLimit)) - Number(amountOf(kyc.data.usedToday))) : Infinity
+  const verified = kyc.data?.status === 'VERIFIED'
+
+  // The rules come from the limits above; Formik runs them on every keystroke.
+  const schema = useMemo(() => yup.object({
+    amount: yup.string().default('').test('amount', (v, ctx) => {
+      if (!v || !v.trim()) return ctx.createError({ message: 'Enter the amount' })
+      const n = normalizeAmount(v)
+      const num = n ? Number(n) : 0
+      if (!n || num <= 0) return ctx.createError({ message: 'Enter a valid amount, like 50,000' })
+      if (num < MIN) return ctx.createError({ message: `The smallest amount is ${formatTzs(MIN, { symbol: false })} TZS.` })
+      if (num > perPayment) return ctx.createError({ message: `This is over your ${formatTzs(perPayment, { symbol: false })} TZS per-payment limit.` })
+      if (num > leftToday) return ctx.createError({ message: `This is over your daily limit. You can still send ${formatTzs(leftToday, { symbol: false })} TZS today.` })
+      if (quote && num + Number(amountOf(quote.fee)) > balance) return ctx.createError({ message: `Not enough balance. You need ${formatTzs(num + Number(amountOf(quote.fee)), { symbol: false })} TZS including the fee.` })
+      return true
+    }),
+    pin: pinField('your PIN'),
+    phone: tzPhoneField('your friend’s phone'),
+  }), [quote, balance, perPayment, leftToday])
+  const f = useFormik({ initialValues: { amount: '', pin: '', phone: '' }, validationSchema: schema, validateOnMount: true, onSubmit: () => undefined })
+  const amount = f.values.amount
+  const pin = f.values.pin
+  const setAmount = (v: string) => { void f.setFieldValue('amount', v) }
+  const setPin = (v: string) => { void f.setFieldValue('pin', v) }
+  const phone = f.values.phone
+  const setPhone = (v: string) => { void f.setFieldValue('phone', v) }
   const clean = normalizeAmount(amount)
   const amountNum = clean ? Number(clean) : 0
   const fee = quote ? Number(amountOf(quote.fee)) : 0
   const total = amountNum + fee
-  const perPayment = kyc.data ? Number(amountOf(kyc.data.perPaymentLimit)) : Infinity
-  const leftToday = kyc.data ? Math.max(0, Number(amountOf(kyc.data.dailyLimit)) - Number(amountOf(kyc.data.usedToday))) : Infinity
-  const verified = kyc.data?.status === 'VERIFIED'
 
   function onPhone(v: string) {
     setPhone(v); setLookup(null)
@@ -67,12 +91,8 @@ export default function SendMoneyPage() {
     }, 250)
   }
 
-  let amountError = ''
-  if (amountNum > 0 && amountNum < MIN) amountError = `The smallest amount is ${formatTzs(MIN, { symbol: false })} TZS.`
-  else if (amountNum > perPayment) amountError = `This is over your ${formatTzs(perPayment, { symbol: false })} TZS per-payment limit.`
-  else if (amountNum > leftToday) amountError = `This is over your daily limit. You can still send ${formatTzs(leftToday, { symbol: false })} TZS today.`
-  else if (quote && total > balance) amountError = `Not enough balance. You need ${formatTzs(total, { symbol: false })} TZS including the fee.`
-  const canContinue = amountNum >= MIN && Boolean(quote) && !amountError
+  const amountError = amount.trim() || f.touched.amount ? (f.errors.amount ?? '') : ''
+  const canContinue = Boolean(quote) && !f.errors.amount
 
   async function send() {
     if (pin.length !== 4) return
@@ -125,7 +145,7 @@ export default function SendMoneyPage() {
               </div>
             </div>
           )}
-          <PhoneField id="send-phone" value={phone} onChange={onPhone} hint="The number your friend registered WalletPesa with." />
+          <PhoneField id="send-phone" value={phone} onChange={onPhone} error={fieldError(f, 'phone')} hint="The number your friend registered WalletPesa with." />
           {looking && <p className="flex items-center gap-2 text-sm text-muted"><Loader2 aria-hidden="true" className="animate-spin" size={16} /> Looking up {groupedTz(phone)}…</p>}
           {lookup?.found && lookup.canReceive && (
             <div role="status" className="flex items-center gap-3 rounded-xl bg-green-50 px-4 py-3 text-green-800"><UserCheck aria-hidden="true" size={20} /><span><b>{lookup.name}</b><br /><span className="text-xs">Registered on WalletPesa · {groupedTz(phone)}</span></span></div>
@@ -137,7 +157,7 @@ export default function SendMoneyPage() {
             <div role="alert" className="flex items-start gap-3 rounded-xl bg-slate-100 px-4 py-3 text-slate-800"><UserX aria-hidden="true" size={20} className="mt-0.5 shrink-0" />
               <span><b>Not on WalletPesa yet.</b><br /><span className="text-sm">Sending to other networks (M-Pesa, Mixx by Yas, Airtel Money, HaloPesa) is coming soon.</span></span></div>
           )}
-          <Button block disabled={!lookup?.found || !lookup.canReceive} onClick={() => setStep('amount')}>Continue</Button>
+          <Button block disabled={!lookup?.found || !lookup.canReceive || Boolean(f.errors.phone)} onClick={() => setStep('amount')}>Continue</Button>
         </section>
       )}
 
@@ -145,8 +165,8 @@ export default function SendMoneyPage() {
         <section className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-6">
           <div className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3"><UserCheck aria-hidden="true" size={18} className="text-green-700" /><span className="text-sm"><b>{lookup?.name}</b> · {groupedTz(phone)}</span></div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="send-amount" className="text-sm font-semibold">Amount (TZS)</label>
-            <input id="send-amount" inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => onAmount(e.target.value)} placeholder="0" aria-invalid={amountError ? true : undefined} aria-describedby="send-amount-note"
+            <label htmlFor="send-amount" className="text-sm font-semibold">Amount (TZS) <span aria-hidden="true" className="text-rose-600">*</span></label>
+            <input id="send-amount" name="amount" aria-required="true" onBlur={() => void f.setFieldTouched('amount', true)} inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => onAmount(e.target.value)} placeholder="0" aria-invalid={amountError ? true : undefined} aria-describedby="send-amount-note"
               className={`h-16 w-full rounded-xl border bg-white px-4 text-3xl font-extrabold tracking-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${amountError ? 'border-[#DC2626]' : 'border-slate-300 focus-visible:border-brand'}`} />
             <div className="flex flex-wrap gap-2">{CHIPS.map((c) => <button key={c} type="button" onClick={() => onAmount(c)} className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold hover:border-brand hover:bg-blue-50 hover:text-brand">{formatTzs(c, { symbol: false })}</button>)}</div>
             <p id="send-amount-note" role={amountError ? 'alert' : undefined} className={`text-sm ${amountError ? 'font-semibold text-[#DC2626]' : 'text-muted'}`}>
@@ -171,8 +191,9 @@ export default function SendMoneyPage() {
             <div className="flex justify-between"><dt className="text-muted">Total</dt><dd className="font-bold">{formatTzs(total, { symbol: false })} TZS</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Balance after</dt><dd className="font-bold">{formatTzs(balance - total, { symbol: false })} TZS</dd></div>
           </dl>
+          <p className="-mb-2 text-center text-sm font-semibold">Enter your PIN to confirm <span aria-hidden="true" className="text-rose-600">*</span></p>
           <PinPad value={pin} onChange={setPin} label="Enter your PIN to confirm" />
-          <Button block disabled={pin.length !== 4} onClick={() => void send()}>Send {formatTzs(amountNum, { symbol: false })} TZS</Button>
+          <Button block disabled={Boolean(f.errors.pin)} onClick={() => void send()}>Send {formatTzs(amountNum, { symbol: false })} TZS</Button>
           <p className="text-center text-xs text-muted">Only you know your PIN. WalletPesa staff and agents never ask for it.</p>
         </section>
       )}

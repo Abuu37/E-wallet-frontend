@@ -1,5 +1,9 @@
 import { ArrowLeft, Check, Loader2, MapPin, ShieldAlert } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useFormik } from 'formik'
+import * as yup from 'yup'
+import { fieldError, pinField } from '../../shared/lib/forms'
+import { FieldMsg } from '../../shared/ui/FieldMsg'
+import { useRef, useState, useMemo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError, api, newIdempotencyKey } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
@@ -24,22 +28,44 @@ export default function WithdrawPage() {
 
   const [mode, setMode] = useState<WithdrawMode>(params.get('to') === 'bank' ? 'bank' : 'agent')
   const [step, setStep] = useState<Step>('form')
-  const [till, setTill] = useState((params.get('till') ?? '').replace(/\D/g, '').slice(0, 6))
-  const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<Quote | null>(null)
-  const [pin, setPin] = useState('')
   const [result, setResult] = useState<WithdrawResult | null>(null)
   const [failure, setFailure] = useState('')
   const attemptKey = useRef('')
   const quoteTimer = useRef<number | undefined>(undefined)
 
   const balance = Number(amountOf(wallet.data?.balance ?? 0))
+  const perPayment = kyc.data ? Number(amountOf(kyc.data.perPaymentLimit)) : Infinity
+  const leftToday = kyc.data ? Math.max(0, Number(amountOf(kyc.data.dailyLimit)) - Number(amountOf(kyc.data.usedToday))) : Infinity
+
+  // The rules come from the limits above; Formik runs them on every keystroke.
+  const schema = useMemo(() => yup.object({
+    amount: yup.string().default('').test('amount', (v, ctx) => {
+      if (!v || !v.trim()) return ctx.createError({ message: 'Enter the amount' })
+      const n = normalizeAmount(v)
+      const num = n ? Number(n) : 0
+      if (!n || num <= 0) return ctx.createError({ message: 'Enter a valid amount, like 50,000' })
+      if (num < MIN) return ctx.createError({ message: `The smallest amount is ${formatTzs(MIN, { symbol: false })} TZS.` })
+      if (num > perPayment) return ctx.createError({ message: `This is over your ${formatTzs(perPayment, { symbol: false })} TZS per-payment limit.` })
+      if (num > leftToday) return ctx.createError({ message: `This is over your daily limit. You can still withdraw ${formatTzs(leftToday, { symbol: false })} TZS today.` })
+      if (quote && num + Number(amountOf(quote.fee)) > balance) return ctx.createError({ message: `Not enough balance. You need ${formatTzs(num + Number(amountOf(quote.fee)), { symbol: false })} TZS including the fee.` })
+      return true
+    }),
+    pin: pinField('your PIN'),
+    till: yup.string().default('').required('Enter the agent’s till number').matches(/^\d{6}$/, 'A till number has 6 digits'),
+  }), [quote, balance, perPayment, leftToday])
+  const f = useFormik({ initialValues: { amount: '', pin: '', till: (params.get('till') ?? '').replace(/\D/g, '').slice(0, 6) }, validationSchema: schema, validateOnMount: true, onSubmit: () => undefined })
+  const amount = f.values.amount
+  const pin = f.values.pin
+  const setAmount = (v: string) => { void f.setFieldValue('amount', v) }
+  const setPin = (v: string) => { void f.setFieldValue('pin', v) }
+  const till = f.values.till
+  const setTill = (v: string) => { void f.setFieldValue('till', v) }
+  const tillError = fieldError(f, 'till')
   const n = normalizeAmount(amount)
   const amountNum = n ? Number(n) : 0
   const fee = quote ? Number(amountOf(quote.fee)) : 0
   const total = amountNum + fee
-  const perPayment = kyc.data ? Number(amountOf(kyc.data.perPaymentLimit)) : Infinity
-  const leftToday = kyc.data ? Math.max(0, Number(amountOf(kyc.data.dailyLimit)) - Number(amountOf(kyc.data.usedToday))) : Infinity
 
   function onAmount(v: string) {
     setAmount(v); setQuote(null)
@@ -51,13 +77,9 @@ export default function WithdrawPage() {
     }, 250)
   }
 
-  let amountError = ''
-  if (amountNum > 0 && amountNum < MIN) amountError = `The smallest amount is ${formatTzs(MIN, { symbol: false })} TZS.`
-  else if (amountNum > perPayment) amountError = `This is over your ${formatTzs(perPayment, { symbol: false })} TZS per-payment limit.`
-  else if (amountNum > leftToday) amountError = `This is over your daily limit. You can still withdraw ${formatTzs(leftToday, { symbol: false })} TZS today.`
-  else if (quote && total > balance) amountError = `Not enough balance. You need ${formatTzs(total, { symbol: false })} TZS including the fee.`
-  const tillOk = /^\d{6}$/.test(till)
-  const canContinue = tillOk && amountNum >= MIN && Boolean(quote) && !amountError
+  const amountError = amount.trim() || f.touched.amount ? (f.errors.amount ?? '') : ''
+  const tillOk = !f.errors.till
+  const canContinue = tillOk && Boolean(quote) && !f.errors.amount
 
   async function confirm() {
     if (pin.length !== 4) return
@@ -96,14 +118,15 @@ export default function WithdrawPage() {
           <WithdrawTabs mode={mode} onChange={setMode} />
           <section className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-6">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="wd-till" className="text-sm font-semibold">Agent till number</label>
-              <input id="wd-till" inputMode="numeric" autoComplete="off" value={groupTill(till)} onChange={(e) => setTill(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="220 341"
+              <label htmlFor="wd-till" className="text-sm font-semibold">Agent till number <span aria-hidden="true" className="text-rose-600">*</span></label>
+              <input id="wd-till" name="till" aria-required="true" aria-invalid={tillError ? true : undefined} aria-describedby="wd-till-err" onBlur={f.handleBlur} inputMode="numeric" autoComplete="off" value={groupTill(till)} onChange={(e) => setTill(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="220 341"
                 className="h-14 w-full rounded-xl border border-slate-300 bg-white px-4 text-2xl font-extrabold tracking-wide focus-visible:border-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200" />
+              <FieldMsg id="wd-till-err">{tillError}</FieldMsg>
               <p className="text-sm text-muted">The agent tells you their till number, or <Link to="/app/agents" className="inline-flex items-center gap-1 font-semibold text-brand-dark"><MapPin aria-hidden="true" size={14} /> find an agent near you</Link>.</p>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="wd-amount" className="text-sm font-semibold">Amount (TZS)</label>
-              <input id="wd-amount" inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => onAmount(e.target.value)} placeholder="0" aria-invalid={amountError ? true : undefined}
+              <label htmlFor="wd-amount" className="text-sm font-semibold">Amount (TZS) <span aria-hidden="true" className="text-rose-600">*</span></label>
+              <input id="wd-amount" name="amount" aria-required="true" onBlur={() => void f.setFieldTouched('amount', true)} inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => onAmount(e.target.value)} placeholder="0" aria-invalid={amountError ? true : undefined}
                 className={`h-16 w-full rounded-xl border bg-white px-4 text-3xl font-extrabold tracking-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${amountError ? 'border-[#DC2626]' : 'border-slate-300 focus-visible:border-brand'}`} />
               <div className="flex flex-wrap gap-2">{CHIPS.map((c) => <button key={c} type="button" onClick={() => onAmount(c)} className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold hover:border-brand hover:bg-blue-50 hover:text-brand">{formatTzs(c, { symbol: false })}</button>)}</div>
               <p role={amountError ? 'alert' : undefined} className={`text-sm ${amountError ? 'font-semibold text-[#DC2626]' : 'text-muted'}`}>{amountError || `Balance ${formatTzs(balance, { symbol: false })} TZS`}</p>
@@ -126,6 +149,7 @@ export default function WithdrawPage() {
             <div className="flex justify-between"><dt className="text-muted">Total</dt><dd className="font-bold">{formatTzs(total, { symbol: false })} TZS</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Balance after</dt><dd className="font-bold">{formatTzs(balance - total, { symbol: false })} TZS</dd></div>
           </dl>
+          <p className="-mb-2 text-center text-sm font-semibold">Enter your PIN to approve <span aria-hidden="true" className="text-rose-600">*</span></p>
           <PinPad value={pin} onChange={setPin} label="Enter your PIN to approve" />
           <Button block disabled={pin.length !== 4} onClick={() => void confirm()}>Approve withdrawal</Button>
           <p className="text-center text-xs text-muted">The agent never sees your PIN. They see only the code you get next.</p>

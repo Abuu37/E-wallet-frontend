@@ -1,5 +1,8 @@
 import { ArrowLeft, Check, Loader2, Plus, ShieldAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useFormik } from 'formik'
+import * as yup from 'yup'
+import { pinField } from '../../shared/lib/forms'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, api, newIdempotencyKey } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
@@ -23,9 +26,7 @@ export function WithdrawToBank({ wallet, kyc, mode, onMode }: { wallet: Wallet |
   const banks = useApi<LinkedBank[]>((signal) => api('/banks', { signal }), [])
   const [step, setStep] = useState<Step>('form')
   const [bankId, setBankId] = useState('')
-  const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<Quote | null>(null)
-  const [pin, setPin] = useState('')
   const [result, setResult] = useState<BankMoveResult | null>(null)
   const [outcome, setOutcome] = useState<'PENDING' | 'COMPLETED' | 'FAILED'>('PENDING')
   const [failure, setFailure] = useState('')
@@ -37,12 +38,33 @@ export function WithdrawToBank({ wallet, kyc, mode, onMode }: { wallet: Wallet |
   const bank = list.find((b) => b.id === bankId) ?? list.find((b) => b.usable) ?? list[0]
 
   const balance = Number(amountOf(wallet?.balance ?? 0))
+  const perPayment = kyc ? Number(amountOf(kyc.perPaymentLimit)) : Infinity
+  const leftToday = kyc ? Math.max(0, Number(amountOf(kyc.dailyLimit)) - Number(amountOf(kyc.usedToday))) : Infinity
+
+  // The rules come from the limits above; Formik runs them on every keystroke.
+  const schema = useMemo(() => yup.object({
+    amount: yup.string().default('').test('amount', (v, ctx) => {
+      if (!v || !v.trim()) return ctx.createError({ message: 'Enter the amount' })
+      const n = normalizeAmount(v)
+      const num = n ? Number(n) : 0
+      if (!n || num <= 0) return ctx.createError({ message: 'Enter a valid amount, like 50,000' })
+      if (num < MIN) return ctx.createError({ message: `The smallest amount is ${formatTzs(MIN, { symbol: false })} TZS.` })
+      if (num > perPayment) return ctx.createError({ message: `This is over your ${formatTzs(perPayment, { symbol: false })} TZS per-payment limit.` })
+      if (num > leftToday) return ctx.createError({ message: `This is over your daily limit. You can still withdraw ${formatTzs(leftToday, { symbol: false })} TZS today.` })
+      if (quote && num + Number(amountOf(quote.fee)) > balance) return ctx.createError({ message: `Not enough balance. You need ${formatTzs(num + Number(amountOf(quote.fee)), { symbol: false })} TZS including the fee.` })
+      return true
+    }),
+    pin: pinField('your PIN'),
+  }), [quote, balance, perPayment, leftToday])
+  const f = useFormik({ initialValues: { amount: '', pin: '' }, validationSchema: schema, validateOnMount: true, onSubmit: () => undefined })
+  const amount = f.values.amount
+  const pin = f.values.pin
+  const setAmount = (v: string) => { void f.setFieldValue('amount', v) }
+  const setPin = (v: string) => { void f.setFieldValue('pin', v) }
   const n = normalizeAmount(amount)
   const amountNum = n ? Number(n) : 0
   const fee = quote ? Number(amountOf(quote.fee)) : 0
   const total = amountNum + fee
-  const perPayment = kyc ? Number(amountOf(kyc.perPaymentLimit)) : Infinity
-  const leftToday = kyc ? Math.max(0, Number(amountOf(kyc.dailyLimit)) - Number(amountOf(kyc.usedToday))) : Infinity
 
   function onAmount(v: string) {
     setAmount(v); setQuote(null)
@@ -54,12 +76,8 @@ export function WithdrawToBank({ wallet, kyc, mode, onMode }: { wallet: Wallet |
     }, 250)
   }
 
-  let amountError = ''
-  if (amountNum > 0 && amountNum < MIN) amountError = `The smallest amount is ${formatTzs(MIN, { symbol: false })} TZS.`
-  else if (amountNum > perPayment) amountError = `This is over your ${formatTzs(perPayment, { symbol: false })} TZS per-payment limit.`
-  else if (amountNum > leftToday) amountError = `This is over your daily limit. You can still withdraw ${formatTzs(leftToday, { symbol: false })} TZS today.`
-  else if (quote && total > balance) amountError = `Not enough balance. You need ${formatTzs(total, { symbol: false })} TZS including the fee.`
-  const canContinue = Boolean(bank?.usable) && amountNum >= MIN && Boolean(quote) && !amountError
+  const amountError = amount.trim() || f.touched.amount ? (f.errors.amount ?? '') : ''
+  const canContinue = Boolean(bank?.usable) && Boolean(quote) && !f.errors.amount
 
   async function confirm() {
     if (pin.length !== 4 || !bank) return
@@ -126,8 +144,8 @@ export function WithdrawToBank({ wallet, kyc, mode, onMode }: { wallet: Wallet |
               </div>
               {bank && !bank.usable && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">The name on this account does not match your name on WalletPesa, so it cannot be used.</p>}
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="wb-amount" className="text-sm font-semibold">Amount (TZS)</label>
-                <input id="wb-amount" inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => onAmount(e.target.value)} placeholder="0" aria-invalid={amountError ? true : undefined}
+                <label htmlFor="wb-amount" className="text-sm font-semibold">Amount (TZS) <span aria-hidden="true" className="text-rose-600">*</span></label>
+                <input id="wb-amount" name="amount" aria-required="true" onBlur={() => void f.setFieldTouched('amount', true)} inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => onAmount(e.target.value)} placeholder="0" aria-invalid={amountError ? true : undefined}
                   className={`h-16 w-full rounded-xl border bg-white px-4 text-3xl font-extrabold tracking-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${amountError ? 'border-[#DC2626]' : 'border-slate-300 focus-visible:border-brand'}`} />
                 <div className="flex flex-wrap gap-2">{CHIPS.map((c) => <button key={c} type="button" onClick={() => onAmount(c)} className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold hover:border-brand hover:bg-blue-50 hover:text-brand">{formatTzs(c, { symbol: false })}</button>)}</div>
                 <p role={amountError ? 'alert' : undefined} className={`text-sm ${amountError ? 'font-semibold text-[#DC2626]' : 'text-muted'}`}>{amountError || `Balance ${formatTzs(balance, { symbol: false })} TZS`}</p>
@@ -152,6 +170,7 @@ export function WithdrawToBank({ wallet, kyc, mode, onMode }: { wallet: Wallet |
             <div className="flex justify-between"><dt className="text-muted">From your wallet</dt><dd className="font-bold">{formatTzs(total, { symbol: false })} TZS</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Balance after</dt><dd className="font-bold">{formatTzs(balance - total, { symbol: false })} TZS</dd></div>
           </dl>
+          <p className="-mb-2 text-center text-sm font-semibold">Enter your PIN to approve <span aria-hidden="true" className="text-rose-600">*</span></p>
           <PinPad value={pin} onChange={setPin} label="Enter your PIN to approve" />
           <Button block disabled={pin.length !== 4} onClick={() => void confirm()}>Send {formatTzs(amountNum, { symbol: false })} TZS</Button>
           <p className="text-center text-xs text-muted">{DEMO_LABEL}: the matching credit appears on the Sandbox bank.</p>
