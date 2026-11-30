@@ -5,6 +5,7 @@ import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
 import { formatTzs } from '../../shared/lib/money'
 import { ErrorState, LoadingState } from '../../shared/ui/controls'
+import { SlimCursor } from '../../shared/ui/SlimCursor'
 import type { WeeklyDay } from './agentApi'
 
 const PERIODS = [{ key: 'today', label: 'Today', days: 1 }, { key: 'week', label: 'Week', days: 7 }, { key: 'month', label: 'Month', days: 30 }] as const
@@ -13,12 +14,6 @@ type Period = (typeof PERIODS)[number]['key']
 const dayName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' })
 const dayDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 const compact = (v: number) => (v >= 1_000_000 ? `${v / 1_000_000}M` : v >= 1000 ? `${v / 1000}k` : String(v))
-
-/** The hover shade behind a day: never wider than a month view's bars, so Today and Week do not get one huge block. */
-function SlimCursor({ x = 0, y = 0, width = 0, height = 0 }: { x?: number; y?: number; width?: number; height?: number }) {
-  const w = Math.min(width, 26)
-  return <rect x={x + (width - w) / 2} y={y} width={w} height={height} rx={4} fill="#F1F5F9" />
-}
 
 /** Cash-ins next to customer withdrawals, by day. Always draws the chart, even when nothing happened yet. */
 export function WeeklyChart() {

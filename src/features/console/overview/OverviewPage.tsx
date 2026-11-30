@@ -5,6 +5,7 @@ import { RowMenu } from '../../../shared/ui/RowMenu'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { SlimCursor } from '../../../shared/ui/SlimCursor'
 import { api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
 import { formatDate, formatTime, todayInDar } from '../../../shared/lib/dates'
@@ -150,7 +151,7 @@ export default function OverviewPage() {
                   <BarChart data={trend}>
                     <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748B' }} tickLine={false} axisLine={{ stroke: '#E2E8F0' }} />
                     <YAxis tick={{ fontSize: 11, fill: '#94A3B8' }} tickLine={false} axisLine={false} tickFormatter={formatCompact} width={44} />
-                    <Tooltip formatter={(v) => [formatTzs(String(v)), 'Volume']} cursor={{ fill: '#F1F5F9' }} />
+                    <Tooltip formatter={(v) => [formatTzs(String(v)), 'Volume']} cursor={<SlimCursor />} />
                     <Bar dataKey="volume" radius={[5, 5, 0, 0]}>{trend.map((t, i) => <Cell key={i} fill={t.volume === peak && peak > 0 ? '#2563EB' : '#BFDBFE'} />)}</Bar>
                   </BarChart>
                 </ResponsiveContainer>

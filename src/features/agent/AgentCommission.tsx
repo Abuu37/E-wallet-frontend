@@ -1,8 +1,9 @@
-import { Coins, Hash, TrendingUp, Wallet } from 'lucide-react'
+import { ChartColumn, Coins, Hash, TrendingUp, Wallet } from 'lucide-react'
 import { sortRows, useSort } from '../../shared/lib/sorting'
 import { SortHeader } from '../../shared/ui/ColumnFilter'
 import { useMemo, useState } from 'react'
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { SlimCursor } from '../../shared/ui/SlimCursor'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
 import { downloadCsv } from '../../shared/lib/csv'
@@ -76,26 +77,25 @@ export default function AgentCommission() {
 
       <section aria-label="Commission per day" className="rounded-2xl border border-line bg-white p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="text-base font-extrabold">Commission per day</h2><span className="text-xs text-muted">Last {days} days · {formatTzs(chartTotal)}</span></div>
-          <div role="group" aria-label="Range" className="flex rounded-full bg-slate-100 p-1">
+          <div><h2 className="flex items-center gap-2.5 text-[17px] font-bold"><span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand-dark"><ChartColumn size={16} /></span>Commission per day</h2><span className="text-[13px] text-muted">Last {days} days · {formatTzs(chartTotal)}</span></div>
+          <div role="group" aria-label="Range" className="flex gap-0.5 rounded-full bg-slate-100 p-[3px]">
             {RANGES.map((r) => (
               <button key={r} type="button" aria-pressed={days === r} onClick={() => setDays(r)}
-                className={`rounded-full px-3 py-1 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${days === r ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}>{r} days</button>
+                className={`h-[34px] rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${days === r ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink'}`}>{r} days</button>
             ))}
           </div>
         </div>
-        {chart.every((c) => c.commission === 0) ? <EmptyState title="No commission in this period" description="Commission appears here as you serve customers." /> : (
-          <div role="img" aria-label={`Bar chart of commission per day for the last ${days} days`} className="h-52">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chart}>
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={formatCompact} width={40} />
-                <Tooltip labelFormatter={(_, p) => p?.[0]?.payload?.day ?? ''} formatter={(v) => [formatTzs(String(v)), 'Commission']} />
-                <Bar dataKey="commission" fill="#14B8A6" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+        <div role="img" aria-label={`Bar chart of commission per day for the last ${days} days`} className="h-56">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chart}>
+              <CartesianGrid vertical={false} stroke="#E2E8F0" />
+              <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+              <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={formatCompact} width={40} domain={[0, (max: number) => Math.max(max, 1000)]} />
+              <Tooltip labelFormatter={(_, p) => p?.[0]?.payload?.day ?? ''} formatter={(v) => [formatTzs(String(v)), 'Commission']} cursor={<SlimCursor />} />
+              <Bar dataKey="commission" fill="#14B8A6" radius={[5, 5, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
       </section>
 
       <FilterBar label="Filter commission" active={Boolean(search || type || date)} onClear={() => { setPage(0); setSearch(''); setType(''); setDate('') }}>
