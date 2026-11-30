@@ -62,7 +62,7 @@ export default function AgentHome() {
             <span className="flex items-center gap-2 text-[13px] font-semibold text-muted">Float
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${HEALTH_TONE[d.wallets.floatAccount.floatHealth] ?? 'bg-slate-100 text-slate-700'}`}>{d.wallets.floatAccount.floatHealth}</span></span>
             <span className="truncate text-xl font-extrabold">{formatTzs(d.wallets.floatAccount.balance, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
-            <span className="mt-auto text-xs text-muted">Alert below 100,000 · <Link to="/agent/float" className="font-bold text-brand-dark no-underline hover:underline">Top up</Link></span>
+            <span className="mt-auto text-xs text-muted">Alert below 100,000</span>
           </div>
           <span className={ICON}><Droplet aria-hidden="true" size={21} /></span>
         </section>
@@ -70,7 +70,7 @@ export default function AgentHome() {
           <div className="flex min-w-0 flex-col gap-1 self-stretch">
             <span className="text-[13px] font-semibold text-muted">Commission wallet</span>
             <span className="truncate text-xl font-extrabold text-teal-700">{formatTzs(d.wallets.commissionAccount.balance, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
-            <span className="mt-auto text-xs text-muted">{formatTzs(d.todaySummary.commissionEarnedToday, { symbol: false })} earned today · <Link to="/agent/commission" className="font-bold text-brand-dark no-underline hover:underline">View commission</Link></span>
+            <span className="mt-auto text-xs text-muted">{formatTzs(d.todaySummary.commissionEarnedToday, { symbol: false })} earned today</span>
           </div>
           <span className={ICON}><Coins aria-hidden="true" size={21} /></span>
         </section>
@@ -117,7 +117,7 @@ export default function AgentHome() {
                   <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${TYPE_CHIP(t.type)}`}>{TYPE_TEXT(t.type)}</span></td>
                   <td>{t.customerName}</td>
                   <td className="text-right font-bold">{formatTzs(t.amount, { symbol: false })}</td>
-                  <td className="px-5 text-right font-bold text-teal-700">{t.commissionEarned ? `+${formatTzs(t.commissionEarned, { symbol: false })}` : '—'}</td>
+                  <td className="px-5 text-right font-bold text-teal-700">{t.commissionEarned ? `+${formatTzs(t.commissionEarned, { symbol: false })}` : '0.00'}</td>
                 </tr>
               ))}
             </tbody>
