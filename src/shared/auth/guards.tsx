@@ -1,33 +1,17 @@
-import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { PageLoader } from '../ui/Loader'
 import { useSession } from './context'
 import { homePathFor, type Role } from './types'
 
-/** After a refresh the loader stays on screen for at least this long, so it is seen and the page does not flash. */
-const SPLASH_MS = 1600
-const startedAt = Date.now()
-
-function useSplashDone(): boolean {
-  const [done, setDone] = useState(() => Date.now() - startedAt >= SPLASH_MS)
-  useEffect(() => {
-    if (done) return
-    const timer = window.setTimeout(() => setDone(true), Math.max(0, SPLASH_MS - (Date.now() - startedAt)))
-    return () => window.clearTimeout(timer)
-  }, [done])
-  return done
-}
-
+/** Shown while the session is being restored. The boot overlay draws the loader on top, so this stays blank. */
 function Splash() {
-  return <PageLoader />
+  return <div className="min-h-screen bg-surface" />
 }
 
 /** Any signed-in user. A user who must change a one-time PIN is held on /change-pin. */
 export function RequireSession() {
   const { status, session } = useSession()
   const location = useLocation()
-  const splashDone = useSplashDone()
-  if (status === 'loading' || !splashDone) return <Splash />
+  if (status === 'loading') return <Splash />
   if (status === 'anonymous' || !session) return <Navigate to="/login" replace state={location.pathname === '/change-pin' ? null : { from: location.pathname }} />
   if (session.mustChangePin && location.pathname !== '/change-pin') return <Navigate to="/change-pin" replace />
   return <Outlet />

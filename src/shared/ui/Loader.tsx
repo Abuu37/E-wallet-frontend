@@ -1,5 +1,9 @@
+import { useEffect, useState } from 'react'
+import { useSession } from '../auth/context'
+import { usePendingLoads } from './bootLoader'
+
 /** Three soft circles that breathe and turn together. The one loading picture used across the app. */
-export function Loader({ size = 96, label = 'Loading…' }: { size?: number; label?: string }) {
+export function Loader({ size = 140, label = 'Loading…' }: { size?: number; label?: string }) {
   return (
     <span role="status" aria-live="polite" className="inline-flex">
       <svg viewBox="0 0 160 160" width={size} height={size} aria-hidden="true" className="overflow-visible">
@@ -14,7 +18,47 @@ export function Loader({ size = 96, label = 'Loading…' }: { size?: number; lab
   )
 }
 
-/** The whole screen, for the first load after a refresh. */
-export function PageLoader({ label }: { label?: string }) {
-  return <div className="flex min-h-screen items-center justify-center bg-surface"><Loader size={112} label={label} /></div>
+const MIN_MS = 1600
+const FADE_MS = 300
+const SIGNED_IN_AREAS = /^\/(app|agent|console|change-pin)(\/|$)/
+
+/**
+ * The loader for a page refresh. It covers the screen from the first paint until the session is known,
+ * every loading screen underneath has finished and at least MIN_MS has passed, so it appears once and fades away.
+ * Public pages (home, sign-in) are not covered.
+ */
+export function BootOverlay() {
+  const { status } = useSession()
+  const pending = usePendingLoads()
+  const [covered] = useState(() => SIGNED_IN_AREAS.test(window.location.pathname))
+  const [minDone, setMinDone] = useState(!covered)
+  const [settled, setSettled] = useState(!covered)
+  const [gone, setGone] = useState(!covered)
+
+  useEffect(() => {
+    if (minDone) return
+    const t = window.setTimeout(() => setMinDone(true), MIN_MS)
+    return () => window.clearTimeout(t)
+  }, [minDone])
+
+  // The layers load one after another, so wait a beat at zero before deciding everything is ready.
+  useEffect(() => {
+    if (gone) return
+    const t = window.setTimeout(() => setSettled(pending === 0), pending === 0 ? 350 : 0)
+    return () => window.clearTimeout(t)
+  }, [pending, gone])
+
+  const leaving = status !== 'loading' && minDone && settled
+  useEffect(() => {
+    if (!leaving) return
+    const t = window.setTimeout(() => setGone(true), FADE_MS)
+    return () => window.clearTimeout(t)
+  }, [leaving])
+
+  if (gone) return null
+  return (
+    <div aria-hidden={leaving} className={`fixed inset-0 z-200 flex items-center justify-center bg-surface transition-opacity duration-300 ${leaving ? 'opacity-0' : 'opacity-100'}`}>
+      <Loader size={176} />
+    </div>
+  )
 }
