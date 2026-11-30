@@ -1,14 +1,26 @@
 import { Copy, FileImage, Upload, X } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { useFormik } from 'formik'
+import { useRef, useState } from 'react'
+import * as yup from 'yup'
 import { ApiError, api, newIdempotencyKey } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
 import { formatDateTime } from '../../shared/lib/dates'
+import { amountField, fieldError, textField } from '../../shared/lib/forms'
 import { formatTzs, normalizeAmount } from '../../shared/lib/money'
 import { Button } from '../../shared/ui/controls'
+import { FieldMsg } from '../../shared/ui/FieldMsg'
 import { toast } from '../../shared/ui/toast'
 import type { EscrowDetails, FloatRequestRow } from './agentApi'
 
 const MAX_BYTES = 5 * 1024 * 1024
+
+const schema = yup.object({
+  amount: amountField({ label: 'the amount you deposited' }),
+  slipNo: textField('The slip number', 3, 60),
+  file: yup.mixed<File>().nullable().required('Add a photo of the slip')
+    .test('type', 'The slip must be a JPG or PNG photo, or a PDF.', (v) => !v || /^(image\/(jpeg|png)|application\/pdf)$/.test(v.type))
+    .test('size', 'The slip file is too large. The most is 5 MB.', (v) => !v || v.size <= MAX_BYTES),
+})
 const FIELD = 'rounded-[14px] border border-slate-300 px-4 text-ink focus-visible:border-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200'
 
 function Step({ title, sub, state }: { title: string; sub: string; state: 'done' | 'now' | 'todo' }) {
@@ -37,43 +49,35 @@ function Detail({ label, value, copyable }: { label: string; value: string; copy
 /** Float request, Path B (A03b): pay into the escrow account yourself, then send the slip for a staff member to check. */
 export function AgentRequestFloat({ prefillAmount, openRequest, onSent }: { prefillAmount?: string; openRequest?: FloatRequestRow; onSent: () => void }) {
   const escrow = useApi<EscrowDetails>((signal) => api('/agent/float/escrow-details', { signal }), [])
-  const [amount, setAmount] = useState(prefillAmount ?? '')
-  const [slipNo, setSlipNo] = useState('')
-  const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const attemptKey = useRef(newIdempotencyKey())
   const picker = useRef<HTMLInputElement>(null)
 
-  const clean = normalizeAmount(amount)
-  const amountOk = clean !== '' && Number(clean) > 0
-  const valid = amountOk && slipNo.trim().length >= 3 && Boolean(file) && !openRequest
-
-  function pick(f: File | undefined) {
-    setError(null)
-    if (!f) return
-    if (!/^(image\/(jpeg|png)|application\/pdf)$/.test(f.type)) { setError('The slip must be a JPG or PNG photo, or a PDF.'); return }
-    if (f.size > MAX_BYTES) { setError('The slip file is too large. The most is 5 MB.'); return }
-    setFile(f)
-  }
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!valid || busy || !file) return
-    setBusy(true); setError(null)
-    try {
-      const form = new FormData()
-      form.set('amount', clean); form.set('depositReference', slipNo.trim()); form.set('slip', file)
-      await api('/agent/float/requests', { method: 'POST', idempotencyKey: attemptKey.current, body: form })
-      toast.success('Float request sent', { description: 'A staff member will check the escrow statement. We email you when it is decided.' })
-      attemptKey.current = newIdempotencyKey()
-      setAmount(''); setSlipNo(''); setFile(null)
-      onSent()
-    } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Could not send the request.'
-      setError(msg); toast.error('Request not sent', { description: msg })
-    } finally { setBusy(false) }
-  }
+  const f = useFormik<{ amount: string; slipNo: string; file: File | null }>({
+    initialValues: { amount: prefillAmount ?? '', slipNo: '', file: null },
+    validationSchema: schema,
+    validateOnMount: true,
+    onSubmit: async (v, { resetForm }) => {
+      if (busy || !v.file || openRequest) return
+      setBusy(true); setError(null)
+      try {
+        const form = new FormData()
+        form.set('amount', normalizeAmount(v.amount)); form.set('depositReference', v.slipNo.trim()); form.set('slip', v.file)
+        await api('/agent/float/requests', { method: 'POST', idempotencyKey: attemptKey.current, body: form })
+        toast.success('Float request sent', { description: 'A staff member will check the escrow statement. We email you when it is decided.' })
+        attemptKey.current = newIdempotencyKey()
+        resetForm({ values: { amount: '', slipNo: '', file: null } })
+        if (picker.current) picker.current.value = ''
+        onSent()
+      } catch (err) {
+        const msg = err instanceof ApiError ? err.message : 'Could not send the request.'
+        setError(msg); toast.error('Request not sent', { description: msg })
+      } finally { setBusy(false) }
+    },
+  })
+  const err = (name: 'amount' | 'slipNo' | 'file') => fieldError(f, name)
+  const file = f.values.file
 
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
@@ -89,28 +93,31 @@ export function AgentRequestFloat({ prefillAmount, openRequest, onSent }: { pref
           </div> : <p className="py-3 text-sm text-muted">Loading the account details…</p>}
         </section>
 
-        <form onSubmit={submit} className="flex flex-col gap-[18px] rounded-[22px] border border-line bg-white p-6">
+        <form onSubmit={f.handleSubmit} noValidate className="flex flex-col gap-[18px] rounded-[22px] border border-line bg-white p-6">
           <h2 className="text-lg font-extrabold"><span className="mr-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand text-sm text-white">2</span>Send us the slip</h2>
           {openRequest && <p role="status" className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">You already have a request waiting. You can send another once it is checked.</p>}
           <div className="flex flex-col gap-1.5"><label htmlFor="rf-amt" className="text-sm font-semibold">Amount you deposited (TZS) <span aria-hidden="true" className="text-rose-600">*</span></label>
-            <input id="rf-amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="500,000" className={`${FIELD} h-14 text-2xl font-extrabold`} /></div>
+            <input id="rf-amt" name="amount" inputMode="decimal" value={f.values.amount} onChange={f.handleChange} onBlur={f.handleBlur} placeholder="500,000" aria-required="true" aria-invalid={err('amount') ? true : undefined} aria-describedby="rf-amt-err" className={`${FIELD} h-14 text-2xl font-extrabold ${err('amount') ? 'border-[#E11D48]' : ''}`} />
+            <FieldMsg id="rf-amt-err">{err('amount')}</FieldMsg></div>
           <div className="flex flex-col gap-1.5"><label htmlFor="rf-slip" className="text-sm font-semibold">Slip number <span aria-hidden="true" className="text-rose-600">*</span></label>
-            <input id="rf-slip" value={slipNo} onChange={(e) => setSlipNo(e.target.value)} maxLength={60} className={`${FIELD} h-[52px] font-semibold`} />
+            <input id="rf-slip" name="slipNo" value={f.values.slipNo} onChange={f.handleChange} onBlur={f.handleBlur} maxLength={60} aria-required="true" aria-invalid={err('slipNo') ? true : undefined} aria-describedby="rf-slip-err" className={`${FIELD} h-[52px] font-semibold ${err('slipNo') ? 'border-[#E11D48]' : ''}`} />
+            <FieldMsg id="rf-slip-err">{err('slipNo')}</FieldMsg>
             <span className="text-[13px] text-slate-600">The number printed on your bank slip. Each slip can be used once.</span></div>
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold" id="rf-file-label">Photo of the slip <span aria-hidden="true" className="text-rose-600">*</span></span>
-            <input ref={picker} id="rf-file" type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" aria-labelledby="rf-file-label" onChange={(e) => pick(e.target.files?.[0])} />
+            <input ref={picker} id="rf-file" type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" aria-labelledby="rf-file-label" onChange={(e) => { void f.setFieldValue('file', e.target.files?.[0] ?? null); void f.setFieldTouched('file', true, false) }} />
             {file ? (
               <div className="flex items-center gap-3 rounded-[14px] border border-line px-4 py-3"><FileImage aria-hidden="true" size={20} className="text-brand" />
                 <span className="flex min-w-0 flex-1 flex-col"><b className="truncate text-sm">{file.name}</b><span className="text-xs text-muted">{(file.size / 1024).toFixed(0)} KB</span></span>
-                <button type="button" aria-label="Remove the slip photo" onClick={() => { setFile(null); if (picker.current) picker.current.value = '' }} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-slate-100"><X aria-hidden="true" size={16} /></button></div>
+                <button type="button" aria-label="Remove the slip photo" onClick={() => { void f.setFieldValue('file', null); if (picker.current) picker.current.value = '' }} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-slate-100"><X aria-hidden="true" size={16} /></button></div>
             ) : (
               <button type="button" onClick={() => picker.current?.click()} className="flex h-24 w-full flex-col items-center justify-center gap-1 rounded-[14px] border-2 border-dashed border-slate-300 text-sm font-semibold text-slate-600 hover:border-brand hover:bg-blue-50/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
                 <Upload aria-hidden="true" size={20} />Choose a JPG, PNG or PDF (up to 5 MB)</button>
             )}
+            <FieldMsg id="rf-file-err">{err('file')}</FieldMsg>
           </div>
           {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
-          <Button type="submit" loading={busy} disabled={!valid} block className="h-14 rounded-[14px] text-[17px]">Send float request</Button>
+          <Button type="submit" loading={busy} disabled={!f.isValid || Boolean(openRequest)} block className="h-14 rounded-[14px] text-[17px]">Send float request</Button>
         </form>
       </div>
 

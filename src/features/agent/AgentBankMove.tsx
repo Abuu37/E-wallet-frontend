@@ -1,7 +1,10 @@
 import { Check, Loader2, Plus, ShieldAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useFormik } from 'formik'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as yup from 'yup'
 import { ApiError, api, newIdempotencyKey } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
+import { pinField } from '../../shared/lib/forms'
 import { amountOf, formatTzs, normalizeAmount } from '../../shared/lib/money'
 import { Button } from '../../shared/ui/controls'
 import { PinPad } from '../../shared/ui/PinPad'
@@ -33,8 +36,6 @@ export function AgentBankMove({ kind, floatBalance, commissionBalance, summary, 
   const banks = useApi<LinkedBank[]>((signal) => api('/banks', { signal }), [])
   const [bankId, setBankId] = useState('')
   const [source, setSource] = useState<Source>('float')
-  const [amount, setAmount] = useState('')
-  const [pin, setPin] = useState('')
   const [step, setStep] = useState<Step>('form')
   const [result, setResult] = useState<BankMoveResult | null>(null)
   const [outcome, setOutcome] = useState<'PENDING' | 'COMPLETED' | 'FAILED'>('PENDING')
@@ -47,23 +48,42 @@ export function AgentBankMove({ kind, floatBalance, commissionBalance, summary, 
 
   const balance = useApi<BankBalance | null>((signal) => (kind === 'topup' && bank?.id && bank.usable ? api<BankBalance>(`/banks/${bank.id}/balance`, { signal }) : Promise.resolve(null)), [kind, bank?.id, bank?.usable])
 
-  const n = normalizeAmount(amount)
-  const amountNum = n ? Number(n) : 0
   const bankAvailable = balance.data ? Number(amountOf(balance.data.availableTzs)) : Infinity
   const left = summary ? Number(amountOf(summary.leftToday)) : Infinity
   const held = kind === 'topup' ? 0 : source === 'float' ? floatBalance : commissionBalance
+
+  // The same rules as before, now as a Yup schema: the limits come from the bank balance, the daily cap and the wallet.
+  const schema = useMemo(() => yup.object({
+    amount: yup.string().default('').test('amount', (v, ctx) => {
+      if (!v || !v.trim()) return ctx.createError({ message: 'Enter the amount' })
+      const n = normalizeAmount(v)
+      const num = n ? Number(n) : 0
+      if (!n || num <= 0) return ctx.createError({ message: 'Enter a valid amount, like 50,000' })
+      if (num < MIN) return ctx.createError({ message: `The smallest amount is ${formatTzs(MIN, { symbol: false })} TZS.` })
+      if (kind === 'topup' && num > left) return ctx.createError({ message: `This is over today's limit for bank top-ups. You can still add ${formatTzs(left, { symbol: false })} TZS by bank today.` })
+      if (kind === 'topup' && num > bankAvailable) return ctx.createError({ message: `Your bank has ${formatTzs(bankAvailable, { symbol: false })} TZS available.` })
+      if (kind === 'send' && num > held) return ctx.createError({ message: `You only have ${formatTzs(held, { symbol: false })} TZS in your ${source === 'float' ? 'float' : 'commission wallet'}.` })
+      return true
+    }),
+    pin: pinField('your PIN'),
+  }), [kind, left, bankAvailable, held, source])
+
+  const f = useFormik({ initialValues: { amount: '', pin: '' }, validationSchema: schema, validateOnMount: true, onSubmit: () => undefined })
+  const amount = f.values.amount
+  const pin = f.values.pin
+  const setAmount = (v: string) => { void f.setFieldValue('amount', v) }
+  const setPin = (v: string) => { void f.setFieldValue('pin', v) }
+
+  const n = normalizeAmount(amount)
+  const amountNum = n ? Number(n) : 0
   const overCap = kind === 'topup' && amountNum > 0 && amountNum > left
   const endpoint = kind === 'topup' ? '/agent/float/bank-topup' : source === 'float' ? '/agent/float/bank-withdraw' : '/agent/commission/bank-withdraw'
 
-  let amountError = ''
-  if (amountNum > 0 && amountNum < MIN) amountError = `The smallest amount is ${formatTzs(MIN, { symbol: false })} TZS.`
-  else if (overCap) amountError = `This is over today's limit for bank top-ups. You can still add ${formatTzs(left, { symbol: false })} TZS by bank today.`
-  else if (kind === 'topup' && amountNum > bankAvailable) amountError = `Your bank has ${formatTzs(bankAvailable, { symbol: false })} TZS available.`
-  else if (kind === 'send' && amountNum > held) amountError = `You only have ${formatTzs(held, { symbol: false })} TZS in your ${source === 'float' ? 'float' : 'commission wallet'}.`
-  const canContinue = Boolean(bank?.usable) && amountNum >= MIN && !amountError
+  const amountError = amount.trim() || f.touched.amount ? (f.errors.amount ?? '') : ''
+  const canContinue = Boolean(bank?.usable) && !f.errors.amount
 
   async function confirm() {
-    if (pin.length !== 4 || !bank) return
+    if (f.errors.pin || !bank) return
     if (!attemptKey.current) attemptKey.current = newIdempotencyKey()
     setStep('processing')
     try {
@@ -95,7 +115,7 @@ export function AgentBankMove({ kind, floatBalance, commissionBalance, summary, 
     return () => window.clearInterval(timer)
   }, [step, result, outcome, onChanged])
 
-  function reset() { setStep('form'); setAmount(''); setPin(''); setResult(null); attemptKey.current = '' }
+  function reset() { setStep('form'); f.resetForm(); setResult(null); attemptKey.current = '' }
 
   if (banks.loading && !banks.data) return <div className="p-8 text-center text-muted"><Loader2 aria-hidden="true" className="mx-auto animate-spin" /></div>
 
@@ -131,7 +151,7 @@ export function AgentBankMove({ kind, floatBalance, commissionBalance, summary, 
           {bank && !bank.usable && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">The name on this account does not match your business name, so it cannot be used.</p>}
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`ab-${kind}-amount`} className="text-sm font-semibold">Amount (TZS) <span aria-hidden="true" className="text-rose-600">*</span></label>
-            <input id={`ab-${kind}-amount`} inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" aria-invalid={amountError ? true : undefined}
+            <input id={`ab-${kind}-amount`} name="amount" aria-required="true" inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={f.handleBlur} placeholder="0" aria-invalid={amountError ? true : undefined}
               className={`h-16 w-full rounded-xl border bg-white px-4 text-3xl font-extrabold tracking-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${amountError ? 'border-[#DC2626]' : 'border-slate-300 focus-visible:border-brand'}`} />
             <div className="flex flex-wrap gap-2">{CHIPS.map((c) => <button key={c} type="button" onClick={() => setAmount(c)} className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold hover:border-brand hover:bg-blue-50 hover:text-brand">{formatTzs(c, { symbol: false })}</button>)}</div>
             <p role={amountError ? 'alert' : undefined} className={`text-sm ${amountError ? 'font-semibold text-[#DC2626]' : 'text-muted'}`}>
@@ -155,7 +175,7 @@ export function AgentBankMove({ kind, floatBalance, commissionBalance, summary, 
           <PinPad value={pin} onChange={setPin} label="Enter your PIN to approve" />
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <Button variant="secondary" block onClick={() => setStep('form')}>Back</Button>
-            <Button block disabled={pin.length !== 4} onClick={() => void confirm()}>Approve</Button>
+            <Button block disabled={Boolean(f.errors.pin)} onClick={() => void confirm()}>Approve</Button>
           </div>
           <p className="text-center text-xs text-muted">{DEMO_LABEL}: the matching line appears on the Sandbox bank.</p>
         </div>

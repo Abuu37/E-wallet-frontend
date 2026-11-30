@@ -1,16 +1,20 @@
 import { Check, Copy, Minus } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useFormik } from 'formik'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import * as yup from 'yup'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
 import { useSession } from '../../shared/auth/context'
 import { useT } from '../../shared/i18n'
 import { formatDate } from '../../shared/lib/dates'
-import { isWeakPin } from '../../shared/lib/pin'
+import { fieldError, pinField } from '../../shared/lib/forms'
+import { WEAK_PIN_MESSAGE, isWeakPin } from '../../shared/lib/pin'
 import { maskEmail, maskPhone } from '../../shared/lib/phone'
 import { reportError, toast } from '../../shared/ui/toast'
 import { Button, ComingSoon, ErrorState, LoadingState } from '../../shared/ui/controls'
 import { PageHeader } from '../../shared/ui/console'
+import { FieldMsg } from '../../shared/ui/FieldMsg'
 import { DetailRow, StatusBadge } from '../../shared/ui/SidePanel'
 import type { AgentOverview } from './AgentHome'
 
@@ -106,15 +110,38 @@ function ProfileTab() {
   )
 }
 
+const pinSchema = yup.object({
+  current: pinField('your current PIN'),
+  next: pinField('a new PIN')
+    .test('strong', WEAK_PIN_MESSAGE, (v) => !v || !isWeakPin(v))
+    .test('different', 'Choose a PIN different from your current one.', (v, ctx) => !v || v !== ctx.parent.current),
+  again: yup.string().default('').required('Type the new PIN again').test('match', 'The two new PINs do not match.', (v, ctx) => v === ctx.parent.next),
+})
+
 function SecurityTab() {
   const { endSession } = useSession()
   const navigate = useNavigate()
-  const [current, setCurrent] = useState('')
-  const [next, setNext] = useState('')
-  const [again, setAgain] = useState('')
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const f = useFormik({
+    initialValues: { current: '', next: '', again: '' },
+    validationSchema: pinSchema,
+    validateOnMount: true,
+    onSubmit: async (v, { setFieldValue, setFieldTouched }) => {
+      setError(null)
+      try {
+        await api('/auth/change-pin', { method: 'POST', body: { currentPin: v.current, newPin: v.next } })
+        // The server signs every device out when the PIN changes.
+        endSession()
+        toast.success('PIN changed', { description: 'Sign in again with your new PIN.' })
+        navigate('/login', { replace: true })
+      } catch (err) {
+        setError(reportError(err, 'PIN not changed', 'Could not change your PIN.'))
+        void setFieldValue('current', '', false); void setFieldTouched('current', false, false)
+      }
+    },
+  })
+  const { current, next, again } = f.values
   const digits = (v: string) => v.replace(/\D/g, '').slice(0, 4)
   const rules: [string, boolean | null][] = [
     ['4 digits', next.length === 0 ? null : /^[0-9]{4}$/.test(next)],
@@ -122,34 +149,23 @@ function SecurityTab() {
     ['Different from your current PIN', next.length < 4 || current.length < 4 ? null : next !== current],
     ['Both new PINs match', again.length === 0 ? null : again === next],
   ]
-  const ready = /^[0-9]{4}$/.test(current) && rules.every(([, ok]) => ok === true)
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!ready || busy) return
-    setBusy(true); setError(null)
-    try {
-      await api('/auth/change-pin', { method: 'POST', body: { currentPin: current, newPin: next } })
-      // The server signs every device out when the PIN changes.
-      endSession()
-      toast.success('PIN changed', { description: 'Sign in again with your new PIN.' })
-      navigate('/login', { replace: true })
-    } catch (err) {
-      setError(reportError(err, 'PIN not changed', 'Could not change your PIN.'))
-      setCurrent('')
-    } finally { setBusy(false) }
-  }
+  const fields = [['pc-cur', 'current', 'Current PIN', 'current-password'], ['pc-p1', 'next', 'New PIN', 'new-password'], ['pc-p2', 'again', 'Type it again', 'new-password']] as const
 
   const INPUT = 'h-[52px] w-full rounded-[14px] border border-slate-300 px-4 text-xl font-bold tracking-[0.4em] focus-visible:border-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200'
   return (
     <>
-      <form onSubmit={submit} noValidate aria-label="Change PIN" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+      <form onSubmit={f.handleSubmit} noValidate aria-label="Change PIN" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
         <div><h2 className="text-lg font-extrabold">Change PIN</h2><span className="text-sm text-slate-600">Your PIN approves every cash-in you make. Never share it, not even with WalletPesa staff.</span></div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {([['pc-cur', 'Current PIN', current, setCurrent, 'current-password'], ['pc-p1', 'New PIN', next, setNext, 'new-password'], ['pc-p2', 'Type it again', again, setAgain, 'new-password']] as const).map(([id, label, value, set, auto]) => (
-            <div key={id} className="flex flex-col gap-1.5"><label htmlFor={id} className="text-sm font-semibold">{label} <span aria-hidden="true" className="text-rose-600">*</span></label>
-              <input id={id} type="password" inputMode="numeric" autoComplete={auto} maxLength={4} value={value} onChange={(e) => set(digits(e.target.value))} placeholder="••••" className={INPUT} /></div>
-          ))}
+          {fields.map(([id, name, label, auto]) => {
+            const msg = fieldError(f, name)
+            return (
+              <div key={id} className="flex flex-col gap-1.5"><label htmlFor={id} className="text-sm font-semibold">{label} <span aria-hidden="true" className="text-rose-600">*</span></label>
+                <input id={id} name={name} type="password" inputMode="numeric" autoComplete={auto} maxLength={4} value={f.values[name]} onChange={(e) => { void f.setFieldValue(name, digits(e.target.value)) }} onBlur={f.handleBlur}
+                  placeholder="••••" aria-required="true" aria-invalid={msg ? true : undefined} aria-describedby={`${id}-err`} className={`${INPUT} ${msg ? 'border-[#E11D48]' : ''}`} />
+                <FieldMsg id={`${id}-err`}>{msg}</FieldMsg></div>
+            )
+          })}
         </div>
         <ul aria-label="PIN rules" className="flex flex-col gap-1.5 text-sm">
           {rules.map(([text, ok]) => (
@@ -160,7 +176,7 @@ function SecurityTab() {
         </ul>
         {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" loading={busy} disabled={!ready}>Change PIN</Button>
+          <Button type="submit" loading={f.isSubmitting} disabled={!f.isValid}>Change PIN</Button>
           <span className="text-[13px] text-slate-600">Other devices are signed out when you change it. Forgot it? Use Forgot PIN on the sign-in page.</span>
         </div>
       </form>
