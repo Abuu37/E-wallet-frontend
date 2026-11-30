@@ -14,6 +14,12 @@ const dayName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(
 const dayDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 const compact = (v: number) => (v >= 1_000_000 ? `${v / 1_000_000}M` : v >= 1000 ? `${v / 1000}k` : String(v))
 
+/** The hover shade behind a day: never wider than a month view's bars, so Today and Week do not get one huge block. */
+function SlimCursor({ x = 0, y = 0, width = 0, height = 0 }: { x?: number; y?: number; width?: number; height?: number }) {
+  const w = Math.min(width, 26)
+  return <rect x={x + (width - w) / 2} y={y} width={w} height={height} rx={4} fill="#F1F5F9" />
+}
+
 /** Cash-ins next to customer withdrawals, by day. Always draws the chart, even when nothing happened yet. */
 export function WeeklyChart() {
   const [period, setPeriod] = useState<Period>('week')
@@ -52,7 +58,7 @@ export function WeeklyChart() {
             <CartesianGrid vertical={false} stroke="#E2E8F0" />
             <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11} interval="preserveStartEnd" />
             <YAxis tickLine={false} axisLine={false} fontSize={11} width={44} domain={[0, (max: number) => Math.max(max, 100_000)]} tickFormatter={compact} />
-            <Tooltip formatter={(value) => `${formatTzs(Number(value), { symbol: false })} TZS`} cursor={{ fill: '#F1F5F9' }} />
+            <Tooltip formatter={(value) => `${formatTzs(Number(value), { symbol: false })} TZS`} cursor={<SlimCursor />} />
             <Legend iconType="circle" />
             <Bar dataKey="Cash-ins" fill="#2563EB" radius={[5, 5, 0, 0]} />
             <Bar dataKey="Withdrawals" fill="#14B8A6" radius={[5, 5, 0, 0]} />
