@@ -17,7 +17,7 @@ export interface AgentOverview {
   summary: { totalFloatBalance: Amount; totalCommissionBalance: Amount; totalTransactions: number; floatHealth: string }
   wallets: { floatAccount: { accountNumber: string; balance: Amount; floatHealth: string }; commissionAccount: { accountNumber: string; balance: Amount } }
   todaySummary: { commissionEarnedToday: Amount; totalTransactionsCount: number; cashInVolume: Amount; cashInCount: number; cashOutVolume: Amount; cashOutCount: number }
-  recentTransactions: { internalReference: string; type: string; customerName: string; customerAccount: string; amount: Amount; commissionEarned: Amount | null; status: string; createdAt: string }[]
+  recentTransactions: { internalReference: string; type: string; customerName: string; customerAccount: string; fromName: string; fromAccount: string; toName: string; toAccount: string; amount: Amount; commissionEarned: Amount | null; status: string; createdAt: string }[]
 }
 
 const HEALTH_TONE: Record<string, string> = { HEALTHY: 'bg-teal-50 text-teal-800', LOW: 'bg-amber-50 text-amber-800', CRITICAL: 'bg-rose-50 text-rose-800' }
@@ -28,7 +28,7 @@ const BTN_PRIMARY = 'inline-flex h-9 items-center rounded-full bg-brand px-4 tex
 const BTN_SECONDARY = 'inline-flex h-9 items-center rounded-full border border-slate-300 bg-white px-4 text-sm font-bold text-ink no-underline hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200'
 
 const SORT: Record<string, (t: AgentOverview['recentTransactions'][number]) => string | number | null> = {
-  time: (t) => Date.parse(t.createdAt), type: (t) => t.type, customer: (t) => t.customerName, amount: (t) => Number(t.amount),
+  time: (t) => Date.parse(t.createdAt), type: (t) => t.type, from: (t) => t.fromName, to: (t) => t.toName, amount: (t) => Number(t.amount),
   commission: (t) => Number(t.commissionEarned ?? 0), ref: (t) => t.internalReference,
 }
 
@@ -69,7 +69,7 @@ export default function AgentHome() {
           <div className="flex min-w-0 flex-col gap-1 self-stretch">
             <span className="text-[13px] font-semibold text-muted">Commission wallet</span>
             <span className="truncate text-xl font-extrabold text-teal-700">{formatTzs(d.wallets.commissionAccount.balance, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
-            <span className="mt-auto text-xs text-muted">{formatTzs(d.todaySummary.commissionEarnedToday, { symbol: false })} earned today</span>
+            <span className="mt-auto text-xs text-muted">{formatTzs(d.todaySummary.commissionEarnedToday, { symbol: false })} commission today</span>
           </div>
           <span className={ICON}><Coins aria-hidden="true" size={21} /></span>
         </section>
@@ -104,7 +104,8 @@ export default function AgentHome() {
               <th className="px-5 font-semibold">#</th>
               <th className="font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th>
               <th className="font-semibold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th>
-              <th className="font-semibold"><SortHeader label="Customer" k="customer" sort={sort.sort} onSort={sort.toggle} /></th>
+              <th className="font-semibold"><SortHeader label="From" k="from" sort={sort.sort} onSort={sort.toggle} /></th>
+              <th className="font-semibold"><SortHeader label="To" k="to" sort={sort.sort} onSort={sort.toggle} /></th>
               <th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th>
               <th className="px-5 text-right font-semibold"><SortHeader label="Commission" k="commission" sort={sort.sort} onSort={sort.toggle} /></th>
             </tr></thead>
@@ -113,8 +114,9 @@ export default function AgentHome() {
                 <tr key={t.internalReference} className="border-t border-line">
                   <td className="px-5 text-xs text-muted">{i + 1}</td>
                   <td className="font-mono text-xs text-slate-600">{t.internalReference}</td>
-                  <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${TYPE_CHIP(t.type)}`}>{TYPE_TEXT(t.type)}</span></td>
-                  <td>{t.customerName}</td>
+                  <td><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${TYPE_CHIP(t.type)}`}>{TYPE_TEXT(t.type)}</span></td>
+                  <td><b className="block font-semibold">{t.fromName}</b><span className="font-mono text-xs text-muted">{t.fromAccount}</span></td>
+                  <td><b className="block font-semibold">{t.toName}</b><span className="font-mono text-xs text-muted">{t.toAccount}</span></td>
                   <td className="text-right font-bold">{formatTzs(t.amount, { symbol: false })}</td>
                   <td className="px-5 text-right font-bold text-teal-700">{t.commissionEarned ? `+${formatTzs(t.commissionEarned, { symbol: false })}` : '0.00'}</td>
                 </tr>
