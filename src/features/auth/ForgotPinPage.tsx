@@ -139,7 +139,7 @@ export default function ForgotPinPage() {
             <div className="flex flex-col gap-1.5"><h1 className="text-[30px] font-extrabold tracking-tight">Enter the code</h1>
               <p className="text-[15px] text-slate-600">If these details match an account, we sent a code to the email on file for {groupedTz(phone)}. <button type="button" onClick={() => setStep('who')} className="font-semibold text-brand-dark hover:underline">Change</button></p></div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="fp-code" className="text-sm font-semibold">6-digit code</label>
+              <label htmlFor="fp-code" className="text-sm font-semibold">6-digit code<span aria-hidden="true" className="text-[#DC2626]"> *</span></label>
               <input id="fp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codeField.value} onChange={(e) => codeField.onChange(digitsOf(e.target.value).slice(0, 6))} placeholder="••••••"
                 aria-invalid={codeField.error ? true : undefined} aria-describedby="fp-code-err"
                 className={`h-[60px] w-full rounded-xl border bg-white px-4 text-center text-[26px] font-extrabold tracking-[0.5em] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${codeField.error ? 'border-[#DC2626]' : 'border-slate-300 focus-visible:border-brand'}`} />

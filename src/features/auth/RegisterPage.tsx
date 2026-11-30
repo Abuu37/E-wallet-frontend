@@ -176,7 +176,7 @@ export default function RegisterPage() {
             <PhoneField id="r-phone" {...bind(phoneForm, 'phone')} hint="We’ll send a 6-digit code to check it’s really you." />
             <div className="flex flex-col gap-1">
               <label className="flex items-start gap-2.5 text-sm text-slate-700"><input type="checkbox" checked={phoneForm.values.terms} onChange={(e) => void phoneForm.setFieldValue('terms', e.target.checked)} className="mt-1 h-[18px] w-[18px] accent-brand" />
-                <span>I agree to the <a href="#terms" className="font-semibold text-brand-dark">Terms</a> and <a href="#privacy" className="font-semibold text-brand-dark">Privacy policy</a>.</span></label>
+                <span>I agree to the <a href="#terms" className="font-semibold text-brand-dark">Terms</a> and <a href="#privacy" className="font-semibold text-brand-dark">Privacy policy</a>. <span aria-hidden="true" className="text-[#DC2626]">*</span></span></label>
               <FieldError id="r-terms-err">{phoneForm.submitCount > 0 ? phoneForm.errors.terms : ''}</FieldError>
             </div>
             <Button type="submit" block className={BTN}>Continue</Button>
@@ -210,7 +210,7 @@ export default function RegisterPage() {
             <div className="flex flex-col gap-1.5"><h1 className="text-[30px] font-extrabold tracking-tight">Enter the code</h1>
               <p className="text-[15px] text-slate-600">Sent by email to <b className="text-ink">{maskEmail(v.email)}</b>. <button type="button" onClick={() => setStep('details')} className="font-semibold text-brand-dark hover:underline">Change details</button></p></div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="r-code" className="text-sm font-semibold">6-digit code</label>
+              <label htmlFor="r-code" className="text-sm font-semibold">6-digit code<span aria-hidden="true" className="text-[#DC2626]"> *</span></label>
               <input id="r-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codeField.value} onChange={(e) => codeField.onChange(digitsOf(e.target.value).slice(0, 6))} placeholder="••••••"
                 aria-invalid={codeField.error ? true : undefined} aria-describedby="r-code-err"
                 className={`h-[60px] w-full rounded-xl border bg-white px-4 text-center text-[26px] font-extrabold tracking-[0.5em] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${codeField.error ? 'border-[#DC2626]' : 'border-slate-300 focus-visible:border-brand'}`} />

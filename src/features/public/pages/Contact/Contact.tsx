@@ -78,7 +78,7 @@ export default function Contact() {
                     <div>
                       <label htmlFor="name" className="flex items-center gap-2 text-sm font-medium text-ink">
                         <User size={16} className="text-brand" />
-                        Full name
+                        Full name<span aria-hidden="true" className="text-[#DC2626]"> *</span>
                       </label>
                       <Field
                         id="name"
@@ -92,7 +92,7 @@ export default function Contact() {
                     <div>
                       <label htmlFor="email" className="flex items-center gap-2 text-sm font-medium text-ink">
                         <Mail size={16} className="text-brand" />
-                        Email
+                        Email<span aria-hidden="true" className="text-[#DC2626]"> *</span>
                       </label>
                       <Field
                         id="email"
@@ -106,7 +106,7 @@ export default function Contact() {
                     <div>
                       <label htmlFor="message" className="flex items-center gap-2 text-sm font-medium text-ink">
                         <MessageSquare size={16} className="text-brand" />
-                        Message
+                        Message<span aria-hidden="true" className="text-[#DC2626]"> *</span>
                       </label>
                       <Field
                         as="textarea"

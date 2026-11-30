@@ -16,7 +16,7 @@ export function PhoneField({ value, onChange, error, hint, id }: PhoneFieldProps
   const inputId = id ?? auto
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-sm font-semibold">Phone number</label>
+      <label htmlFor={inputId} className="text-sm font-semibold">Phone number<span aria-hidden="true" className="text-[#DC2626]"> *</span></label>
       <div className={`${BOX} ${border(Boolean(error))}`}>
         <span className="border-r border-line pr-2.5 text-[15px] font-semibold text-slate-700">🇹🇿 +255</span>
         <input id={inputId} type="tel" inputMode="tel" autoComplete="tel-national" value={value} onChange={(e) => onChange(e.target.value)} placeholder="712 345 678"
@@ -51,7 +51,7 @@ export function PinField({ label, value, onChange, error, autoComplete, visible,
   const toggle = onToggleVisible ?? (() => setLocalVisible((v) => !v))
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between"><label htmlFor={id} className="text-sm font-semibold">{label}</label>{aside}</div>
+      <div className="flex items-baseline justify-between"><label htmlFor={id} className="text-sm font-semibold">{label}<span aria-hidden="true" className="text-[#DC2626]"> *</span></label>{aside}</div>
       <div className={`${BOX} ${border(Boolean(error))}`}>
         {withLock && <Lock aria-hidden="true" size={18} className="text-muted" />}
         <input id={id} type={shown ? 'text' : 'password'} inputMode="numeric" maxLength={4} autoComplete={autoComplete} value={value}

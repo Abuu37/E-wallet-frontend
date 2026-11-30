@@ -201,28 +201,28 @@ function OnboardDialog({ onClose, onDone }: { onClose: () => void; onDone: () =>
       </>}>
       <form id="onboard-form" onSubmit={f.handleSubmit} noValidate className="grid grid-cols-2 gap-x-4 gap-y-3.5">
         <SectionTitle>Business</SectionTitle>
-        <Field label="Business name" placeholder="e.g. Tegeta Mobile Point" {...text('businessName')} />
-        <Field label="TIN" inputMode="numeric" placeholder="123-456-789" {...text('tinNumber')} />
+        <Field label="Business name" required placeholder="e.g. Tegeta Mobile Point" {...text('businessName')} />
+        <Field label="TIN" required inputMode="numeric" placeholder="123-456-789" {...text('tinNumber')} />
 
         <SectionTitle>Owner</SectionTitle>
-        <Field label="First name" autoComplete="off" {...text('firstName')} />
+        <Field label="First name" required autoComplete="off" {...text('firstName')} />
         <Field label="Middle name (optional)" autoComplete="off" {...text('middleName')} />
-        <Field label="Last name" autoComplete="off" {...text('lastName')} />
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">Gender
+        <Field label="Last name" required autoComplete="off" {...text('lastName')} />
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">Gender <span aria-hidden="true" className="text-rose-600">*</span>
           <select name="gender" value={f.values.gender} onChange={f.handleChange} aria-invalid={err('gender') ? true : undefined} className={`${SELECT} ${err('gender') ? 'border-[#E11D48]' : 'border-slate-300'}`}>
             <option value="">Choose</option><option value="FEMALE">Female</option><option value="MALE">Male</option></select>
           {err('gender') && <span role="alert" className="text-xs font-medium text-[#BE123C]">{err('gender')}</span>}</label>
-        <Field label="Date of birth" type="date" {...text('dateOfBirth')} />
-        <Field label="Phone" type="tel" inputMode="tel" placeholder="0713 880 412" {...text('phone')} />
-        <div className="col-span-2"><Field label="Email" type="email" inputMode="email" placeholder="owner@example.com" {...text('email')} /></div>
+        <Field label="Date of birth" required type="date" {...text('dateOfBirth')} />
+        <Field label="Phone" required type="tel" inputMode="tel" placeholder="0713 880 412" {...text('phone')} />
+        <div className="col-span-2"><Field label="Email" required type="email" inputMode="email" placeholder="owner@example.com" {...text('email')} /></div>
 
         <SectionTitle>Location</SectionTitle>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">Region
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">Region <span aria-hidden="true" className="text-rose-600">*</span>
           <select name="regionId" value={f.values.regionId} onChange={(e) => { void f.setValues({ ...f.values, regionId: e.target.value, districtId: '' }) }}
             aria-invalid={err('regionId') ? true : undefined} className={`${SELECT} ${err('regionId') ? 'border-[#E11D48]' : 'border-slate-300'}`}>
             <option value="">{regions.loading ? 'Loading…' : 'Choose region'}</option>{regions.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
           {err('regionId') && <span role="alert" className="text-xs font-medium text-[#BE123C]">{err('regionId')}</span>}</label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">District
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">District <span aria-hidden="true" className="text-rose-600">*</span>
           <select name="districtId" value={f.values.districtId} onChange={f.handleChange} disabled={!f.values.regionId}
             aria-invalid={err('districtId') ? true : undefined} className={`${SELECT} ${err('districtId') ? 'border-[#E11D48]' : 'border-slate-300'}`}>
             <option value="">{!f.values.regionId ? 'Choose a region first' : districts.loading ? 'Loading…' : 'Choose district'}</option>{districts.data?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
