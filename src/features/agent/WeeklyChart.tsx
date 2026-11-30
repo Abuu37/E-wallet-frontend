@@ -20,7 +20,7 @@ export function WeeklyChart() {
   const [period, setPeriod] = useState<Period>('week')
   const days = PERIODS.find((p) => p.key === period)!.days
   const week = useApi<WeeklyDay[]>((signal) => api('/agent/dashboard/weekly', { query: { days }, signal }), [days], 60_000)
-  if (week.loading && !week.data) return <LoadingState />
+  if (week.loading && !week.data) return <LoadingState compact />
   if (week.error && !week.data) return <ErrorState error={week.error} onRetry={week.reload} />
   const rows = week.data ?? []
   const data = rows.map((d) => ({ day: period === 'week' ? dayName(d.date) : dayDate(d.date), 'Cash-ins': Number(d.cashInAmount), Withdrawals: Number(d.withdrawalAmount), cashIns: d.cashInCount, withdrawals: d.withdrawalCount }))

@@ -1,13 +1,10 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { PageLoader } from '../ui/Loader'
 import { useSession } from './context'
 import { homePathFor, type Role } from './types'
 
 function Splash() {
-  return (
-    <div role="status" aria-live="polite" className="flex min-h-screen items-center justify-center bg-surface text-muted">
-      Loading…
-    </div>
-  )
+  return <PageLoader />
 }
 
 /** Any signed-in user. A user who must change a one-time PIN is held on /change-pin. */

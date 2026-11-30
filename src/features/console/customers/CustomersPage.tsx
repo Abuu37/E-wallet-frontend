@@ -172,7 +172,7 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
           <Button block variant={locking ? 'danger' : 'primary'} loading={busy} disabled={!f.isValid} onClick={() => void f.submitForm()}>{locking ? 'Lock customer' : 'Unlock customer'}</Button>
         </div>
       ) : undefined}>
-      {detail.loading ? <LoadingState /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : c && (
+      {detail.loading ? <LoadingState compact /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : c && (
         <>
           <div className="mb-4 flex items-center gap-3"><Avatar name={c.fullName} size={48} /><StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /></div>
           <BalanceBlock label="Wallet balance" value={formatTzs(c.wallet?.availableBalance)} note={c.wallet ? `Account •••• ${c.wallet.accountNumber.slice(-4)}` : undefined} />

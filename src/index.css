@@ -304,3 +304,18 @@ input:-webkit-autofill:active {
   from { transform: none; }
   to { transform: translateX(100%); }
 }
+
+/* Loader: the three circles breathe in turn while the group slowly turns. */
+@keyframes wp-loader-turn {
+  0% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(360deg); }
+}
+@keyframes wp-loader-dot {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(.78); }
+}
+.wp-loader-turn { animation: wp-loader-turn 2.4s cubic-bezier(.65, 0, .35, 1) infinite; }
+.wp-loader-dot { animation: wp-loader-dot 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) {
+  .wp-loader-turn, .wp-loader-dot { animation: none; }
+}
