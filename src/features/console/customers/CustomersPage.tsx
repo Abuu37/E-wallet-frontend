@@ -1,4 +1,9 @@
 import { Banknote, Lock, UserCheck, Users } from 'lucide-react'
+import { useFormik } from 'formik'
+import * as yup from 'yup'
+import { textField } from '../../../shared/lib/forms'
+import { fieldError } from '../../../shared/lib/forms'
+import { ReasonBox } from '../../../shared/ui/ReasonBox'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
 import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
@@ -138,20 +143,20 @@ export default function CustomersPage() {
 
 function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canUpdate: boolean; onClose: () => void; onChanged: () => void }) {
   const detail = useApi<CustomerProfile>((signal) => api(`/customers/${id}`, { signal }), [id])
-  const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const c = detail.data
   const locking = c?.status === 'ACTIVE'
+  const f = useFormik({ initialValues: { reason: '' }, validationSchema: yup.object({ reason: textField('A reason', 3, 255) }), validateOnMount: true, onSubmit: (v) => change(v.reason) })
 
-  async function change() {
+  async function change(reason: string) {
     if (!c) return
     setBusy(true); setError(null)
     try {
       await api(`/customers/${id}/status`, { method: 'PATCH', body: { status: locking ? 'SUSPENDED' : 'ACTIVE', reason: reason.trim() } })
       if (locking) toast.warning('Customer locked', { description: 'Their wallet is suspended until you unlock it.' })
       else toast.success('Customer unlocked', { description: 'Their wallet is active again.' })
-      setReason('')
+      f.resetForm()
       detail.reload(); onChanged()
     } catch (err) {
       setError(reportError(err, 'Status not changed', 'Could not change the status.'))
@@ -162,10 +167,9 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
     <SidePanel open title={c?.fullName ?? 'Customer'} subtitle={c ? `${c.username} · ${maskPhone(c.phoneNumber)}` : 'Customer record'} onClose={onClose}
       footer={c && canUpdate && (c.status === 'ACTIVE' || c.status === 'SUSPENDED') ? (
         <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">Reason to {locking ? 'lock' : 'unlock'} (required)
-            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} maxLength={255} className="rounded-xl border border-slate-300 p-3 text-sm font-normal" /></label>
+          <ReasonBox id="cu-reason" name="reason" label={`Reason to ${locking ? 'lock' : 'unlock'}`} value={f.values.reason} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'reason')} />
           {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
-          <Button block variant={locking ? 'danger' : 'primary'} loading={busy} disabled={reason.trim().length < 3} onClick={() => void change()}>{locking ? 'Lock customer' : 'Unlock customer'}</Button>
+          <Button block variant={locking ? 'danger' : 'primary'} loading={busy} disabled={!f.isValid} onClick={() => void f.submitForm()}>{locking ? 'Lock customer' : 'Unlock customer'}</Button>
         </div>
       ) : undefined}>
       {detail.loading ? <LoadingState /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : c && (

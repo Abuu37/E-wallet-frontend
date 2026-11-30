@@ -1,4 +1,8 @@
 import { Banknote, Store, UserCheck, UserX } from 'lucide-react'
+import { fieldError } from '../../../shared/lib/forms'
+import * as yup from 'yup'
+import { textField } from '../../../shared/lib/forms'
+import { ReasonBox } from '../../../shared/ui/ReasonBox'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
 import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
@@ -236,11 +240,11 @@ function OnboardDialog({ onClose, onDone }: { onClose: () => void; onDone: () =>
 function StatusPanel({ agent, canUpdate, onClose, onDone }: { agent: AgentRow; canUpdate: boolean; onClose: () => void; onDone: () => void }) {
   const { has } = useSession()
   const [next, setNext] = useState<'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED'>(agent.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE')
-  const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const rf = useFormik({ initialValues: { reason: '' }, validationSchema: yup.object({ reason: textField('A reason', 3, 255) }), validateOnMount: true, onSubmit: (v) => submit(v.reason) })
 
-  async function submit() {
+  async function submit(reason: string) {
     setBusy(true); setError(null)
     try {
       await api(`/agents/${agent.agentId}/status`, { method: 'PATCH', body: { status: next, reason: reason.trim() } })
@@ -255,7 +259,7 @@ function StatusPanel({ agent, canUpdate, onClose, onDone }: { agent: AgentRow; c
   return (
     <SidePanel open title={`${agent.firstName} ${agent.lastName}`} subtitle={agent.agentNumber} onClose={onClose}
       footer={canUpdate ? <div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
-        <Button block variant={next === 'ACTIVE' ? 'primary' : 'danger'} loading={busy} disabled={reason.trim().length < 3 || next === agent.status} onClick={() => void submit()}>
+        <Button block variant={next === 'ACTIVE' ? 'primary' : 'danger'} loading={busy} disabled={!rf.isValid || next === agent.status} onClick={() => void rf.submitForm()}>
           {next === 'ACTIVE' ? 'Reactivate agent' : next === 'SUSPENDED' ? 'Suspend agent' : 'Deactivate agent'}</Button></div> : undefined}>
       <div className="mb-4 flex items-center gap-3"><Avatar name={`${agent.firstName} ${agent.lastName}`} size={48} /><StatusBadge status={agent.status} /></div>
       <BalanceBlock label="Float balance" value={formatTzs(agent.floatAccount?.balance)} note={agent.floatAccount ? `Account •••• ${agent.floatAccount.accountNumber.slice(-4)}` : undefined} />
@@ -268,8 +272,7 @@ function StatusPanel({ agent, canUpdate, onClose, onDone }: { agent: AgentRow; c
         <label className="flex flex-col gap-1.5 text-sm font-semibold">Change status to
           <select value={next} onChange={(e) => setNext(e.target.value as typeof next)} className="h-12 rounded-xl border border-slate-300 px-3 text-base font-semibold">
             <option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="DEACTIVATED">Deactivated</option></select></label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">Reason (required)
-          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={255} className="rounded-xl border border-slate-300 p-3 text-sm font-normal" /></label>
+        <ReasonBox id="ag-reason" name="reason" label="Reason" rows={3} value={rf.values.reason} onChange={rf.handleChange} onBlur={rf.handleBlur} error={fieldError(rf, 'reason')} />
         <p className="text-xs text-muted">The reason is required and is recorded in the audit log with your name.</p>
       </div>}
       {has('AGENT_MANAGE') && <div className="mt-5"><ResetPinButton path={`/agents/${agent.agentId}/reset-pin`} name={`${agent.firstName} ${agent.lastName}`} /></div>}

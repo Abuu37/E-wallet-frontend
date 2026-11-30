@@ -49,7 +49,7 @@ export function Field({ label, error, hint, id, className = '', ...rest }: Field
   const describedBy = error ? `${inputId}-err` : hint ? `${inputId}-hint` : undefined
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-sm font-semibold text-ink">{label}</label>
+      <label htmlFor={inputId} className="text-sm font-semibold text-ink">{label}{rest.required && <> <span aria-hidden="true" className="text-rose-600">*</span></>}</label>
       <input
         id={inputId}
         aria-invalid={error ? true : undefined}

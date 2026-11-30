@@ -1,4 +1,8 @@
 import { Building2, CheckCircle2, Clock, Coins, Inbox, Landmark, TrendingUp, XCircle } from 'lucide-react'
+import { useFormik } from 'formik'
+import * as yup from 'yup'
+import { amountField, fieldError, optionalText, textField } from '../../../shared/lib/forms'
+import { ReasonBox } from '../../../shared/ui/ReasonBox'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
 import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
@@ -172,16 +176,19 @@ export default function TreasuryPage() {
 }
 
 function ReviewPanel({ request: r, canManage, onClose, onDone }: { request: TreasuryRequest; canManage: boolean; onClose: () => void; onDone: () => void }) {
-  const [note, setNote] = useState('')
-  const [checked, setChecked] = useState(false)
   const [busy, setBusy] = useState(false)
+  const nf = useFormik({ initialValues: { note: '', checked: false }, validationSchema: yup.object({ note: optionalText('The note', 255), checked: yup.boolean().default(false) }), onSubmit: () => undefined })
+  const note = nf.values.note
+  const checked = nf.values.checked
   const [error, setError] = useState<string | null>(null)
   const pending = r.status === 'PENDING'
   const retired = isRetired(r.requestType)
   const canDecide = pending && canManage && !retired
 
   async function decide(kind: 'approve' | 'reject') {
-    if (kind === 'reject' && note.trim().length < 3) {
+    if (kind === 'reject' && !textField('A decision note', 3, 255).isValidSync(note)) {
+      void nf.setFieldTouched('note', true, false)
+      void nf.setFieldError('note', 'A decision note of at least 3 characters is required to reject.')
       setError('A decision note is required to reject.')
       toast.warning('Add a decision note', { description: 'A note is required to reject a request.' })
       return
@@ -210,10 +217,8 @@ function ReviewPanel({ request: r, canManage, onClose, onDone }: { request: Trea
     <SidePanel open title={`${formatTzs(r.amount)}`} subtitle={`${r.requestRef} · ${TYPE_LABEL[r.requestType]}`} onClose={onClose}
       footer={canDecide ? (
         <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">Decision note <span className="font-normal text-muted">(required to reject)</span>
-            <textarea id="tr-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={255} placeholder="e.g. Slip matched on CRDB statement, 09:41"
-              className="rounded-xl border border-slate-300 p-3 text-sm font-normal" /></label>
-          {r.hasSlip && <label className="flex items-start gap-2.5 rounded-xl bg-blue-50 p-3 text-sm font-semibold text-brand-dark"><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 h-4 w-4" />I checked the escrow statement. {formatTzs(r.amount)} arrived with the reference {r.agentNumber}.</label>}
+          <ReasonBox id="tr-note" name="note" label="Decision note (required to reject)" required={false} rows={3} placeholder="e.g. Slip matched on CRDB statement, 09:41" value={nf.values.note} onChange={nf.handleChange} onBlur={nf.handleBlur} error={nf.errors.note} />
+          {r.hasSlip && <label className="flex items-start gap-2.5 rounded-xl bg-blue-50 p-3 text-sm font-semibold text-brand-dark"><input type="checkbox" name="checked" checked={checked} onChange={nf.handleChange} className="mt-0.5 h-4 w-4" />I checked the escrow statement. {formatTzs(r.amount)} arrived with the reference {r.agentNumber}.</label>}
           {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
           <div className="flex gap-2">
             <Button block loading={busy} disabled={r.hasSlip && !checked} onClick={() => void decide('approve')}>Approve {formatTzs(r.amount, { symbol: false })}</Button>
@@ -241,21 +246,36 @@ function ReviewPanel({ request: r, canManage, onClose, onDone }: { request: Trea
   )
 }
 
+type RefillValues = { source: 'COMPANY_FUNDING' | 'REVENUE'; amount: string; description: string }
+
 function RefillPanel({ balances, onClose, onDone }: { balances: TreasuryBalances | null | undefined; onClose: () => void; onDone: () => void }) {
   const funding = Number(amountOf(balances?.companyFundingBalance ?? 0))
-  const [source, setSource] = useState<'COMPANY_FUNDING' | 'REVENUE'>(funding > 0 ? 'COMPANY_FUNDING' : 'REVENUE')
-  const [amount, setAmount] = useState('')
-  const [description, setDescription] = useState('')
+  const revenue = Number(amountOf(balances?.revenueBalance ?? 0))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [attemptKey] = useState(newIdempotencyKey) // one key per opened form; a double tap re-sends the same key
-  const clean = normalizeAmount(amount)
-  const valid = clean !== '' && clean !== '0.00' && !clean.startsWith('-') && description.trim().length >= 3
+  const f = useFormik<RefillValues>({
+    initialValues: { source: funding > 0 ? 'COMPANY_FUNDING' : 'REVENUE', amount: '', description: '' },
+    validateOnMount: true,
+    validationSchema: yup.object({
+      source: yup.string().required(),
+      // The pool can only be filled with what the chosen balance holds.
+      amount: amountField({ label: 'an amount' }).test('covered', 'This is more than the balance you chose to take it from.', (v, ctx) => {
+        const n = normalizeAmount(v ?? '')
+        return !n || Number(n) <= (ctx.parent.source === 'COMPANY_FUNDING' ? funding : revenue)
+      }),
+      description: textField('A description', 3, 255),
+    }),
+    onSubmit: (v) => submit(v),
+  })
+  const clean = normalizeAmount(f.values.amount)
+  const source = f.values.source
+  const valid = f.isValid
 
-  async function submit() {
+  async function submit(v: RefillValues) {
     setBusy(true); setError(null)
     try {
-      await api('/treasury/commission/topup', { method: 'POST', body: { amount: clean, description: description.trim(), source }, idempotencyKey: attemptKey })
+      await api('/treasury/commission/topup', { method: 'POST', body: { amount: normalizeAmount(v.amount), description: v.description.trim(), source: v.source }, idempotencyKey: attemptKey })
       toast.success('Commission pool refilled', { description: source === 'COMPANY_FUNDING' ? 'The money moved from Company funding to the commission pool.' : 'The money moved from fee revenue to the commission pool.' })
       onDone()
     } catch (err) {
@@ -266,14 +286,14 @@ function RefillPanel({ balances, onClose, onDone }: { balances: TreasuryBalances
   return (
     <Modal open radius="small" width={480} title="Refill commission pool" subtitle="One finance staff member" onClose={onClose}
       footer={<div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
-        <Button block loading={busy} disabled={!valid} onClick={() => void submit()}>Refill pool {valid ? `with ${formatTzs(clean)}` : ''}</Button></div>}>
+        <Button block loading={busy} disabled={!valid} onClick={() => void f.submitForm()}>Refill pool {valid ? `with ${formatTzs(clean)}` : ''}</Button></div>}>
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-sm font-semibold">Take the money from
-          <select value={source} onChange={(e) => setSource(e.target.value as 'COMPANY_FUNDING' | 'REVENUE')} className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal">
+          <select name="source" value={source} onChange={f.handleChange} className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal">
             <option value="COMPANY_FUNDING">Company funding · {formatTzs(balances?.companyFundingBalance ?? 0)}</option>
             <option value="REVENUE">Fee revenue · {formatTzs(balances?.revenueBalance ?? 0)}</option></select></label>
-        <Field label="Amount (TZS)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} hint="Whole shillings, e.g. 5,000,000" />
-        <Field label="Description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={255} hint="Why the pool needs funding, e.g. start of month" />
+        <Field label="Amount (TZS)" name="amount" required inputMode="decimal" value={f.values.amount} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'amount')} hint="Whole shillings, e.g. 5,000,000" />
+        <Field label="Description" name="description" required value={f.values.description} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'description')} maxLength={255} hint="Why the pool needs funding, e.g. start of month" />
         <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Sandbox · demo money. The money moves to the commission pool straight away, and agents are paid their commission from it. It must be covered by the balance you choose.</p>
       </div>
     </Modal>

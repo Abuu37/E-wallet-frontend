@@ -1,4 +1,8 @@
 import { ShieldCheck } from 'lucide-react'
+import { useFormik } from 'formik'
+import * as yup from 'yup'
+import { amountField, fieldError, textField } from '../../../shared/lib/forms'
+import { ReasonBox } from '../../../shared/ui/ReasonBox'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { SortHeader } from '../../../shared/ui/ColumnFilter'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
@@ -141,22 +145,31 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
   )
 }
 
+type OpValues = { type: OpType; amount: string; target: string; reason: string }
+
 function NewOperation({ initialType, onClose, onDone }: { initialType: OpType; onClose: () => void; onDone: () => void }) {
-  const [type, setType] = useState<OpType>(initialType)
-  const [amount, setAmount] = useState('')
-  const [target, setTarget] = useState('')
-  const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [key] = useState(newIdempotencyKey)
-  const clean = normalizeAmount(amount)
+  const f = useFormik<OpValues>({
+    initialValues: { type: initialType, amount: '', target: '', reason: '' },
+    validateOnMount: true,
+    validationSchema: yup.object({
+      type: yup.string().required(),
+      // A reversal names the transfer to undo; every other request names an amount.
+      amount: yup.string().default('').when('type', { is: 'REVERSAL', then: (x) => x, otherwise: () => amountField({ label: 'an amount' }) }),
+      target: yup.string().default('').trim().when('type', { is: 'REVERSAL', then: () => textField('The transfer reference', 6, 60), otherwise: (x) => x }),
+      reason: textField('A reason', 3, 500),
+    }),
+    onSubmit: (v) => submit(v),
+  })
+  const type = f.values.type
   const reversal = type === 'REVERSAL'
-  const valid = reason.trim().length >= 3 && (reversal ? target.trim().length >= 6 : clean !== '' && Number(clean) > 0)
 
-  async function submit() {
+  async function submit(v: OpValues) {
     setBusy(true); setError(null)
     try {
-      await api('/treasury/operations', { method: 'POST', idempotencyKey: key, body: { type, amount: reversal ? undefined : clean, reason: reason.trim(), targetReference: reversal ? target.trim() : undefined } })
+      await api('/treasury/operations', { method: 'POST', idempotencyKey: key, body: { type: v.type, amount: reversal ? undefined : normalizeAmount(v.amount), reason: v.reason.trim(), targetReference: reversal ? v.target.trim() : undefined } })
       toast.success('Request sent', { description: 'A second staff member must approve it before any money moves.' })
       onDone()
     } catch (err) {
@@ -168,27 +181,27 @@ function NewOperation({ initialType, onClose, onDone }: { initialType: OpType; o
   return (
     <Modal open radius="small" width={480} title={type === 'ADJUSTMENT_PAY_IN' ? 'Company pay-in' : 'New request'} subtitle="Needs a second staff member" onClose={onClose}
       footer={<div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
-        <Button block loading={busy} disabled={!valid} onClick={() => void submit()}>Send for approval</Button></div>}>
+        <Button block loading={busy} disabled={!f.isValid} onClick={() => void f.submitForm()}>Send for approval</Button></div>}>
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-sm font-semibold">What do you need?
-          <select value={type} onChange={(e) => setType(e.target.value as OpType)} className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal">
+          <select name="type" value={type} onChange={f.handleChange} className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal">
             {(Object.keys(LABEL) as OpType[]).map((t) => <option key={t} value={t}>{LABEL[t]}</option>)}</select></label>
         <p className="rounded-xl bg-surface p-3 text-sm text-slate-600">{HELP[type]}</p>
         {reversal
-          ? <Field label="Transfer reference" value={target} onChange={(e) => setTarget(e.target.value)} hint="e.g. TRF-20261126-AB12CD34. The amount is taken from the transfer." />
-          : <Field label="Amount (TZS)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} hint="Whole shillings, e.g. 500,000" />}
-        <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} hint="The second person reads this before approving." />
+          ? <Field label="Transfer reference" name="target" required value={f.values.target} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'target')} hint="e.g. TRF-20261126-AB12CD34. The amount is taken from the transfer." />
+          : <Field label="Amount (TZS)" name="amount" required inputMode="decimal" value={f.values.amount} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'amount')} hint="Whole shillings, e.g. 500,000" />}
+        <Field label="Reason" name="reason" required value={f.values.reason} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'reason')} maxLength={500} hint="The second person reads this before approving." />
       </div>
     </Modal>
   )
 }
 
 function RejectDialog({ op, onClose, onDone }: { op: Operation; onClose: () => void; onDone: () => void }) {
-  const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const own = op.askedByYou
+  const f = useFormik({ initialValues: { reason: '' }, validationSchema: yup.object({ reason: textField('A reason', 3, 500) }), validateOnMount: true, onSubmit: (v) => submit(v.reason) })
 
-  async function submit() {
+  async function submit(reason: string) {
     setBusy(true)
     try {
       await api(`/treasury/operations/${op.id}/reject`, { method: 'POST', body: { reason: reason.trim() } })
@@ -201,9 +214,8 @@ function RejectDialog({ op, onClose, onDone }: { op: Operation; onClose: () => v
 
   return (
     <Modal open radius="small" width={440} title={own ? 'Withdraw this request?' : 'Reject this request?'} subtitle={op.opRef} onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Keep it</Button><Button variant="danger" loading={busy} disabled={reason.trim().length < 3} onClick={() => void submit()}>{own ? 'Withdraw' : 'Reject'}</Button></>}>
-      <label className="flex flex-col gap-1.5 pb-2 text-sm font-semibold">Why?
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} className="rounded-xl border border-slate-300 p-3 text-sm font-normal" /></label>
+      footer={<><Button variant="secondary" onClick={onClose}>Keep it</Button><Button variant="danger" loading={busy} disabled={!f.isValid} onClick={() => void f.submitForm()}>{own ? 'Withdraw' : 'Reject'}</Button></>}>
+      <ReasonBox id="op-reject" name="reason" label="Why?" rows={3} maxLength={500} value={f.values.reason} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'reason')} />
     </Modal>
   )
 }

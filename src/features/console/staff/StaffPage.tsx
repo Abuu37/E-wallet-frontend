@@ -1,11 +1,14 @@
 import { Ban, ShieldCheck, UserCog, UserX } from 'lucide-react'
+import { useFormik } from 'formik'
+import * as yup from 'yup'
+import { emailField, fieldError, optionalText, textField, tzPhoneField } from '../../../shared/lib/forms'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, useColumnFilters } from '../../../shared/lib/columnFilters'
 import { ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
 import { PAGE_SIZE } from '../../../shared/lib/paging'
 import { Pager } from '../../../shared/ui/Pager'
 import { RowMenu } from '../../../shared/ui/RowMenu'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { ApiError, api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
 import { useSession } from '../../../shared/auth/context'
@@ -104,39 +107,61 @@ export default function StaffPage() {
   )
 }
 
+const NAME = /^[\p{L}\s'-]+$/u
+const NAME_MSG = 'Letters, spaces, hyphens and apostrophes only'
+const addSchema = yup.object({
+  firstName: textField('First name', 2, 50).matches(NAME, NAME_MSG),
+  middleName: optionalText('Middle name', 50).matches(/^$|^[\p{L}\s'-]+$/u, NAME_MSG),
+  lastName: textField('Last name', 2, 50).matches(NAME, NAME_MSG),
+  email: emailField,
+  phone: tzPhoneField('a phone number'),
+  jobTitle: textField('Job title', 2, 80),
+})
+const editSchema = yup.object({
+  firstName: textField('First name', 2, 50).matches(NAME, NAME_MSG),
+  middleName: optionalText('Middle name', 50).matches(/^$|^[\p{L}\s'-]+$/u, NAME_MSG),
+  lastName: textField('Last name', 2, 50).matches(NAME, NAME_MSG),
+  jobTitle: textField('Job title', 2, 80),
+})
+
+type AddValues = { firstName: string; middleName: string; lastName: string; email: string; phone: string; jobTitle: string }
+type EditValues = { firstName: string; middleName: string; lastName: string; jobTitle: string }
+
 function AddPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const [v, setV] = useState({ firstName: '', middleName: '', lastName: '', email: '', phone: '', jobTitle: '' })
-  const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }))
+  const f = useFormik<AddValues>({
+    initialValues: { firstName: '', middleName: '', lastName: '', email: '', phone: '', jobTitle: '' },
+    validationSchema: addSchema,
+    onSubmit: (v) => submit(v),
+  })
+  const tx = (k: keyof AddValues) => ({ name: k, value: f.values[k], onChange: f.handleChange, onBlur: f.handleBlur, error: fieldError(f, k) })
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    setBusy(true); setErrors({}); setFormError(null)
+  async function submit(v: AddValues) {
+    setBusy(true); setFormError(null)
     try {
       await api('/staff/onboard', { method: 'POST', body: { ...v, middleName: v.middleName || undefined, phone: toE164Tz(v.phone) } })
       toast.success('Staff member added', { description: 'Their one-time PIN was emailed to them.' })
       onDone()
     } catch (err) {
-      if (err instanceof ApiError) setErrors(err.fieldErrors)
+      if (err instanceof ApiError) void f.setErrors(err.fieldErrors)
       setFormError(reportError(err, 'Staff member not added', 'Could not add the staff member.'))
     } finally { setBusy(false) }
   }
 
   return (
     <SidePanel open title="Add staff member" onClose={onClose}>
-      <form onSubmit={submit} className="flex flex-col gap-3.5">
+      <form onSubmit={f.handleSubmit} noValidate className="flex flex-col gap-3.5">
         <div className="grid grid-cols-2 gap-3">
-          <Field label="First name" value={v.firstName} onChange={set('firstName')} error={errors.firstName} required />
-          <Field label="Last name" value={v.lastName} onChange={set('lastName')} error={errors.lastName} required />
+          <Field label="First name" required {...tx('firstName')} />
+          <Field label="Last name" required {...tx('lastName')} />
         </div>
-        <Field label="Middle name (optional)" value={v.middleName} onChange={set('middleName')} error={errors.middleName} />
-        <Field label="Email" type="email" value={v.email} onChange={set('email')} error={errors.email} required />
-        <Field label="Phone" inputMode="tel" value={v.phone} onChange={set('phone')} error={errors.phone} hint="+255 is added automatically" required />
-        <Field label="Job title" value={v.jobTitle} onChange={set('jobTitle')} error={errors.jobTitle} required />
+        <Field label="Middle name (optional)" {...tx('middleName')} />
+        <Field label="Email" type="email" required {...tx('email')} />
+        <Field label="Phone" inputMode="tel" hint="+255 is added automatically" required {...tx('phone')} />
+        <Field label="Job title" required {...tx('jobTitle')} />
         {formError && <p role="alert" className="text-sm font-medium text-[#BE123C]">{formError}</p>}
-        <Button type="submit" block loading={busy}>Add staff member</Button>
+        <Button type="submit" block loading={busy} disabled={f.submitCount > 0 && !f.isValid}>Add staff member</Button>
         <p className="text-xs text-muted">A one-time PIN is emailed to the new staff member and must be changed at first sign-in.</p>
       </form>
     </SidePanel>
@@ -147,15 +172,19 @@ function EditPanel({ id, canEdit, onClose, onDone }: { id: string; canEdit: bool
   const { session } = useSession()
   const isAdmin = session?.roles.includes('ADMIN') ?? false
   const detail = useApi<StaffDetail>((signal) => api(`/staff/${id}`, { signal }), [id])
-  const [draft, setDraft] = useState<{ firstName: string; middleName: string; lastName: string; jobTitle: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const d = detail.data
-  const form = draft ?? (d ? { firstName: d.firstName, middleName: d.middleName ?? '', lastName: d.lastName, jobTitle: d.jobTitle } : null)
+  const ef = useFormik<EditValues>({
+    enableReinitialize: true,
+    initialValues: { firstName: d?.firstName ?? '', middleName: d?.middleName ?? '', lastName: d?.lastName ?? '', jobTitle: d?.jobTitle ?? '' },
+    validationSchema: editSchema,
+    onSubmit: (v) => submit(v),
+  })
+  const form = d ? ef.values : null
+  const ex = (k: keyof EditValues) => ({ name: k, value: ef.values[k], onChange: ef.handleChange, onBlur: ef.handleBlur, error: fieldError(ef, k), disabled: !canEdit })
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!form) return
+  async function submit(form: EditValues) {
     setBusy(true); setError(null)
     try {
       await api(`/staff/${id}`, { method: 'PUT', body: { ...form, middleName: form.middleName || undefined } })
@@ -169,18 +198,18 @@ function EditPanel({ id, canEdit, onClose, onDone }: { id: string; canEdit: bool
   return (
     <SidePanel open title={d ? `${d.firstName} ${d.lastName}` : 'Staff member'} subtitle={d?.staffNo} onClose={onClose}>
       {detail.loading ? <LoadingState /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : d && form && (
-        <form onSubmit={submit} className="flex flex-col gap-3.5">
+        <form onSubmit={ef.handleSubmit} noValidate className="flex flex-col gap-3.5">
           <StatusBadge status={d.status} />
           {/* Identity fields are read-only: they cannot change after onboarding. */}
           <DetailRow label="Email">{maskEmail(d.email)}</DetailRow>
           <DetailRow label="Phone">{maskPhone(d.phoneNumber)}</DetailRow>
           <DetailRow label="Added">{formatDateTime(d.createdAt)}</DetailRow>
-          <Field label="First name" value={form.firstName} disabled={!canEdit} onChange={(e) => setDraft({ ...form, firstName: e.target.value })} />
-          <Field label="Middle name" value={form.middleName} disabled={!canEdit} onChange={(e) => setDraft({ ...form, middleName: e.target.value })} />
-          <Field label="Last name" value={form.lastName} disabled={!canEdit} onChange={(e) => setDraft({ ...form, lastName: e.target.value })} />
-          <Field label="Job title" value={form.jobTitle} disabled={!canEdit} onChange={(e) => setDraft({ ...form, jobTitle: e.target.value })} />
+          <Field label="First name" required {...ex('firstName')} />
+          <Field label="Middle name (optional)" {...ex('middleName')} />
+          <Field label="Last name" required {...ex('lastName')} />
+          <Field label="Job title" required {...ex('jobTitle')} />
           {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
-          {canEdit && <Button type="submit" block loading={busy} disabled={!draft}>Save changes</Button>}
+          {canEdit && <Button type="submit" block loading={busy} disabled={!ef.dirty || !ef.isValid}>Save changes</Button>}
           {isAdmin && <ResetPinButton path={`/staff/${id}/reset-pin`} name={`${d.firstName} ${d.lastName}`} />}
         </form>
       )}

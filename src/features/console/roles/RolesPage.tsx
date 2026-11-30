@@ -1,4 +1,8 @@
 import { useMemo, useState } from 'react'
+import { useFormik } from 'formik'
+import * as yup from 'yup'
+import { fieldError, optionalText } from '../../../shared/lib/forms'
+import { ReasonBox } from '../../../shared/ui/ReasonBox'
 import { ApiError, api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
 import { useSession } from '../../../shared/auth/context'
@@ -110,21 +114,25 @@ export default function RolesPage() {
   )
 }
 
-function NewRolePanel({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [error, setError] = useState<string | null>(null)
+const roleSchema = yup.object({
+  name: yup.string().default('').trim().required('Role name is required').min(3, 'Role name needs at least 3 characters').max(50, 'Role name can be at most 50 characters')
+    .matches(/^[A-Z][A-Z0-9_]*$/, 'Capital letters, digits and underscores only, starting with a letter, e.g. OPS_LEAD'),
+  description: optionalText('Description', 255),
+})
 
-  async function submit() {
-    setBusy(true); setError(null); setErrors({})
+function NewRolePanel({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const f = useFormik({ initialValues: { name: '', description: '' }, validationSchema: roleSchema, validateOnMount: true, onSubmit: (v) => submit(v) })
+
+  async function submit(v: { name: string; description: string }) {
+    setBusy(true); setError(null)
     try {
-      const created = await api<RoleItem>('/roles', { method: 'POST', body: { name: name.trim(), description: description.trim() || undefined } })
+      const created = await api<RoleItem>('/roles', { method: 'POST', body: { name: v.name.trim(), description: v.description.trim() || undefined } })
       toast.success('Role created', { description: 'It has no permissions yet. Tick the ones it needs, then save.' })
       onDone(created.id)
     } catch (err) {
-      if (err instanceof ApiError) setErrors(err.fieldErrors)
+      if (err instanceof ApiError) void f.setErrors(err.fieldErrors)
       setError(reportError(err, 'Role not created', 'Could not create the role.'))
     } finally { setBusy(false) }
   }
@@ -132,10 +140,10 @@ function NewRolePanel({ onClose, onDone }: { onClose: () => void; onDone: (id: s
   return (
     <SidePanel open title="New role" subtitle="Starts with no permissions" onClose={onClose}
       footer={<div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
-        <Button block loading={busy} disabled={name.trim().length < 3} onClick={() => void submit()}>Create role</Button></div>}>
+        <Button block loading={busy} disabled={!f.isValid} onClick={() => void f.submitForm()}>Create role</Button></div>}>
       <div className="flex flex-col gap-4">
-        <Field label="Role name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} hint="Capital letters, digits and underscores, e.g. OPS_LEAD" maxLength={50} />
-        <Field label="Description (optional)" value={description} onChange={(e) => setDescription(e.target.value)} error={errors.description} maxLength={255} />
+        <Field label="Role name" name="name" required value={f.values.name} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'name')} hint="Capital letters, digits and underscores, e.g. OPS_LEAD" maxLength={50} />
+        <Field label="Description (optional)" name="description" value={f.values.description} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'description')} maxLength={255} />
         <p className="text-xs text-muted">Staff and agents are still onboarded into their own roles. A new role can be configured now and assigned to people when role assignment is added.</p>
       </div>
     </SidePanel>
@@ -148,9 +156,10 @@ function SavePanel({ diffs, drafts, onClose, onDone }: {
   onClose: () => void
   onDone: () => void
 }) {
-  const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const rf = useFormik({ initialValues: { reason: '' }, validationSchema: yup.object({ reason: optionalText('The reason', 500) }), onSubmit: () => save() })
+  const reason = rf.values.reason
 
   async function save() {
     setBusy(true); setError(null)
@@ -174,10 +183,9 @@ function SavePanel({ diffs, drafts, onClose, onDone }: {
   return (
     <SidePanel open title="Review changes" subtitle="Every change is written to the audit log" onClose={onClose}
       footer={<div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">Reason <span className="font-normal text-muted">(recorded with the change)</span>
-          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} maxLength={500} className="rounded-xl border border-slate-300 p-3 text-sm font-normal" /></label>
+        <ReasonBox id="ro-reason" name="reason" label="Reason (optional, recorded with the change)" required={false} maxLength={500} value={rf.values.reason} onChange={rf.handleChange} onBlur={rf.handleBlur} error={fieldError(rf, 'reason')} />
         {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
-        <Button block loading={busy} onClick={() => void save()}>Save {diffs.length} {diffs.length === 1 ? 'role' : 'roles'}</Button></div>}>
+        <Button block loading={busy} disabled={!rf.isValid} onClick={() => void rf.submitForm()}>Save {diffs.length} {diffs.length === 1 ? 'role' : 'roles'}</Button></div>}>
       <div className="flex flex-col gap-5">
         {diffs.map(({ role, added, removed }) => (
           <section key={role.id} aria-label={role.name}>
