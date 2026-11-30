@@ -7,6 +7,7 @@ import { useApi } from '../../shared/api/useApi'
 import { useSession } from '../../shared/auth/context'
 import { maskEmail } from '../../shared/lib/phone'
 import { LogoutConfirm } from '../../shared/ui/LogoutConfirm'
+import { PageIn } from './PageIn'
 import { SideNav, type SideNavItem } from './SideNav'
 import { TopBar } from './TopBar'
 
@@ -58,7 +59,7 @@ export default function ConsoleLayout() {
         <TopBar roleLine="Staff" name={name} initials={initials} email={maskEmail(session?.email)}
           menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)}
           onSignOut={() => setLogoutOpen(true)} />
-        <main id="main" className="data-tables flex-1 p-4 lg:p-8"><ButtonSizeContext.Provider value="sm"><Outlet /></ButtonSizeContext.Provider></main>
+        <main id="main" className="data-tables flex-1 p-4 lg:p-8"><ButtonSizeContext.Provider value="sm"><PageIn><Outlet /></PageIn></ButtonSizeContext.Provider></main>
       </div>
       <LogoutConfirm open={logoutOpen} onClose={() => setLogoutOpen(false)} />
     </div>

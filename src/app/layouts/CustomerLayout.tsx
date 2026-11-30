@@ -9,6 +9,7 @@ import { LogoutConfirm } from '../../shared/ui/LogoutConfirm'
 import { formatDate, formatTime } from '../../shared/lib/dates'
 import { formatTzs } from '../../shared/lib/money'
 import { typeLabel, type MyTransactionList, type Profile } from '../../features/customer/types'
+import { PageIn } from './PageIn'
 import { SideNav, type SideNavItem } from './SideNav'
 import { TopBar, type NotificationItem } from './TopBar'
 
@@ -65,7 +66,7 @@ export default function CustomerLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar roleLine="Customer" name={name} initials={initials} email={maskEmail(session?.email)} settingsTo="/app/settings" notifications={notifications} readIds={readIds} onMarkRead={markRead}
           menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)} onSignOut={() => setLogoutOpen(true)} />
-        <main id="main" className="mx-auto w-full max-w-[1100px] flex-1 px-4 py-6 lg:px-8"><Outlet /></main>
+        <main id="main" className="mx-auto w-full max-w-[1100px] flex-1 px-4 py-6 lg:px-8"><PageIn><Outlet /></PageIn></main>
       </div>
       <LogoutConfirm open={logoutOpen} onClose={() => setLogoutOpen(false)} />
     </div>

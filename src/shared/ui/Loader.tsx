@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSession } from '../auth/context'
-import { usePendingLoads } from './bootLoader'
+import { markBooted, usePendingLoads } from './bootLoader'
 
 /** Three soft circles that breathe and turn together. The one loading picture used across the app. */
 export function Loader({ size = 140, label = 'Loading…' }: { size?: number; label?: string }) {
@@ -49,9 +49,10 @@ export function BootOverlay() {
   }, [pending, gone])
 
   const leaving = status !== 'loading' && minDone && settled
+  useEffect(() => { if (!covered) markBooted() }, [covered])
   useEffect(() => {
     if (!leaving) return
-    const t = window.setTimeout(() => setGone(true), FADE_MS)
+    const t = window.setTimeout(() => { markBooted(); setGone(true) }, FADE_MS)
     return () => window.clearTimeout(t)
   }, [leaving])
 

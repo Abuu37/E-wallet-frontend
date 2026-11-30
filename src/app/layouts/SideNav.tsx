@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, matchPath, useLocation } from 'react-router-dom'
 
 export interface SideNavItem { to: string; label: string; icon: LucideIcon; end?: boolean; badge?: string }
 
@@ -14,16 +14,20 @@ interface SideNavProps {
 
 /** The dark 264px side menu shared by the staff console and the agent portal (design: ConsoleNav). */
 export function SideNav({ surface, items, who, onNavigate }: SideNavProps) {
+  const { pathname } = useLocation()
+  const active = items.findIndex((i) => matchPath({ path: i.to, end: i.end ?? false }, pathname))
   return (
     <nav aria-label={surface} className="flex min-h-full w-64 flex-col gap-6 bg-ink px-4 py-6 text-white">
       <div className="flex items-center gap-3 px-2">
         <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-brand font-extrabold">W</span>
         <span className="flex flex-col"><span className="text-base font-extrabold">WalletPesa</span><span className="text-xs font-semibold text-slate-400">{surface}</span></span>
       </div>
-      <div className="flex flex-1 flex-col gap-1">
+      <div className="relative flex flex-1 flex-col gap-1">
+        {/* One highlight slides between the items: each row is 44px tall with a 4px gap. */}
+        {active >= 0 && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-11 rounded-xl bg-[#1E3A8A] shadow-[0_6px_16px_-6px_rgba(30,58,138,0.8)] transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none" style={{ transform: `translateY(${active * 48}px)` }} />}
         {items.map(({ to, label, icon: Icon, end, badge }) => (
           <NavLink key={to} to={to} end={end} onClick={onNavigate}
-            className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-400 ${isActive ? 'bg-[#1E3A8A] text-white' : 'text-slate-300 hover:bg-[#111A2E]'}`}>
+            className={({ isActive }) => `relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-400 ${isActive ? 'text-white' : 'text-slate-300 hover:bg-[#111A2E] hover:text-white'}`}>
             <Icon aria-hidden="true" size={18} />
             <span className="flex-1">{label}</span>
             {badge && <span className="rounded-full bg-[#C2410C] px-2 py-0.5 text-xs font-extrabold">{badge}</span>}

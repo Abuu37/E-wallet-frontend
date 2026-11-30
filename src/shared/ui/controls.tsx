@@ -3,7 +3,7 @@ import { ButtonSizeContext } from './buttonSize'
 import { AlertTriangle, Inbox, Loader2 } from 'lucide-react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { ApiError } from '../api/client'
-import { useRegisterLoading } from './bootLoader'
+import { isBooted, useRegisterLoading } from './bootLoader'
 import { Loader } from './Loader'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
@@ -68,6 +68,8 @@ export function Field({ label, error, hint, id, className = '', ...rest }: Field
 /** Centred in the space it fills. Pass compact for a small area such as a chart or a drawer. */
 export function LoadingState({ label = 'Loading…', compact = false }: { label?: string; compact?: boolean }) {
   useRegisterLoading()
+  // Moving between modules stays quiet: a page that is still loading shows an empty space, then fades in.
+  if (!compact && isBooted()) return <div role="status" className="min-h-[60vh]"><span className="sr-only">{label}</span></div>
   return (
     <div className={`flex items-center justify-center ${compact ? 'p-8' : 'min-h-[60vh] p-10'}`}>
       <Loader size={compact ? 88 : 140} label={label} />
