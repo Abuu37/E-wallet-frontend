@@ -13,10 +13,12 @@ import { DateField, FilterBar, KpiRow, PageHeader, SearchField, SelectField, Tab
 import { rowProps } from '../../shared/ui/rowProps'
 import { DetailRow, SidePanel, StatusBadge } from '../../shared/ui/SidePanel'
 import { toast } from '../../shared/ui/toast'
+import { txLabel } from '../console/transactions/txShared'
 import { TILL_TYPE_LABEL, type TillTx, type TillTxPage } from './agentApi'
 
 const PAGE = 10
-const CHIP = (type: string) => (type === 'CASH_IN' ? 'bg-teal-100 text-teal-800' : 'bg-slate-100')
+const CHIP = (type: string) => (type === 'CASH_IN' || type.endsWith('TOPUP') ? 'bg-teal-100 text-teal-800' : 'bg-slate-100')
+const typeText = (type: string) => TILL_TYPE_LABEL[type] ?? txLabel(type)
 
 /** Transactions (A06): every cash-in the agent made and every withdrawal paid at their till. */
 const SORT: Record<string, (t: TillTx) => string | number | null> = {
@@ -49,7 +51,7 @@ export default function AgentTransactions() {
 
   return (
     <div className="flex flex-col gap-5 tabular-nums">
-      <PageHeader title="Transactions" subtitle="Every cash-in you made and every withdrawal paid at your till."
+      <PageHeader title="Transactions" subtitle="Cash-ins, withdrawals, float top-ups and money sent to your bank."
         action={<Link to="/agent/cash-in" className="inline-flex h-9 items-center rounded-full bg-brand px-4 text-sm font-bold text-white no-underline hover:bg-brand-dark">New cash-in</Link>} />
 
       <KpiRow items={[
@@ -61,7 +63,7 @@ export default function AgentTransactions() {
 
       <FilterBar label="Filter transactions" active={Boolean(search || type || date)} onClear={() => { setPage(0); setSearch(''); setQ(''); setType(''); setDate('') }}>
         <SearchField id="f-q" value={search} onChange={setSearch} placeholder="Search by reference, customer or account" />
-        <SelectField id="f-type" label="Type" value={type} onChange={reset(setType)} options={[['', 'All types'], ['CASH_IN', 'Cash-in'], ['CASH_OUT', 'Withdrawal']]} />
+        <SelectField id="f-type" label="Type" value={type} onChange={reset(setType)} options={[['', 'All types'], ['CASH_IN', 'Cash-in'], ['CASH_OUT', 'Withdrawal'], ['FLOAT', 'Float top-up'], ['BANK', 'Sent to bank']]} />
         <DateField id="f-date" label="Date" value={date} onChange={reset(setDate)} />
       </FilterBar>
 
@@ -75,7 +77,7 @@ export default function AgentTransactions() {
                   {sortRows(data.items, sort.sort, SORT).map((t) => (
                     <tr key={t.reference} {...rowProps(() => setParams({ ref: t.reference }), `Open transaction ${t.reference}`)}>
                       <td className="px-5 py-3 font-mono text-xs font-bold">{t.reference}</td>
-                      <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${CHIP(t.type)}`}>{TILL_TYPE_LABEL[t.type] ?? t.type}</span></td>
+                      <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${CHIP(t.type)}`}>{typeText(t.type)}</span></td>
                       <td><b className="block">{t.customerName}</b><span className="text-xs text-muted">{t.customerPhone}</span></td>
                       <td className="font-mono text-xs">{t.customerAccount}</td>
                       <td className="text-right font-bold">{formatTzs(t.amount, { symbol: false })}</td>
@@ -88,7 +90,7 @@ export default function AgentTransactions() {
                 </tbody>
               </table>
             </div>
-            {data.items.length === 0 && <EmptyState title={search || type || date ? 'No transactions match these filters.' : 'No transactions yet'} description={search || type || date ? undefined : 'Cash-ins and withdrawals at your till show here.'} />}
+            {data.items.length === 0 && <EmptyState title={search || type || date ? 'No transactions match these filters.' : 'No transactions yet'} description={search || type || date ? undefined : 'Cash-ins, withdrawals and float top-ups show here.'} />}
             <div className="flex items-center justify-between border-t border-line px-5 py-3 text-sm">
               <span className="text-muted">Page {page + 1} of {pages}</span>
               <div className="flex gap-2">
@@ -106,7 +108,7 @@ export default function AgentTransactions() {
 }
 
 function receiptText(t: TillTx): string {
-  return ['WalletPesa agent receipt', '', `Reference: ${t.reference}`, `Date: ${formatDateTime(t.createdAt)}`, `Type: ${TILL_TYPE_LABEL[t.type] ?? t.type}`,
+  return ['WalletPesa agent receipt', '', `Reference: ${t.reference}`, `Date: ${formatDateTime(t.createdAt)}`, `Type: ${typeText(t.type)}`,
     `Customer: ${t.customerName} ${t.customerPhone}`, `Account: ${t.customerAccount}`, `Amount: TZS ${formatTzs(t.amount, { symbol: false })}`,
     `Customer fee: TZS ${formatTzs(t.customerFee, { symbol: false })}`, `Your commission: TZS ${formatTzs(t.commission, { symbol: false })}`, `Status: ${t.status}`].join('\n')
 }
@@ -127,12 +129,12 @@ export function TransactionPanel({ reference, onClose }: { reference: string; on
   }
 
   return (
-    <SidePanel open title={t ? formatTzs(t.amount) : 'Transaction'} subtitle={`${reference}${t ? ` · ${TILL_TYPE_LABEL[t.type] ?? t.type}` : ''}`} onClose={onClose}
+    <SidePanel open title={t ? formatTzs(t.amount) : 'Transaction'} subtitle={`${reference}${t ? ` · ${typeText(t.type)}` : ''}`} onClose={onClose}
       footer={t ? <div className="flex gap-2"><Button variant="secondary" onClick={() => void copy()}><Copy aria-hidden="true" size={16} /> Copy reference</Button><Button onClick={() => download(t)}><Download aria-hidden="true" size={16} /> Download receipt</Button></div> : undefined}>
       {detail.loading && !t ? <LoadingState /> : detail.error && !t ? <ErrorState error={detail.error} onRetry={detail.reload} /> : t && (
         <>
           <div className="mb-4"><StatusBadge status={t.status} /></div>
-          <DetailRow label="Type">{TILL_TYPE_LABEL[t.type] ?? t.type}</DetailRow>
+          <DetailRow label="Type">{typeText(t.type)}</DetailRow>
           <DetailRow label="Customer">{t.customerName}</DetailRow>
           <DetailRow label="Phone">{t.customerPhone}</DetailRow>
           <DetailRow label="Account number">{t.customerAccount}</DetailRow>

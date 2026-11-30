@@ -92,13 +92,13 @@ export function AgentRequestFloat({ prefillAmount, openRequest, onSent }: { pref
         <form onSubmit={submit} className="flex flex-col gap-[18px] rounded-[22px] border border-line bg-white p-6">
           <h2 className="text-lg font-extrabold"><span className="mr-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand text-sm text-white">2</span>Send us the slip</h2>
           {openRequest && <p role="status" className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">You already have a request waiting. You can send another once it is checked.</p>}
-          <div className="flex flex-col gap-1.5"><label htmlFor="rf-amt" className="text-sm font-semibold">Amount you deposited (TZS)</label>
+          <div className="flex flex-col gap-1.5"><label htmlFor="rf-amt" className="text-sm font-semibold">Amount you deposited (TZS) <span aria-hidden="true" className="text-rose-600">*</span></label>
             <input id="rf-amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="500,000" className={`${FIELD} h-14 text-2xl font-extrabold`} /></div>
-          <div className="flex flex-col gap-1.5"><label htmlFor="rf-slip" className="text-sm font-semibold">Slip number</label>
+          <div className="flex flex-col gap-1.5"><label htmlFor="rf-slip" className="text-sm font-semibold">Slip number <span aria-hidden="true" className="text-rose-600">*</span></label>
             <input id="rf-slip" value={slipNo} onChange={(e) => setSlipNo(e.target.value)} maxLength={60} className={`${FIELD} h-[52px] font-semibold`} />
             <span className="text-[13px] text-slate-600">The number printed on your bank slip. Each slip can be used once.</span></div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold" id="rf-file-label">Photo of the slip</span>
+            <span className="text-sm font-semibold" id="rf-file-label">Photo of the slip <span aria-hidden="true" className="text-rose-600">*</span></span>
             <input ref={picker} id="rf-file" type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" aria-labelledby="rf-file-label" onChange={(e) => pick(e.target.files?.[0])} />
             {file ? (
               <div className="flex items-center gap-3 rounded-[14px] border border-line px-4 py-3"><FileImage aria-hidden="true" size={20} className="text-brand" />

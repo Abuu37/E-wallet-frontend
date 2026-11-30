@@ -130,7 +130,7 @@ export function AgentBankMove({ kind, floatBalance, commissionBalance, summary, 
           </div>
           {bank && !bank.usable && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">The name on this account does not match your business name, so it cannot be used.</p>}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={`ab-${kind}-amount`} className="text-sm font-semibold">Amount (TZS)</label>
+            <label htmlFor={`ab-${kind}-amount`} className="text-sm font-semibold">Amount (TZS) <span aria-hidden="true" className="text-rose-600">*</span></label>
             <input id={`ab-${kind}-amount`} inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" aria-invalid={amountError ? true : undefined}
               className={`h-16 w-full rounded-xl border bg-white px-4 text-3xl font-extrabold tracking-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${amountError ? 'border-[#DC2626]' : 'border-slate-300 focus-visible:border-brand'}`} />
             <div className="flex flex-wrap gap-2">{CHIPS.map((c) => <button key={c} type="button" onClick={() => setAmount(c)} className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold hover:border-brand hover:bg-blue-50 hover:text-brand">{formatTzs(c, { symbol: false })}</button>)}</div>
@@ -151,6 +151,7 @@ export function AgentBankMove({ kind, floatBalance, commissionBalance, summary, 
           <div className="flex flex-col items-center gap-1 text-center"><span className="text-sm text-muted">{kind === 'topup' ? 'You are adding to your float' : `You are sending from your ${source === 'float' ? 'float' : 'commission'}`}</span>
             <b className="text-4xl font-extrabold tracking-tight">{formatTzs(amountNum, { symbol: false })} <span className="text-base font-semibold text-muted">TZS</span></b>
             <span className="text-sm">{kind === 'topup' ? 'from' : 'to'} <b>{bankName(bank)}</b></span><NameCheck check={bank.nameCheck} /></div>
+          <p className="-mb-2 text-center text-sm font-semibold">Enter your PIN to approve <span aria-hidden="true" className="text-rose-600">*</span></p>
           <PinPad value={pin} onChange={setPin} label="Enter your PIN to approve" />
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <Button variant="secondary" block onClick={() => setStep('form')}>Back</Button>

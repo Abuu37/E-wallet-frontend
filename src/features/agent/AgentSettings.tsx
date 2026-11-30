@@ -147,7 +147,7 @@ function SecurityTab() {
         <div><h2 className="text-lg font-extrabold">Change PIN</h2><span className="text-sm text-slate-600">Your PIN approves every cash-in you make. Never share it, not even with WalletPesa staff.</span></div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {([['pc-cur', 'Current PIN', current, setCurrent, 'current-password'], ['pc-p1', 'New PIN', next, setNext, 'new-password'], ['pc-p2', 'Type it again', again, setAgain, 'new-password']] as const).map(([id, label, value, set, auto]) => (
-            <div key={id} className="flex flex-col gap-1.5"><label htmlFor={id} className="text-sm font-semibold">{label}</label>
+            <div key={id} className="flex flex-col gap-1.5"><label htmlFor={id} className="text-sm font-semibold">{label} <span aria-hidden="true" className="text-rose-600">*</span></label>
               <input id={id} type="password" inputMode="numeric" autoComplete={auto} maxLength={4} value={value} onChange={(e) => set(digits(e.target.value))} placeholder="••••" className={INPUT} /></div>
           ))}
         </div>
