@@ -3,11 +3,15 @@ type Amount = number | string
 /** One transaction the agent conducted: a cash-in, or a customer withdrawal paid at the till. */
 export interface TillTx {
   reference: string
-  type: 'CASH_IN' | 'CASH_OUT'
+  type: string
   customerName: string
   /** Masked in the list, in full in the detail. */
   customerPhone: string
   customerAccount: string
+  fromName: string
+  fromAccount: string
+  toName: string
+  toAccount: string
   amount: Amount
   customerFee: Amount
   commission: Amount

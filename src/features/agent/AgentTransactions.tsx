@@ -22,7 +22,7 @@ const typeText = (type: string) => TILL_TYPE_LABEL[type] ?? txLabel(type)
 
 /** Transactions (A06): every cash-in the agent made and every withdrawal paid at their till. */
 const SORT: Record<string, (t: TillTx) => string | number | null> = {
-  ref: (t) => t.reference, type: (t) => t.type, customer: (t) => t.customerName, account: (t) => t.customerAccount,
+  ref: (t) => t.reference, type: (t) => t.type, from: (t) => t.fromName, to: (t) => t.toName,
   amount: (t) => Number(t.amount), earned: (t) => Number(t.commission), status: (t) => t.status, date: (t) => Date.parse(t.createdAt),
 }
 
@@ -72,16 +72,16 @@ export default function AgentTransactions() {
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[980px] text-left text-sm">
-                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Customer" k="customer" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Account" k="account" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="You earned" k="earned" sort={sort.sort} onSort={sort.toggle} /></th><th className="pl-4 font-semibold"><SortHeader label="Status" k="status" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Date" k="date" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
+                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="From" k="from" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="To" k="to" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Commission" k="earned" sort={sort.sort} onSort={sort.toggle} /></th><th className="pl-4 font-semibold"><SortHeader label="Status" k="status" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Date" k="date" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 text-center font-semibold">Action</th></tr></thead>
                 <tbody>
                   {sortRows(data.items, sort.sort, SORT).map((t) => (
                     <tr key={t.reference} {...rowProps(() => setParams({ ref: t.reference }), `Open transaction ${t.reference}`)}>
                       <td className="px-5 py-3 font-mono text-xs font-bold">{t.reference}</td>
-                      <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${CHIP(t.type)}`}>{typeText(t.type)}</span></td>
-                      <td><b className="block">{t.customerName}</b>{(t.type === 'CASH_IN' || t.type === 'CASH_OUT') && <span className="text-xs text-muted">{t.customerPhone}</span>}</td>
-                      <td className="font-mono text-xs">{t.customerAccount}</td>
+                      <td><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${CHIP(t.type)}`}>{typeText(t.type)}</span></td>
+                      <td>{t.fromName}</td>
+                      <td>{t.toName}</td>
                       <td className="text-right font-bold">{formatTzs(t.amount, { symbol: false })}</td>
-                      <td className="text-right font-bold text-teal-700">{Number(t.commission) > 0 ? `+${formatTzs(t.commission, { symbol: false })}` : '—'}</td>
+                      <td className="text-right font-bold text-teal-700">{Number(t.commission) > 0 ? `+${formatTzs(t.commission, { symbol: false })}` : '0.00'}</td>
                       <td className="pl-4"><StatusBadge status={t.status} /></td>
                       <td className="whitespace-nowrap text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
                     <td className="px-5 text-center"><RowMenu label={t.reference} items={[{ label: 'View details', onSelect: () => setParams({ ref: t.reference }) }]} /></td>
@@ -135,12 +135,15 @@ export function TransactionPanel({ reference, onClose }: { reference: string; on
         <>
           <div className="mb-4"><StatusBadge status={t.status} /></div>
           <DetailRow label="Type">{typeText(t.type)}</DetailRow>
-          <DetailRow label="Customer">{t.customerName}</DetailRow>
-          <DetailRow label="Phone">{t.customerPhone}</DetailRow>
+          <DetailRow label="From">{t.fromName}</DetailRow>
+          <DetailRow label="From account">{t.fromAccount}</DetailRow>
+          <DetailRow label="To">{t.toName}</DetailRow>
+          <DetailRow label="To account">{t.toAccount}</DetailRow>
+          {t.customerPhone && <DetailRow label="Phone">{t.customerPhone}</DetailRow>}
           <DetailRow label="Account number">{t.customerAccount}</DetailRow>
           <DetailRow label="Amount">{formatTzs(t.amount)}</DetailRow>
           <DetailRow label="Customer fee">{formatTzs(t.customerFee)}</DetailRow>
-          <DetailRow label="You earned">{formatTzs(t.commission)}</DetailRow>
+          <DetailRow label="Commission">{formatTzs(t.commission)}</DetailRow>
           <DetailRow label="Date">{formatDateTime(t.createdAt)}</DetailRow>
           <p className="mt-4 text-xs text-muted">Keep this reference if a customer asks about this transaction.</p>
         </>
