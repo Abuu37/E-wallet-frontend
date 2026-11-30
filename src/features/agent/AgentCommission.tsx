@@ -109,7 +109,7 @@ export default function AgentCommission() {
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Customer" k="customer" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="You earned" k="earned" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 font-semibold"><SortHeader label="Date" k="date" sort={sort.sort} onSort={sort.toggle} /></th></tr></thead>
+                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold"><SortHeader label="Reference" k="ref" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Type" k="type" sort={sort.sort} onSort={sort.toggle} /></th><th className="font-semibold"><SortHeader label="Customer" k="customer" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Amount (TZS)" k="amount" sort={sort.sort} onSort={sort.toggle} /></th><th className="text-right font-semibold"><SortHeader label="Commission" k="earned" sort={sort.sort} onSort={sort.toggle} /></th><th className="px-5 font-semibold"><SortHeader label="Date" k="date" sort={sort.sort} onSort={sort.toggle} /></th></tr></thead>
                 <tbody>
                   {shown.map((t, i) => (
                     <tr key={t.reference} {...rowProps(() => setOpenRef(t.reference), `Open transaction ${t.reference}`)}>
@@ -143,6 +143,6 @@ export default function AgentCommission() {
 }
 
 function exportCsv(rows: AgentTx[], own: string[]) {
-  downloadCsv('my-commission.csv', ['Reference', 'Type', 'Customer', 'Amount (TZS)', 'You earned (TZS)', 'Date'],
+  downloadCsv('my-commission.csv', ['Reference', 'Type', 'Customer', 'Amount (TZS)', 'Commission (TZS)', 'Date'],
     rows.map((t) => [t.reference, typeLabel(t.type), counterparty(t, own).name, amountOf(t.amount), amountOf(t.commission), formatDateTime(t.createdAt)]))
 }

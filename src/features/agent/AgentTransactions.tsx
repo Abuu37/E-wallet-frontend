@@ -67,7 +67,7 @@ export default function AgentTransactions() {
         <DateField id="f-date" label="Date" value={date} onChange={reset(setDate)} />
       </FilterBar>
 
-      <TableCard title="Your transactions" icon={Receipt} >
+      <TableCard title="Transactions" icon={Receipt} >
         {(
           <>
             <div className="overflow-x-auto">
@@ -78,8 +78,8 @@ export default function AgentTransactions() {
                     <tr key={t.reference} {...rowProps(() => setParams({ ref: t.reference }), `Open transaction ${t.reference}`)}>
                       <td className="px-5 py-3 font-mono text-xs font-bold">{t.reference}</td>
                       <td><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${CHIP(t.type)}`}>{typeText(t.type)}</span></td>
-                      <td>{t.fromName}</td>
-                      <td>{t.toName}</td>
+                      <td><b className="block font-semibold">{t.fromName}</b><span className="font-mono text-xs text-muted">{t.fromAccount}</span></td>
+                      <td><b className="block font-semibold">{t.toName}</b><span className="font-mono text-xs text-muted">{t.toAccount}</span></td>
                       <td className="text-right font-bold">{formatTzs(t.amount, { symbol: false })}</td>
                       <td className="text-right font-bold text-teal-700">{Number(t.commission) > 0 ? `+${formatTzs(t.commission, { symbol: false })}` : '0.00'}</td>
                       <td className="pl-4"><StatusBadge status={t.status} /></td>
@@ -109,7 +109,7 @@ export default function AgentTransactions() {
 
 function receiptText(t: TillTx): string {
   return ['WalletPesa agent receipt', '', `Reference: ${t.reference}`, `Date: ${formatDateTime(t.createdAt)}`, `Type: ${typeText(t.type)}`,
-    `Customer: ${t.customerName} ${t.customerPhone}`, `Account: ${t.customerAccount}`, `Amount: TZS ${formatTzs(t.amount, { symbol: false })}`,
+    `From: ${t.fromName} (${t.fromAccount})`, `To: ${t.toName} (${t.toAccount})`, `Amount: TZS ${formatTzs(t.amount, { symbol: false })}`,
     `Customer fee: TZS ${formatTzs(t.customerFee, { symbol: false })}`, `Your commission: TZS ${formatTzs(t.commission, { symbol: false })}`, `Status: ${t.status}`].join('\n')
 }
 
@@ -135,12 +135,9 @@ export function TransactionPanel({ reference, onClose }: { reference: string; on
         <>
           <div className="mb-4"><StatusBadge status={t.status} /></div>
           <DetailRow label="Type">{typeText(t.type)}</DetailRow>
-          <DetailRow label="From">{t.fromName}</DetailRow>
-          <DetailRow label="From account">{t.fromAccount}</DetailRow>
-          <DetailRow label="To">{t.toName}</DetailRow>
-          <DetailRow label="To account">{t.toAccount}</DetailRow>
+          <DetailRow label="From"><b className="block">{t.fromName}</b><span className="font-mono text-xs text-muted">{t.fromAccount}</span></DetailRow>
+          <DetailRow label="To"><b className="block">{t.toName}</b><span className="font-mono text-xs text-muted">{t.toAccount}</span></DetailRow>
           {t.customerPhone && <DetailRow label="Phone">{t.customerPhone}</DetailRow>}
-          <DetailRow label="Account number">{t.customerAccount}</DetailRow>
           <DetailRow label="Amount">{formatTzs(t.amount)}</DetailRow>
           <DetailRow label="Customer fee">{formatTzs(t.customerFee)}</DetailRow>
           <DetailRow label="Commission">{formatTzs(t.commission)}</DetailRow>
