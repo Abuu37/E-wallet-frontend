@@ -18,7 +18,7 @@ export function Loader({ size = 140, label = 'Loading…' }: { size?: number; la
   )
 }
 
-const MIN_MS = 1600
+const MIN_MS = 3000
 const FADE_MS = 300
 const SIGNED_IN_AREAS = /^\/(app|agent|console|change-pin)(\/|$)/
 
