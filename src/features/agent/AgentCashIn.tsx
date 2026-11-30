@@ -125,6 +125,7 @@ export default function AgentCashIn() {
               <span className="text-[13px] text-slate-600">Minimum 1,000 TZS</span>
             </div>
 
+            <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1.5"><label htmlFor="ci-pin" className="text-sm font-semibold">Your agent PIN <span aria-hidden="true" className="text-rose-600">*</span></label>
               <div className="relative w-44">
                 <input id="ci-pin" name="ci-pin-x" required aria-required="true" type={showPin ? 'text' : 'password'} inputMode="numeric" autoComplete="new-password" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className={`${INPUT} w-full pr-11 tracking-[0.3em]`} />
@@ -134,11 +135,9 @@ export default function AgentCashIn() {
                 </button>
               </div>
             </div>
-            
+            <Button type="submit" loading={busy} disabled={!valid} className="h-[52px] rounded-[14px] px-8 text-[15px]">Confirm</Button>
+            </div>
             {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
-            <Button type="submit" block loading={busy} disabled={!valid} className="h-14 rounded-[14px] text-[17px]">
-              {amountOk ? `Confirm ${formatTzs(clean)}` : 'Confirm'}
-            </Button>
           </form>
 
           <aside className="flex flex-col gap-4">

@@ -78,7 +78,7 @@ export default function AgentTransactions() {
                     <tr key={t.reference} {...rowProps(() => setParams({ ref: t.reference }), `Open transaction ${t.reference}`)}>
                       <td className="px-5 py-3 font-mono text-xs font-bold">{t.reference}</td>
                       <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${CHIP(t.type)}`}>{typeText(t.type)}</span></td>
-                      <td><b className="block">{t.customerName}</b><span className="text-xs text-muted">{t.customerPhone}</span></td>
+                      <td><b className="block">{t.customerName}</b>{(t.type === 'CASH_IN' || t.type === 'CASH_OUT') && <span className="text-xs text-muted">{t.customerPhone}</span>}</td>
                       <td className="font-mono text-xs">{t.customerAccount}</td>
                       <td className="text-right font-bold">{formatTzs(t.amount, { symbol: false })}</td>
                       <td className="text-right font-bold text-teal-700">{Number(t.commission) > 0 ? `+${formatTzs(t.commission, { symbol: false })}` : '—'}</td>

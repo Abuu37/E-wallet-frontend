@@ -48,7 +48,6 @@ export default function AgentHome() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-2xl">
           <h1 className="text-2xl font-extrabold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted">{d.agentProfile.businessName} · Agent {d.agentProfile.agentCode}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/agent/float" className={BTN_SECONDARY}>Top up float</Link>
