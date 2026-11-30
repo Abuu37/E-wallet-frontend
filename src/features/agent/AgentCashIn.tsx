@@ -1,6 +1,6 @@
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { PageHeader } from '../../shared/ui/console'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, api, newIdempotencyKey } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
@@ -34,6 +34,16 @@ export default function AgentCashIn() {
   const [pin, setPin] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [showPin, setShowPin] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const ready = Boolean(overview.data)
+  // A refresh must start empty: the browser may restore old values into the fields after the page loads.
+  useEffect(() => {
+    if (!ready) return
+    const clear = () => formRef.current?.reset()
+    const timers = [window.setTimeout(clear, 0), window.setTimeout(clear, 200)]
+    return () => timers.forEach(window.clearTimeout)
+  }, [ready])
   const [receipt, setReceipt] = useState<CashInResult | null>(null)
   // One key per attempt: it is created on the first submit and reused if the same attempt is re-sent.
   const attemptKey = useRef('')
@@ -99,24 +109,30 @@ export default function AgentCashIn() {
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
 
-          <form onSubmit={submit} className="flex flex-col gap-[18px] rounded-2xl border border-line bg-white p-7">
-            <div className="flex flex-col gap-1.5"><label htmlFor="ci-phone" className="text-sm font-semibold">Customer phone</label>
-              <input id="ci-phone" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0712 345 678" className={INPUT} />
+          <form ref={formRef} autoComplete="off" onSubmit={submit} className="flex flex-col gap-[18px] rounded-2xl border border-line bg-white p-7">
+            <div className="flex flex-col gap-1.5"><label htmlFor="ci-phone" className="text-sm font-semibold">Customer phone <span aria-hidden="true" className="text-rose-600">*</span></label>
+              <input id="ci-phone" name="ci-phone-x" required aria-required="true" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0712 345 678" className={INPUT} />
             </div>
 
-            <div className="flex flex-col gap-1.5"><label htmlFor="ci-acc" className="text-sm font-semibold">Customer wallet account number</label>
-              <input id="ci-acc" inputMode="numeric" autoComplete="off" value={account} onChange={(e) => setAccount(e.target.value)} className={INPUT} />
+            <div className="flex flex-col gap-1.5"><label htmlFor="ci-acc" className="text-sm font-semibold">Customer wallet account number <span aria-hidden="true" className="text-rose-600">*</span></label>
+              <input id="ci-acc" name="ci-acc-x" required aria-required="true" inputMode="numeric" autoComplete="off" value={account} onChange={(e) => setAccount(e.target.value)} className={INPUT} />
               <span className="text-[13px] text-slate-600">Ask the customer to show it in their app. Name lookup arrives with send money.</span>
             </div>
 
-            <div className="flex flex-col gap-1.5"><label htmlFor="ci-amt" className="text-sm font-semibold">Cash received</label>
-              <input id="ci-amt" inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="50,000"
+            <div className="flex flex-col gap-1.5"><label htmlFor="ci-amt" className="text-sm font-semibold">Cash received <span aria-hidden="true" className="text-rose-600">*</span></label>
+              <input id="ci-amt" name="ci-amt-x" required aria-required="true" inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="50,000"
                 className="h-[60px] rounded-[14px] border-2 border-brand px-4 text-[28px] font-extrabold text-ink shadow-[0_0_0_4px_#DBEAFE] focus-visible:outline-none" />
               <span className="text-[13px] text-slate-600">Minimum 1,000 TZS</span>
             </div>
 
-            <div className="flex flex-col gap-1.5"><label htmlFor="ci-pin" className="text-sm font-semibold">Your agent PIN</label>
-              <input id="ci-pin" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className={`${INPUT} w-44 tracking-[0.3em]`} />
+            <div className="flex flex-col gap-1.5"><label htmlFor="ci-pin" className="text-sm font-semibold">Your agent PIN <span aria-hidden="true" className="text-rose-600">*</span></label>
+              <div className="relative w-44">
+                <input id="ci-pin" name="ci-pin-x" required aria-required="true" type={showPin ? 'text' : 'password'} inputMode="numeric" autoComplete="new-password" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className={`${INPUT} w-full pr-11 tracking-[0.3em]`} />
+                <button type="button" onClick={() => setShowPin((v) => !v)} aria-label={showPin ? 'Hide PIN' : 'Show PIN'} aria-pressed={showPin}
+                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                  {showPin ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
+                </button>
+              </div>
             </div>
             
             {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
