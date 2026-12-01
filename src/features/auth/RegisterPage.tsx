@@ -12,17 +12,16 @@ import { reportError, toast } from '../../shared/ui/toast'
 import { AuthShell, type AuthSide, type SideStep } from './AuthShell'
 import { FieldError, PhoneField, PinField, TextField } from './authFields'
 import { bind } from './bind'
-import { codeSchema, detailsSchema, digitsOf, newPinSchema, pinRules, registerPhoneSchema, type DetailsValues } from './schemas'
+import { codeSchema, detailsSchema, digitsOf, newPinSchema, pinRules, registerSchema, type DetailsValues, type RegisterValues } from './schemas'
 
-type Step = 'phone' | 'details' | 'code' | 'pin' | 'done'
-const ORDER: Step[] = ['phone', 'details', 'code', 'pin', 'done']
+type Step = 'details' | 'code' | 'pin' | 'done'
+const ORDER: Step[] = ['details', 'code', 'pin', 'done']
 const BTN = 'h-[52px] text-[15px]'
 
 const EMPTY: DetailsValues = { first: '', middle: '', last: '', nida: '', dob: '', email: '', address: '' }
 
 const SIDE: Record<Step, [string, string]> = {
-  phone: ['Money that moves like a message.', 'Send, receive and withdraw cash at any agent. Open a wallet with just your phone and NIDA card.'],
-  details: ['We check it’s really you.', 'The names on your wallet must match your NIDA card, so people you pay see your real name.'],
+  details: ['Money that moves like a message.', 'Send, receive and withdraw cash at any agent. The names on your wallet must match your NIDA card, so people you pay see your real name.'],
   code: ['One code, one phone.', 'Your wallet is tied to this account. We ask for a code whenever you reset your PIN.'],
   pin: ['Only you approve payments.', 'We keep only a scrambled copy of your PIN, so nobody at WalletPesa can see or use it.'],
   done: ['Welcome to WalletPesa.', 'Add money at any agent, then send to anyone with a phone number.'],
@@ -30,7 +29,7 @@ const SIDE: Record<Step, [string, string]> = {
 const STEP_LABELS: [Step, string, string][] = [['details', 'About you', 'Name, NIDA, date of birth'], ['code', 'Verify your account', '6-digit code'], ['pin', 'Create your PIN', '4 digits, only you know it']]
 
 /** Server field names, mapped to the form's own. */
-const SERVER_FIELD: Record<string, keyof DetailsValues> = { firstName: 'first', middleName: 'middle', lastName: 'last', nidaNumber: 'nida', dateOfBirth: 'dob', email: 'email', address: 'address' }
+const SERVER_FIELD: Record<string, keyof RegisterValues> = { phone: 'phone', firstName: 'first', middleName: 'middle', lastName: 'last', nidaNumber: 'nida', dateOfBirth: 'dob', email: 'email', address: 'address' }
 
 interface KycLimits { basic: { perPayment: number | string; daily: number | string; maxBalance: number | string } }
 
@@ -39,7 +38,7 @@ interface KycLimits { basic: { perPayment: number | string; daily: number | stri
 export default function RegisterPage() {
   const navigate = useNavigate()
   const { signIn, status: sessionStatus } = useSession()
-  const [step, setStep] = useState<Step>('phone')
+  const [step, setStep] = useState<Step>('details')
   const [phone, setPhone] = useState('')
   const [v, setV] = useState<DetailsValues>(EMPTY)
   const [resendIn, setResendIn] = useState(60)
@@ -55,15 +54,9 @@ export default function RegisterPage() {
     return () => window.clearTimeout(t)
   }, [step, resendIn])
 
-  const phoneForm = useFormik({
-    initialValues: { phone: '', terms: false },
-    validationSchema: registerPhoneSchema,
-    onSubmit: (values) => { setPhone(values.phone); setStep('details') },
-  })
-
   const detailsForm = useFormik({
-    initialValues: v,
-    validationSchema: detailsSchema,
+    initialValues: { ...v, phone: '', terms: false },
+    validationSchema: registerSchema,
     enableReinitialize: true,
     onSubmit: async (values, { setErrors }) => {
       const d = detailsSchema.cast(values) as DetailsValues
@@ -72,22 +65,15 @@ export default function RegisterPage() {
           method: 'POST', anonymous: true,
           body: {
             firstName: d.first, middleName: d.middle || undefined, lastName: d.last,
-            email: d.email, phone: toE164Tz(phone), nidaNumber: digitsOf(d.nida), dateOfBirth: d.dob, address: d.address,
+            email: d.email, phone: toE164Tz(values.phone), nidaNumber: digitsOf(d.nida), dateOfBirth: d.dob, address: d.address,
           },
         })
-        setV(d); setResendIn(60); setStep('code')
+        setV(d); setPhone(values.phone); setResendIn(60); setStep('code')
         toast.success('Account created', { description: `We emailed a 6-digit code to ${maskEmail(d.email)}.` })
       } catch (err) {
         const fields: Record<string, string> = {}
         if (err instanceof ApiError) {
           for (const [key, msg] of Object.entries(err.fieldErrors)) { const k = SERVER_FIELD[key]; if (k) fields[k] = msg }
-          if (err.fieldErrors.phone) {
-            // The phone number lives on the first step: send the person back to it.
-            toast.error('That phone number was not accepted', { description: err.fieldErrors.phone })
-            phoneForm.setFieldError('phone', err.fieldErrors.phone)
-            setV(values); setStep('phone')
-            return
-          }
         }
         if (Object.keys(fields).length) {
           setErrors(fields)
@@ -122,21 +108,16 @@ export default function RegisterPage() {
     } catch (err) { reportError(err, 'Could not send a new code', 'Could not send a new code.') } finally { setResending(false) }
   }
 
-  // Going back wipes what was filled in, so the person is asked first. The first page has nothing to wipe on the details step until something is typed.
+  // Going back wipes what was filled in, so the person is asked first.
   const [confirmBack, setConfirmBack] = useState(false)
-  const detailsFilled = Object.values(detailsForm.values).some((x) => String(x).trim() !== '')
-  function goBack() {
-    if (step === 'details' && !detailsFilled) { setStep('phone'); return }
-    setConfirmBack(true)
-  }
   function clearAndGoBack() {
-    const previous = ORDER[Math.max(0, idx - 1)]
     setV(EMPTY)
-    detailsForm.resetForm({ values: EMPTY })
+    detailsForm.resetForm({ values: { ...EMPTY, phone: '', terms: false } })
     codeForm.resetForm()
+    setPhone('')
     setResendIn(60)
     setConfirmBack(false)
-    setStep(previous)
+    setStep('details')
   }
 
   const pinSchema = useMemo(() => newPinSchema(v.dob), [v.dob])
@@ -161,12 +142,10 @@ export default function RegisterPage() {
 
   const idx = ORDER.indexOf(step)
   const sideSteps: SideStep[] = STEP_LABELS.map(([, label, sub], i) => {
-    const n = i + 1
-    return { label, sub, number: n, state: idx > n || step === 'done' ? 'done' : idx === n ? 'current' : 'todo' } as SideStep
+    return { label, sub, number: i + 1, state: idx > i || step === 'done' ? 'done' : idx === i ? 'current' : 'todo' } as SideStep
   })
   const side: AuthSide = {
-    title: SIDE[step][0], body: SIDE[step][1], steps: step === 'phone' || step === 'done' ? undefined : sideSteps,
-    bullets: step === 'phone' ? ['Ready in under 3 minutes', 'Fees shown before you pay, every time', 'A receipt for every payment'] : undefined,
+    title: SIDE[step][0], body: SIDE[step][1], steps: step === 'done' ? undefined : sideSteps,
     note: { title: 'Your money is protected', text: 'Every wallet is backed 1:1 by money held in the escrow account. Fees are shown before you confirm, and you get a receipt for every payment.' },
   }
 
@@ -178,46 +157,38 @@ export default function RegisterPage() {
   const codeField = bind(codeForm, 'code')
 
   return (
-    <AuthShell cta="register" side={side}>
-      <div className="mx-auto flex w-full max-w-[460px] flex-col gap-5">
+    <AuthShell cta="register" side={side} wide={step === 'details'}>
+      <div className={`mx-auto flex w-full flex-col gap-5 ${step === 'details' ? 'max-w-[680px]' : 'max-w-[460px]'}`}>
         <div className="flex items-center justify-between">
-          <span className="text-[13px] font-bold text-slate-600">{step === 'phone' ? 'Get started' : step === 'done' ? 'All set' : `Step ${idx} of 3`}</span>
-          {(step === 'details' || step === 'code') && (
-            <button type="button" onClick={goBack} className="rounded px-1 text-sm font-semibold text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Back</button>
+          <span className="text-[13px] font-bold text-slate-600">{step === 'done' ? 'All set' : `Step ${idx + 1} of 3`}</span>
+          {step === 'code' && (
+            <button type="button" onClick={() => setConfirmBack(true)} className="rounded px-1 text-sm font-semibold text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Back</button>
           )}
         </div>
 
-        {step === 'phone' && (
-          <form onSubmit={phoneForm.handleSubmit} noValidate className="flex flex-col gap-5">
-            <div className="flex flex-col gap-1.5"><h1 className="text-[30px] font-extrabold tracking-tight">Create your wallet</h1>
-              <p className="text-[15px] text-slate-600">Ready in under 3 minutes. Fees are shown before you pay, every time.</p></div>
-            <PhoneField id="r-phone" {...bind(phoneForm, 'phone')} hint="We’ll send a 6-digit code to check it’s really you." />
-            <div className="flex flex-col gap-1">
-              <label className="flex items-start gap-2.5 text-sm text-slate-700"><input type="checkbox" checked={phoneForm.values.terms} onChange={(e) => void phoneForm.setFieldValue('terms', e.target.checked)} className="mt-1 h-[18px] w-[18px] accent-brand" />
-                <span>I agree to the <a href="#terms" className="font-semibold text-brand-dark">Terms</a> and <a href="#privacy" className="font-semibold text-brand-dark">Privacy policy</a>. <span aria-hidden="true" className="text-[#DC2626]">*</span></span></label>
-            </div>
-            <Button type="submit" block disabled={!phoneForm.values.terms} className={BTN}>Continue</Button>
-            <p className="text-center text-sm text-slate-600">Already have a wallet? <Link to="/login" className="font-semibold text-brand-dark no-underline hover:underline">Log in</Link></p>
-          </form>
-        )}
-
         {step === 'details' && (
           <form onSubmit={detailsForm.handleSubmit} noValidate className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5"><h1 className="text-[30px] font-extrabold tracking-tight">About you</h1>
-              <p className="text-[15px] text-slate-600">For {groupedTz(phone)}. Use the details on your NIDA card.</p></div>
+            <div className="flex flex-col gap-1.5"><h1 className="text-[30px] font-extrabold tracking-tight">Create your wallet</h1>
+              <p className="text-[15px] text-slate-600">Ready in under 3 minutes. Use the details on your NIDA card.</p></div>
             {dCount > 0 && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm font-semibold text-red-800">{`Fix ${dCount} field${dCount === 1 ? '' : 's'} to continue.`}</div>}
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
               <TextField id="r-first" label="First name" {...bind(detailsForm, 'first')} placeholder="Asha" autoComplete="given-name" />
+              <TextField id="r-middle" label="Middle name" optional {...bind(detailsForm, 'middle')} autoComplete="additional-name" />
               <TextField id="r-last" label="Last name" {...bind(detailsForm, 'last')} placeholder="Juma" autoComplete="family-name" />
             </div>
-            <TextField id="r-middle" label="Middle name" optional {...bind(detailsForm, 'middle')} autoComplete="additional-name" />
-            <TextField id="r-nida" label="NIDA number" inputMode="numeric" {...bind(detailsForm, 'nida')} placeholder="19900412-12345-00001-23" hint="20 digits, printed under your photo. Dashes optional." />
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+              <PhoneField id="r-phone" {...bind(detailsForm, 'phone')} />
+              <TextField id="r-nida" label="NIDA number" inputMode="numeric" {...bind(detailsForm, 'nida')} placeholder="20 digits" hint="Dashes are optional." />
               <TextField id="r-dob" label="Date of birth" type="date" {...bind(detailsForm, 'dob')} hint="You must be 18 or older." autoComplete="bday" />
-              <TextField id="r-email" label="Email" type="email" inputMode="email" {...bind(detailsForm, 'email')} hint="For your code, receipts and statements." autoComplete="email" />
             </div>
-            <TextField id="r-address" label="Home address" {...bind(detailsForm, 'address')} placeholder="e.g. Plot 12, Mikocheni, Dar es Salaam" autoComplete="street-address" />
-            <Button type="submit" block loading={detailsForm.isSubmitting} className={BTN}>Continue</Button>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+              <TextField id="r-email" label="Email" type="email" inputMode="email" {...bind(detailsForm, 'email')} hint="We email your 6-digit code here." autoComplete="email" />
+              <div className="sm:col-span-2"><TextField id="r-address" label="Home address" {...bind(detailsForm, 'address')} placeholder="e.g. Plot 12, Mikocheni, Dar es Salaam" autoComplete="street-address" /></div>
+            </div>
+            <label className="flex items-start gap-2.5 text-sm text-slate-700"><input type="checkbox" checked={detailsForm.values.terms} onChange={(e) => void detailsForm.setFieldValue('terms', e.target.checked)} className="mt-1 h-[18px] w-[18px] accent-brand" />
+              <span>I agree to the <a href="#terms" className="font-semibold text-brand-dark">Terms</a> and <a href="#privacy" className="font-semibold text-brand-dark">Privacy policy</a>. <span aria-hidden="true" className="text-[#DC2626]">*</span></span></label>
+            <Button type="submit" block loading={detailsForm.isSubmitting} disabled={!detailsForm.values.terms} className={BTN}>Continue</Button>
+            <p className="text-center text-sm text-slate-600">Already have a wallet? <Link to="/login" className="font-semibold text-brand-dark no-underline hover:underline">Log in</Link></p>
             <p className="text-center text-xs text-slate-500">We use these to keep your wallet safe and meet KYC rules.</p>
           </form>
         )}

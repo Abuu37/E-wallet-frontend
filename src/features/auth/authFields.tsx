@@ -41,11 +41,11 @@ export function PhoneField({ value, onChange, error, hint, id }: PhoneFieldProps
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={inputId} className="text-sm font-semibold">Phone number<span aria-hidden="true" className="text-[#DC2626]"> *</span></label>
-      <div className={`${BOX} ${border(Boolean(error))}`}>
-        <span className="flex items-center gap-2 border-r border-line pr-2.5 text-[15px] font-semibold text-slate-700"><TzFlag />+255</span>
+      <div className={`${BOX} ${border(Boolean(error))} gap-2 px-3`}>
+        <span className="flex items-center gap-1.5 border-r border-line pr-2 text-sm font-semibold text-slate-700"><TzFlag />+255</span>
         <input id={inputId} type="tel" inputMode="tel" autoComplete="tel-national" value={nationalNumber(value)} onChange={(e) => onChange(nationalNumber(e.target.value))} placeholder="712 345 678"
           aria-invalid={error ? true : undefined} aria-describedby={`${inputId}-hint ${inputId}-err`}
-          className="h-full min-w-0 flex-1 border-0 bg-transparent text-base font-medium text-ink outline-none" />
+          className="h-full min-w-0 flex-1 border-0 bg-transparent text-[15px] font-medium text-ink outline-none" />
       </div>
       {hint && !error && <span id={`${inputId}-hint`} className="text-[13px] text-slate-600">{hint}</span>}
       <FieldError id={`${inputId}-err`}>{error}</FieldError>

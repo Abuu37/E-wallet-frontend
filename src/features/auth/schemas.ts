@@ -62,6 +62,10 @@ export const detailsSchema = yup.object({
 })
 export type DetailsValues = yup.InferType<typeof detailsSchema>
 
+/** The first page of registration: who you are, your phone number, and agreeing to the terms. */
+export const registerSchema = detailsSchema.concat(registerPhoneSchema)
+export type RegisterValues = yup.InferType<typeof registerSchema>
+
 export const codeSchema = yup.object({ code })
 
 // ---- PIN -------------------------------------------------------------------------------------

@@ -28,7 +28,7 @@ export interface AuthSide {
  * The web auth frame from the design (W05–W10): public header, blue dotted backdrop, and a card with a dark
  * information panel (hidden on small screens) beside the form.
  */
-export function AuthShell({ cta, side, children }: { cta: 'login' | 'register'; side: AuthSide; children: ReactNode }) {
+export function AuthShell({ cta, side, children, wide = false }: { cta: 'login' | 'register'; side: AuthSide; children: ReactNode; wide?: boolean }) {
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
       <header className="sticky top-0 z-10 border-b border-line bg-white/95 backdrop-blur">
@@ -45,7 +45,7 @@ export function AuthShell({ cta, side, children }: { cta: 'login' | 'register'; 
       </header>
 
       <main className="flex flex-1 items-center justify-center bg-[radial-gradient(rgba(255,255,255,0.09)_1px,transparent_1px),linear-gradient(160deg,#2563EB,#1D4ED8)] bg-[length:22px_22px,auto] px-4 py-6 sm:py-10">
-        <div className="grid w-full max-w-[1080px] grid-cols-1 overflow-hidden rounded-3xl bg-white shadow-[0_40px_80px_-30px_rgba(11,18,32,0.55)] md:grid-cols-2">
+        <div className={`grid w-full grid-cols-1 overflow-hidden rounded-3xl bg-white shadow-[0_40px_80px_-30px_rgba(11,18,32,0.55)] ${wide ? 'max-w-[1240px] md:grid-cols-[5fr_7fr]' : 'max-w-[1080px] md:grid-cols-2'}`}>
           <aside aria-label="About WalletPesa" className="hidden flex-col gap-6 bg-ink bg-[radial-gradient(rgba(255,255,255,0.09)_1px,transparent_1px)] bg-[length:22px_22px] p-9 text-white md:flex">
             <Logo light />
             <div className="flex flex-col gap-2.5">
