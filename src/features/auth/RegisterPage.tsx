@@ -7,6 +7,7 @@ import { useSession } from '../../shared/auth/context'
 import { formatTzs } from '../../shared/lib/money'
 import { groupedTz, maskEmail, toE164Tz } from '../../shared/lib/phone'
 import { Button } from '../../shared/ui/controls'
+import { Modal } from '../../shared/ui/Modal'
 import { reportError, toast } from '../../shared/ui/toast'
 import { AuthShell, type AuthSide, type SideStep } from './AuthShell'
 import { FieldError, PhoneField, PinField, TextField } from './authFields'
@@ -121,6 +122,23 @@ export default function RegisterPage() {
     } catch (err) { reportError(err, 'Could not send a new code', 'Could not send a new code.') } finally { setResending(false) }
   }
 
+  // Going back wipes what was filled in, so the person is asked first. The first page has nothing to wipe on the details step until something is typed.
+  const [confirmBack, setConfirmBack] = useState(false)
+  const detailsFilled = Object.values(detailsForm.values).some((x) => String(x).trim() !== '')
+  function goBack() {
+    if (step === 'details' && !detailsFilled) { setStep('phone'); return }
+    setConfirmBack(true)
+  }
+  function clearAndGoBack() {
+    const previous = ORDER[Math.max(0, idx - 1)]
+    setV(EMPTY)
+    detailsForm.resetForm({ values: EMPTY })
+    codeForm.resetForm()
+    setResendIn(60)
+    setConfirmBack(false)
+    setStep(previous)
+  }
+
   const pinSchema = useMemo(() => newPinSchema(v.dob), [v.dob])
   const pinForm = useFormik({
     initialValues: { pin: '', pin2: '' },
@@ -165,7 +183,7 @@ export default function RegisterPage() {
         <div className="flex items-center justify-between">
           <span className="text-[13px] font-bold text-slate-600">{step === 'phone' ? 'Get started' : step === 'done' ? 'All set' : `Step ${idx} of 3`}</span>
           {(step === 'details' || step === 'code') && (
-            <button type="button" onClick={() => setStep(ORDER[Math.max(0, idx - 1)])} className="rounded px-1 text-sm font-semibold text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Back</button>
+            <button type="button" onClick={goBack} className="rounded px-1 text-sm font-semibold text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Back</button>
           )}
         </div>
 
@@ -208,7 +226,7 @@ export default function RegisterPage() {
         {step === 'code' && (
           <form onSubmit={codeForm.handleSubmit} noValidate className="flex flex-col gap-5">
             <div className="flex flex-col gap-1.5"><h1 className="text-[30px] font-extrabold tracking-tight">Enter the code</h1>
-              <p className="text-[15px] text-slate-600">Sent by email to <b className="text-ink">{maskEmail(v.email)}</b>. <button type="button" onClick={() => setStep('details')} className="font-semibold text-brand-dark hover:underline">Change details</button></p></div>
+              <p className="text-[15px] text-slate-600">Sent by email to <b className="text-ink">{maskEmail(v.email)}</b>.</p></div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="r-code" className="text-sm font-semibold">6-digit code<span aria-hidden="true" className="text-[#DC2626]"> *</span></label>
               <input id="r-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codeField.value} onChange={(e) => codeField.onChange(digitsOf(e.target.value).slice(0, 6))} placeholder="••••••"
@@ -252,6 +270,10 @@ export default function RegisterPage() {
 
         {step === 'done' && <Done first={v.first} email={v.email} phone={phone} accountNo={accountNo} autoSignedIn={autoSignedIn && sessionStatus === 'authenticated'}
           onVerify={() => navigate('/app/verify')} onWallet={() => navigate('/app')} onLogin={() => navigate('/login')} />}
+        <Modal open={confirmBack} radius="small" width={440} title="Go back and clear your details?" subtitle="Nothing is saved when you go back" onClose={() => setConfirmBack(false)}
+          footer={<><Button variant="secondary" onClick={() => setConfirmBack(false)}>Stay here</Button><Button variant="danger" onClick={clearAndGoBack}>Clear and go back</Button></>}>
+          <p className="text-sm text-slate-600">Going back clears everything you filled in: your name, NIDA number, date of birth, email, address and the code. You will need to type them again.</p>
+        </Modal>
       </div>
     </AuthShell>
   )
