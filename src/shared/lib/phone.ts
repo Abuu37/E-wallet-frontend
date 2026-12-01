@@ -27,6 +27,13 @@ export function maskEmail(email: string | null | undefined): string {
   return `${name.slice(0, 2)}•••@${domain}`
 }
 
+/** A NIDA number in its printed groups: 19900412-12345-00001-23. */
+export function formatNida(nida: string | null | undefined): string {
+  if (!nida) return '—'
+  const d = nida.replace(/D/g, '')
+  return d.length === 20 ? `${d.slice(0, 8)}-${d.slice(8, 13)}-${d.slice(13, 18)}-${d.slice(18)}` : nida
+}
+
 export function maskNida(nida: string | null | undefined): string {
   if (!nida) return '—'
   const digits = nida.replace(/\D/g, '')

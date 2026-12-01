@@ -18,7 +18,7 @@ import { useSession } from '../../../shared/auth/context'
 import { formatDate, formatDateTime } from '../../../shared/lib/dates'
 import { downloadCsv } from '../../../shared/lib/csv'
 import { formatTzs } from '../../../shared/lib/money'
-import { formatPhone, maskEmail, maskNida, maskPhone } from '../../../shared/lib/phone'
+import { formatNida, formatPhone } from '../../../shared/lib/phone'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { Avatar, BalanceBlock, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
@@ -115,8 +115,8 @@ export default function CustomersPage() {
                 {shown.map((c, i) => (
                   <tr key={c.customerId} {...rowProps(() => setOpenId(c.customerId), `Open ${c.fullName}`)}>
                     <td className="px-5 py-3 text-muted">{current * PAGE_SIZE + i + 1}</td>
-                    <td><PersonCell name={c.fullName} sub={maskEmail(c.email)} /></td>
-                    <td className="tabular-nums">{maskPhone(c.phoneNumber)}</td>
+                    <td><PersonCell name={c.fullName} sub={c.email} /></td>
+                    <td className="tabular-nums">{c.phoneNumber}</td>
                     <td className="font-mono text-xs">{c.wallet ? `•••• ${c.wallet.accountNumber.slice(-4)}` : '—'}</td>
                     <td className="text-right font-bold tabular-nums">{formatTzs(c.wallet?.availableBalance, { symbol: false })}</td>
                     <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${KYC_TONE[c.kycStatus] ?? KYC_TONE.NOT_STARTED}`}>{KYC_LABEL[c.kycStatus] ?? '—'}</span></td>
@@ -179,7 +179,7 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
           <h3 className="mb-1 text-sm font-extrabold">Customer details</h3>
           <DetailRow label="Phone">{formatPhone(c.phoneNumber)}</DetailRow>
           <DetailRow label="Email"><span className="break-all">{c.email}</span></DetailRow>
-          <DetailRow label="NIDA">{maskNida(c.nida)}</DetailRow>
+          <DetailRow label="NIDA">{formatNida(c.nida)}</DetailRow>
           <DetailRow label="Identity check">{KYC_LABEL[c.kycStatus] ?? '—'} (Plaid Sandbox)</DetailRow>
           <DetailRow label="Date of birth">{formatDate(c.dateOfBirth)}</DetailRow>
           <DetailRow label="Registered">{formatDateTime(c.createdAt)}</DetailRow>
@@ -204,6 +204,6 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
 function exportCsv(rows: CustomerRow[]) {
   downloadCsv('customers.csv',
     ['Customer', 'Phone', 'Email', 'Account number', 'Balance (TZS)', 'Identity', 'Status', 'Joined'],
-    rows.map((c) => [c.fullName, maskPhone(c.phoneNumber), maskEmail(c.email), c.wallet ? `•••• ${c.wallet.accountNumber.slice(-4)}` : '',
+    rows.map((c) => [c.fullName, c.phoneNumber, c.email, c.wallet ? `•••• ${c.wallet.accountNumber.slice(-4)}` : '',
       formatTzs(c.wallet?.availableBalance, { symbol: false }), KYC_LABEL[c.kycStatus], STATUS_LABEL[c.status], formatDate(c.createdAt)]))
 }
