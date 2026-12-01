@@ -170,6 +170,8 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
                 <tbody>
                   {shown.map((t, i) => {
                     const dir = direction(t)
+                    // For an agent the sign follows the service: cash-in is "+" (green), cash-out is "-" (red).
+                    const shown = kind === 'agent' && dir !== 'inside' ? (dir === 'in' ? 'out' : 'in') : dir
                     const other = dir === 'in' ? { name: t.fromAccountName, number: t.fromAccountNumber } : { name: t.toAccountName, number: t.toAccountNumber }
                     return (
                       <tr key={t.reference} {...rowProps(() => setOpenRef(t.reference), `Open transaction ${t.reference}`)}>
@@ -177,7 +179,7 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
                         <td className="font-mono text-xs">{t.reference}</td>
                         <td>{txLabel(t.type)}</td>
                         <td><b className="block">{other.name ?? '—'}</b><span className="text-xs text-muted">{other.number}</span></td>
-                        <td className={`text-right font-bold tabular-nums ${dir === 'inside' ? '' : (dir === 'in') === (kind === 'agent') ? 'text-rose-700' : 'text-teal-700'}`}>{dir === 'in' ? '+' : dir === 'out' ? '-' : ''}{formatTzs(t.amount, { symbol: false })}</td>
+                        <td className={`text-right font-bold tabular-nums ${shown === 'in' ? 'text-teal-700' : shown === 'out' ? 'text-rose-700' : ''}`}>{shown === 'in' ? '+' : shown === 'out' ? '-' : ''}{formatTzs(t.amount, { symbol: false })}</td>
                         <td className="text-right tabular-nums">{formatTzs(t.fee, { symbol: false })}</td>
                         <td><StatusBadge status={t.status} /></td>
                         <td className="whitespace-nowrap text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
