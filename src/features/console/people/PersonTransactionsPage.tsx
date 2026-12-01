@@ -177,7 +177,7 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
                         <td className="font-mono text-xs">{t.reference}</td>
                         <td>{txLabel(t.type)}</td>
                         <td><b className="block">{other.name ?? '—'}</b><span className="text-xs text-muted">{other.number}</span></td>
-                        <td className={`text-right font-bold tabular-nums ${dir === 'in' ? 'text-teal-700' : dir === 'out' ? 'text-rose-700' : ''}`}>{dir === 'in' ? '+' : dir === 'out' ? '-' : ''}{formatTzs(t.amount, { symbol: false })}</td>
+                        <td className={`text-right font-bold tabular-nums ${dir === 'inside' ? '' : (dir === 'in') === (kind === 'agent') ? 'text-rose-700' : 'text-teal-700'}`}>{dir === 'in' ? '+' : dir === 'out' ? '-' : ''}{formatTzs(t.amount, { symbol: false })}</td>
                         <td className="text-right tabular-nums">{formatTzs(t.fee, { symbol: false })}</td>
                         <td><StatusBadge status={t.status} /></td>
                         <td className="whitespace-nowrap text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
