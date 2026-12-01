@@ -1724,339 +1724,393 @@
       ]
     },
     {
-      "name": "Banks (Plaid Sandbox)",
+      "name": "Payment",
+      "description": "The payment package: plaid (the demo bank link) and moneyflow (the wallet to bank money flow).",
       "item": [
         {
-          "name": "Create Plaid link token",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/banks/link-token",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "banks",
-                "link-token"
-              ]
-            },
-            "description": "Open Plaid Link with this token. Sandbox: pick any bank and sign in with user_good / pass_good. Customers and agents."
-          }
-        },
-        {
-          "name": "Link the chosen bank",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
+          "name": "Plaid (demo bank link)",
+          "description": "Package payment/plaid. Links a person own bank through Plaid Sandbox and checks the name on the account matches. The webhook is what Plaid calls. Demo: Plaid Sandbox.",
+          "item": [
+            {
+              "name": "Create Plaid link token",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/banks/link-token",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "banks",
+                    "link-token"
+                  ]
+                },
+                "description": "Open Plaid Link with this token. Sandbox: pick any bank and sign in with user_good / pass_good. Customers and agents."
               }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/banks/exchange",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "banks",
-                "exchange"
-              ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"publicToken\": \"public-sandbox-...\",\n  \"accountId\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            {
+              "name": "Link the chosen bank",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/banks/exchange",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "banks",
+                    "exchange"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"publicToken\": \"public-sandbox-...\",\n  \"accountId\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "The one-time public token from Plaid Link. accountId is optional: without it the first checking or savings account is used. The access token stays on the server, encrypted."
+              }
+            },
+            {
+              "name": "My linked banks",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/banks",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "banks"
+                  ]
+                },
+                "description": "nameCheck is MATCHED, SKIPPED_SANDBOX (demo only) or MISMATCH. A MISMATCH bank cannot be used for money."
+              }
+            },
+            {
+              "name": "Bank balance (TZS at the demo rate)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/banks/:id/balance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "banks",
+                    ":id",
+                    "balance"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": ""
+                    }
+                  ]
                 }
               }
             },
-            "description": "The one-time public token from Plaid Link. accountId is optional: without it the first checking or savings account is used. The access token stays on the server, encrypted."
-          }
+            {
+              "name": "Remove a linked bank",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/banks/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "banks",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": ""
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Plaid webhook (Plaid calls this)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/webhooks/plaid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "webhooks",
+                    "plaid"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"webhook_type\": \"IDENTITY_VERIFICATION\",\n  \"webhook_code\": \"STATUS_UPDATED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Needs a valid Plaid-Verification JWT header, so it will be rejected from Postman. Listed for completeness."
+              }
+            }
+          ]
         },
         {
-          "name": "My linked banks",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/banks",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "banks"
+          "name": "Money flow (wallet and bank)",
+          "description": "Package payment/moneyflow. Money between a wallet and a linked bank. Each is one transaction with a balanced journal against escrow, and every POST needs an Idempotency-Key.",
+          "item": [
+            {
+              "name": "Customer",
+              "item": [
+                {
+                  "name": "Add money from my bank",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{$guid}}",
+                        "description": "Required. Resend the same key to retry safely; the stored answer comes back."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/transactions/bank-topup",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "transactions",
+                        "bank-topup"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"linkedBankId\": \"{{bankId}}\",\n  \"amount\": 50000,\n  \"pin\": \"2580\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "description": "Escrow to wallet. No fee. Checks the bank balance, the Basic or Verified limits and the PIN. Demo: Plaid Sandbox."
+                  }
+                },
+                {
+                  "name": "Withdraw to my bank",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{$guid}}",
+                        "description": "Required. Resend the same key to retry safely; the stored answer comes back."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/transactions/bank-withdraw",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "transactions",
+                        "bank-withdraw"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"linkedBankId\": \"{{bankId}}\",\n  \"amount\": 20000,\n  \"pin\": \"2580\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "description": "Fee 1,000. Starts PENDING; becomes COMPLETED when the Sandbox credit is posted, or FAILED with the amount and fee returned. Poll Get transaction by reference."
+                  }
+                }
               ]
             },
-            "description": "nameCheck is MATCHED, SKIPPED_SANDBOX (demo only) or MISMATCH. A MISMATCH bank cannot be used for money."
-          }
-        },
-        {
-          "name": "Bank balance (TZS at the demo rate)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/banks/:id/balance",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "banks",
-                ":id",
-                "balance"
-              ],
-              "variable": [
+            {
+              "name": "Agent",
+              "item": [
                 {
-                  "key": "id",
-                  "value": ""
+                  "name": "Bank top-ups today (the meter)",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/agent/float/bank-summary",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "agent",
+                        "float",
+                        "bank-summary"
+                      ]
+                    },
+                    "description": "dailyCap, usedToday and leftToday for the Float screen."
+                  }
+                },
+                {
+                  "name": "Top up float from my bank",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{$guid}}",
+                        "description": "Required. Resend the same key to retry safely; the stored answer comes back."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/agent/float/bank-topup",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "agent",
+                        "float",
+                        "bank-topup"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"linkedBankId\": \"{{bankId}}\",\n  \"amount\": 250000,\n  \"pin\": \"4829\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "description": "Escrow to float. No approval. Daily cap 5,000,000 TZS (agent.float.bank-topup-daily-cap); over it the answer points to Request float."
+                  }
+                },
+                {
+                  "name": "Send float to my bank",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{$guid}}",
+                        "description": "Required. Resend the same key to retry safely; the stored answer comes back."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/agent/float/bank-withdraw",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "agent",
+                        "float",
+                        "bank-withdraw"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"linkedBankId\": \"{{bankId}}\",\n  \"amount\": 50000,\n  \"pin\": \"4829\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "description": "No fee. PENDING then COMPLETED, or returned if the bank refuses."
+                  }
+                },
+                {
+                  "name": "Send commission to my bank",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{$guid}}",
+                        "description": "Required. Resend the same key to retry safely; the stored answer comes back."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/agent/commission/bank-withdraw",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "agent",
+                        "commission",
+                        "bank-withdraw"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"linkedBankId\": \"{{bankId}}\",\n  \"amount\": 10000,\n  \"pin\": \"4829\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "description": "No fee. There is no move from commission to float."
+                  }
                 }
               ]
             }
-          }
-        },
-        {
-          "name": "Remove a linked bank",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/banks/:id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "banks",
-                ":id"
-              ],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": ""
-                }
-              ]
-            }
-          }
+          ]
         }
       ]
     },
     {
-      "name": "Customer bank money",
+      "name": "Agent float requests (deposit slip)",
+      "description": "The agent pays into the escrow account and sends the slip; a staff member approves.",
       "item": [
-        {
-          "name": "Add money from my bank",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}",
-                "description": "Required. Resend the same key to retry safely; the stored answer comes back."
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/transactions/bank-topup",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "transactions",
-                "bank-topup"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"linkedBankId\": \"{{bankId}}\",\n  \"amount\": 50000,\n  \"pin\": \"2580\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "description": "Escrow to wallet. No fee. Checks the bank balance, the Basic or Verified limits and the PIN. Demo: Plaid Sandbox."
-          }
-        },
-        {
-          "name": "Withdraw to my bank",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}",
-                "description": "Required. Resend the same key to retry safely; the stored answer comes back."
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/transactions/bank-withdraw",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "transactions",
-                "bank-withdraw"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"linkedBankId\": \"{{bankId}}\",\n  \"amount\": 20000,\n  \"pin\": \"2580\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "description": "Fee 1,000. Starts PENDING; becomes COMPLETED when the Sandbox credit is posted, or FAILED with the amount and fee returned. Poll Get transaction by reference."
-          }
-        }
-      ]
-    },
-    {
-      "name": "Agent bank and float",
-      "item": [
-        {
-          "name": "Bank top-ups today (the meter)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/agent/float/bank-summary",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "agent",
-                "float",
-                "bank-summary"
-              ]
-            },
-            "description": "dailyCap, usedToday and leftToday for the Float screen."
-          }
-        },
-        {
-          "name": "Top up float from my bank",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}",
-                "description": "Required. Resend the same key to retry safely; the stored answer comes back."
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/agent/float/bank-topup",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "agent",
-                "float",
-                "bank-topup"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"linkedBankId\": \"{{bankId}}\",\n  \"amount\": 250000,\n  \"pin\": \"4829\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "description": "Escrow to float. No approval. Daily cap 5,000,000 TZS (agent.float.bank-topup-daily-cap); over it the answer points to Request float."
-          }
-        },
-        {
-          "name": "Send float to my bank",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}",
-                "description": "Required. Resend the same key to retry safely; the stored answer comes back."
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/agent/float/bank-withdraw",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "agent",
-                "float",
-                "bank-withdraw"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"linkedBankId\": \"{{bankId}}\",\n  \"amount\": 50000,\n  \"pin\": \"4829\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "description": "No fee. PENDING then COMPLETED, or returned if the bank refuses."
-          }
-        },
-        {
-          "name": "Send commission to my bank",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}",
-                "description": "Required. Resend the same key to retry safely; the stored answer comes back."
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/agent/commission/bank-withdraw",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "agent",
-                "commission",
-                "bank-withdraw"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"linkedBankId\": \"{{bankId}}\",\n  \"amount\": 10000,\n  \"pin\": \"4829\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "description": "No fee. There is no move from commission to float."
-          }
-        },
         {
           "name": "Escrow details for a deposit",
           "request": {
@@ -2155,7 +2209,7 @@
       "name": "Agent till history",
       "item": [
         {
-          "name": "My transactions (cash-ins and withdrawals paid)",
+          "name": "My transactions (everything on my float and commission wallets)",
           "request": {
             "method": "GET",
             "header": [],
@@ -2195,7 +2249,7 @@
                 }
               ]
             },
-            "description": "Phone masked in the list. The response also has today KPIs."
+            "description": "Cash-ins, withdrawals paid, float top-ups, requests approved and money sent to the bank. type is empty (all), CASH_IN, CASH_OUT, FLOAT (top-ups) or BANK (sent to the bank). Each row has fromName, fromAccount, toName and toAccount (the agent side and the other side). Phone masked in the list. kpis are all-time totals: totalCount (every type), cashIns, withdrawals, pending and commission."
           }
         },
         {
@@ -2220,7 +2274,7 @@
                 }
               ]
             },
-            "description": "Full phone and account number. A reference that is not yours answers not found."
+            "description": "Full phone, and the from and to names and accounts. Works for any transaction on the agent float or commission wallet. A reference that is not yours answers not found. The app builds the PDF receipt from this."
           }
         },
         {
@@ -2249,12 +2303,12 @@
           }
         },
         {
-          "name": "Last 7 days",
+          "name": "Cash-ins and withdrawals by day",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/agent/dashboard/weekly",
+              "raw": "{{baseUrl}}/agent/dashboard/weekly?days=7",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2262,8 +2316,15 @@
                 "agent",
                 "dashboard",
                 "weekly"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "7"
+                }
               ]
-            }
+            },
+            "description": "One row per day, oldest first, even days with nothing. days is 1 to 31 (default 7): Today = 1, Week = 7, Month = 30 in the app."
           }
         }
       ]
@@ -2575,7 +2636,8 @@
                 "dashboard",
                 "overview"
               ]
-            }
+            },
+            "description": "recentTransactions carry fromName, fromAccount, toName and toAccount."
           }
         },
         {
@@ -2653,41 +2715,6 @@
                 "status"
               ]
             }
-          }
-        },
-        {
-          "name": "Plaid webhook (Plaid calls this)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/webhooks/plaid",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "webhooks",
-                "plaid"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"webhook_type\": \"IDENTITY_VERIFICATION\",\n  \"webhook_code\": \"STATUS_UPDATED\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "description": "Needs a valid Plaid-Verification JWT header, so it will be rejected from Postman. Listed for completeness."
           }
         }
       ]
