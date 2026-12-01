@@ -2,10 +2,7 @@ import { useFormik } from 'formik'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError, api } from '../../shared/api/client'
-import { useApi } from '../../shared/api/useApi'
-import { useSession } from '../../shared/auth/context'
-import { formatTzs } from '../../shared/lib/money'
-import { groupedTz, maskEmail, toE164Tz } from '../../shared/lib/phone'
+import { maskEmail, toE164Tz } from '../../shared/lib/phone'
 import { Button } from '../../shared/ui/controls'
 import { Modal } from '../../shared/ui/Modal'
 import { reportError, toast } from '../../shared/ui/toast'
@@ -14,8 +11,8 @@ import { FieldError, PhoneField, PinField, TextField } from './authFields'
 import { bind } from './bind'
 import { codeSchema, detailsSchema, digitsOf, newPinSchema, pinRules, registerSchema, type DetailsValues, type RegisterValues } from './schemas'
 
-type Step = 'details' | 'code' | 'pin' | 'done'
-const ORDER: Step[] = ['details', 'code', 'pin', 'done']
+type Step = 'details' | 'code' | 'pin'
+const ORDER: Step[] = ['details', 'code', 'pin']
 const BTN = 'h-[52px] text-[15px]'
 
 const EMPTY: DetailsValues = { first: '', middle: '', last: '', nida: '', dob: '', email: '', address: '' }
@@ -24,14 +21,12 @@ const SIDE: Record<Step, [string, string]> = {
   details: ['Money that moves like a message.', 'Send, receive and withdraw cash at any agent. The names on your wallet must match your NIDA card, so people you pay see your real name.'],
   code: ['One code, one phone.', 'Your wallet is tied to this account. We ask for a code whenever you reset your PIN.'],
   pin: ['Only you approve payments.', 'We keep only a scrambled copy of your PIN, so nobody at WalletPesa can see or use it.'],
-  done: ['Welcome to WalletPesa.', 'Add money at any agent, then send to anyone with a phone number.'],
 }
 const STEP_LABELS: [Step, string, string][] = [['details', 'About you', 'Name, NIDA, date of birth'], ['code', 'Verify your account', '6-digit code'], ['pin', 'Create your PIN', '4 digits, only you know it']]
 
 /** Server field names, mapped to the form's own. */
 const SERVER_FIELD: Record<string, keyof RegisterValues> = { phone: 'phone', firstName: 'first', middleName: 'middle', lastName: 'last', nidaNumber: 'nida', dateOfBirth: 'dob', email: 'email', address: 'address' }
 
-interface KycLimits { basic: { perPayment: number | string; daily: number | string; maxBalance: number | string } }
 
 
 
@@ -57,15 +52,12 @@ function Stepper({ current }: { current: number }) {
 
 export default function RegisterPage() {
   const navigate = useNavigate()
-  const { signIn, status: sessionStatus } = useSession()
   const [step, setStep] = useState<Step>('details')
   const [phone, setPhone] = useState('')
   const [v, setV] = useState<DetailsValues>(EMPTY)
   const [resendIn, setResendIn] = useState(60)
   const [resending, setResending] = useState(false)
   const [pinVisible, setPinVisible] = useState(false)
-  const [accountNo, setAccountNo] = useState<string | null>(null)
-  const [autoSignedIn, setAutoSignedIn] = useState(false)
 
   // Resend countdown while the code step is open.
   useEffect(() => {
@@ -146,14 +138,13 @@ export default function RegisterPage() {
     validationSchema: pinSchema,
     onSubmit: async (values) => {
       try {
-        const profile = await api<{ wallet?: { accountNumber?: string } }>('/auth/set-pin', {
+        await api('/auth/set-pin', {
           method: 'POST', anonymous: true, body: { email: v.email, pin: values.pin, confirmPin: values.pin2 },
         })
-        setAccountNo(profile?.wallet?.accountNumber ?? null)
-        // The PIN only ever lives in this page's memory. Use it once to open the new wallet, then drop it.
-        try { await signIn(toE164Tz(phone), values.pin); setAutoSignedIn(true) } catch { setAutoSignedIn(false) }
-        pinForm.resetForm(); setStep('done')
-        toast.success('Your wallet is ready')
+        // The PIN only ever lived in this page's memory. Drop it and send the person to sign in with it.
+        pinForm.resetForm()
+        toast.success('Registered successfully', { description: 'Log in with your phone number and PIN.' })
+        navigate('/login', { replace: true })
       } catch (err) {
         reportError(err, 'PIN not saved', 'Could not create your PIN.')
       }
@@ -162,10 +153,10 @@ export default function RegisterPage() {
 
   const idx = ORDER.indexOf(step)
   const sideSteps: SideStep[] = STEP_LABELS.map(([, label, sub], i) => {
-    return { label, sub, number: i + 1, state: idx > i || step === 'done' ? 'done' : idx === i ? 'current' : 'todo' } as SideStep
+    return { label, sub, number: i + 1, state: idx > i ? 'done' : idx === i ? 'current' : 'todo' } as SideStep
   })
   const side: AuthSide = {
-    title: SIDE[step][0], body: SIDE[step][1], steps: step === 'done' ? undefined : sideSteps,
+    title: SIDE[step][0], body: SIDE[step][1], steps: sideSteps,
     note: { title: 'Your money is protected', text: 'Every wallet is backed 1:1 by money held in the escrow account. Fees are shown before you confirm, and you get a receipt for every payment.' },
   }
 
@@ -179,9 +170,9 @@ export default function RegisterPage() {
   return (
     <AuthShell cta="register" side={side} wide={step === 'details'}>
       <div className={`mx-auto flex w-full flex-col gap-5 ${step === 'details' ? 'max-w-[680px]' : 'max-w-[460px]'}`}>
-        {step !== 'done' && <Stepper current={idx} />}
+        <Stepper current={idx} />
         <div className="flex items-center justify-between">
-          <span className="text-[13px] font-bold text-slate-600">{step === 'done' ? 'All set' : `Step ${idx + 1} of 3`}</span>
+          <span className="text-[13px] font-bold text-slate-600">{`Step ${idx + 1} of 3`}</span>
           {step === 'code' && (
             <button type="button" onClick={() => setConfirmBack(true)} className="rounded px-1 text-sm font-semibold text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Back</button>
           )}
@@ -259,54 +250,11 @@ export default function RegisterPage() {
           </form>
         )}
 
-        {step === 'done' && <Done first={v.first} email={v.email} phone={phone} accountNo={accountNo} autoSignedIn={autoSignedIn && sessionStatus === 'authenticated'}
-          onVerify={() => navigate('/app/verify')} onWallet={() => navigate('/app')} onLogin={() => navigate('/login')} />}
         <Modal open={confirmBack} radius="small" width={440} title="Go back and clear your details?" subtitle="Nothing is saved when you go back" onClose={() => setConfirmBack(false)}
           footer={<><Button variant="secondary" onClick={() => setConfirmBack(false)}>Stay here</Button><Button variant="danger" onClick={clearAndGoBack}>Clear and go back</Button></>}>
           <p className="text-sm text-slate-600">Going back clears everything you filled in: your name, NIDA number, date of birth, email, address and the code. You will need to type them again.</p>
         </Modal>
       </div>
     </AuthShell>
-  )
-}
-
-function Done({ first, email, phone, accountNo, autoSignedIn, onVerify, onWallet, onLogin }: {
-  first: string; email: string; phone: string; accountNo: string | null; autoSignedIn: boolean; onVerify: () => void; onWallet: () => void; onLogin: () => void
-}) {
-  // Real limits from the server, available because the new customer was just signed in.
-  const kyc = useApi<KycLimits & { verified: { perPayment: number | string; daily: number | string } }>((signal) => api('/kyc/status', { signal }), [autoSignedIn], undefined)
-  const limits = kyc.data
-  return (
-    <div className="flex flex-col gap-5">
-      <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-3xl text-green-700">✓</span>
-      <div className="flex flex-col gap-1.5"><h1 className="text-[30px] font-extrabold tracking-tight">Your wallet is ready, {first}</h1>
-        <p className="text-[15px] text-slate-600">Your account is set up for {groupedTz(phone)}. A confirmation was sent to {maskEmail(email)}.</p></div>
-      <div className="flex flex-col gap-3 rounded-3xl bg-ink p-5 text-white">
-        <div className="flex items-center justify-between text-sm font-bold text-slate-400"><span>WalletPesa · Main</span><span className="rounded-full bg-accent px-2.5 py-1 text-xs text-ink">Basic tier</span></div>
-        <b className="text-4xl leading-none tracking-tight">0 <span className="text-base font-semibold text-slate-400">TZS</span></b>
-        <span className="text-sm text-slate-400">{accountNo ? `Account •••• ${accountNo.slice(-4)}` : ''}</span>
-      </div>
-      {limits && (
-        <div className="grid grid-cols-3 gap-2.5" aria-label="Your starting limits">
-          {([['Per payment', limits.basic.perPayment], ['Per day', limits.basic.daily], ['Max balance', limits.basic.maxBalance]] as const).map(([k, val]) => (
-            <div key={k} className="flex flex-col rounded-2xl border border-line p-3"><span className="text-xs text-slate-600">{k}</span><b className="text-base tabular-nums">{formatTzs(val, { symbol: false })}</b></div>
-          ))}
-        </div>
-      )}
-      {autoSignedIn ? (
-        <>
-          <div className="rounded-2xl bg-blue-50 p-4 text-sm text-slate-700">
-            <div className="mb-1 flex items-center justify-between"><b className="text-ink">Verify once to raise your limits.</b><span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold">Demo · Plaid Sandbox</span></div>
-            About 2 minutes with your ID and a selfie{limits ? `. Then up to ${formatTzs(limits.verified.perPayment, { symbol: false })} per payment and ${formatTzs(limits.verified.daily, { symbol: false })} a day.` : '.'}
-          </div>
-          <div className="flex flex-col gap-2.5 sm:flex-row">
-            <Button block onClick={onVerify}>Verify my identity</Button>
-            <Button block variant="secondary" onClick={onWallet}>Go to my wallet</Button>
-          </div>
-        </>
-      ) : (
-        <Button block onClick={onLogin}>Log in to your wallet</Button>
-      )}
-    </div>
   )
 }
