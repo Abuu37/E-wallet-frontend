@@ -1,4 +1,4 @@
-import { Banknote, Store, UserCheck, UserX } from 'lucide-react'
+import { Banknote, Mail, MapPin, Phone, Store, UserCheck, UserX } from 'lucide-react'
 import { fieldError } from '../../../shared/lib/forms'
 import * as yup from 'yup'
 import { textField } from '../../../shared/lib/forms'
@@ -18,7 +18,7 @@ import { useSession } from '../../../shared/auth/context'
 import { formatDate } from '../../../shared/lib/dates'
 import { downloadCsv } from '../../../shared/lib/csv'
 import { formatTzs } from '../../../shared/lib/money'
-import { maskEmail, maskPhone, toE164Tz } from '../../../shared/lib/phone'
+import { formatPhone, maskEmail, maskPhone, toE164Tz } from '../../../shared/lib/phone'
 import { Button, EmptyState, ErrorState, Field, LoadingState } from '../../../shared/ui/controls'
 import { Avatar, BalanceBlock, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
@@ -243,6 +243,8 @@ function StatusPanel({ agent, canUpdate, onClose, onDone }: { agent: AgentRow; c
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const rf = useFormik({ initialValues: { reason: '' }, validationSchema: yup.object({ reason: textField('A reason', 3, 255) }), validateOnMount: true, onSubmit: (v) => submit(v.reason) })
+  // The list does not carry the email; the single-agent endpoint does.
+  const detail = useApi<{ email: string }>((signal) => api(`/agents/${agent.agentId}`, { signal }), [agent.agentId])
 
   async function submit(reason: string) {
     setBusy(true); setError(null)
@@ -258,15 +260,17 @@ function StatusPanel({ agent, canUpdate, onClose, onDone }: { agent: AgentRow; c
 
   return (
     <SidePanel open title={`${agent.firstName} ${agent.lastName}`} subtitle={agent.agentNumber} onClose={onClose}
+      leading={<Avatar name={`${agent.firstName} ${agent.lastName}`} size={48} />} meta={<StatusBadge status={agent.status} />}
       footer={canUpdate ? <div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
         <Button block variant={next === 'ACTIVE' ? 'primary' : 'danger'} loading={busy} disabled={!rf.isValid || next === agent.status} onClick={() => void rf.submitForm()}>
           {next === 'ACTIVE' ? 'Reactivate agent' : next === 'SUSPENDED' ? 'Suspend agent' : 'Deactivate agent'}</Button></div> : undefined}>
-      <div className="mb-4 flex items-center gap-3"><Avatar name={`${agent.firstName} ${agent.lastName}`} size={48} /><StatusBadge status={agent.status} /></div>
+      <div className="mb-4 flex flex-col gap-2.5 rounded-2xl border border-line p-4 text-sm">
+        <span className="flex items-center gap-3"><Phone aria-hidden="true" size={16} className="shrink-0 text-brand" /><span className="text-muted">Phone</span><b className="ml-auto tabular-nums">{formatPhone(agent.phone)}</b></span>
+        <span className="flex items-center gap-3"><Mail aria-hidden="true" size={16} className="shrink-0 text-brand" /><span className="text-muted">Email</span><b className="ml-auto break-all text-right">{detail.data?.email ?? '—'}</b></span>
+        <span className="flex items-center gap-3"><MapPin aria-hidden="true" size={16} className="shrink-0 text-brand" /><span className="text-muted">Location</span><b className="ml-auto text-right">{[agent.districtName, agent.regionName].filter(Boolean).join(', ') || '—'}</b></span>
+      </div>
       <BalanceBlock label="Float balance" value={formatTzs(agent.floatAccount?.balance)} note={agent.floatAccount ? `Account •••• ${agent.floatAccount.accountNumber.slice(-4)}` : undefined} />
-      <DetailRow label="Phone">{maskPhone(agent.phone)}</DetailRow>
-      <DetailRow label="Location">{[agent.districtName, agent.regionName].filter(Boolean).join(', ') || '—'}</DetailRow>
       <DetailRow label="Float account">{agent.floatAccount?.accountNumber ?? '—'}</DetailRow>
-      <DetailRow label="Float balance">{formatTzs(agent.floatAccount?.balance)}</DetailRow>
       <DetailRow label="Commission balance">{formatTzs(agent.commissionAccount?.balance)}</DetailRow>
       {canUpdate && <div className="mt-5 flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-semibold">Change status to

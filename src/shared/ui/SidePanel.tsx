@@ -8,6 +8,10 @@ interface SidePanelProps {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  /** A picture before the title, for example an avatar. */
+  leading?: ReactNode
+  /** A line under the title, for example a status badge. */
+  meta?: ReactNode
 }
 
 const EXIT_MS = 260
@@ -56,7 +60,7 @@ export function SidePanel(props: SidePanelProps) {
 
   if (!mounted) return null
   // While sliding out the owner may already have cleared its content, so show what was there a moment ago.
-  const { title, subtitle, children, footer } = open ? props : last.current
+  const { title, subtitle, children, footer, leading, meta } = open ? props : last.current
   const leaving = exiting || closing
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -65,9 +69,13 @@ export function SidePanel(props: SidePanelProps) {
       <section ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
         className={`relative flex h-full w-full max-w-md flex-col bg-white shadow-2xl outline-none motion-reduce:animate-none ${leaving ? 'pointer-events-none animate-[drawer-out_.26s_cubic-bezier(.4,0,1,1)_forwards]' : 'animate-[drawer-in_.34s_cubic-bezier(.22,1,.36,1)]'}`}>
         <header className="flex items-start justify-between gap-3 border-b border-line p-5">
-          <div className="min-w-0">
-            {subtitle && <p className="truncate text-xs font-semibold text-muted">{subtitle}</p>}
-            <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
+          <div className="flex min-w-0 items-center gap-3.5">
+            {leading}
+            <div className="min-w-0">
+              {subtitle && <p className="truncate text-xs font-semibold text-muted">{subtitle}</p>}
+              <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
+              {meta && <div className="mt-1">{meta}</div>}
+            </div>
           </div>
           <button type="button" aria-label="Close" onClick={requestClose} className="rounded-xl p-2 transition-colors hover:bg-blue-50 hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
             <X aria-hidden="true" size={20} />
