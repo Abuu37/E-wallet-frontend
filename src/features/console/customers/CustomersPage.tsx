@@ -18,7 +18,7 @@ import { useSession } from '../../../shared/auth/context'
 import { formatDate, formatDateTime } from '../../../shared/lib/dates'
 import { downloadCsv } from '../../../shared/lib/csv'
 import { formatTzs } from '../../../shared/lib/money'
-import { maskEmail, maskNida, maskPhone } from '../../../shared/lib/phone'
+import { formatPhone, maskEmail, maskNida, maskPhone } from '../../../shared/lib/phone'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { Avatar, BalanceBlock, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
@@ -164,7 +164,8 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
   }
 
   return (
-    <SidePanel open title={c?.fullName ?? 'Customer'} subtitle={c ? `${c.username} · ${maskPhone(c.phoneNumber)}` : 'Customer record'} onClose={onClose}
+    <SidePanel open title={c?.fullName ?? 'Customer'} subtitle={c ? c.username : 'Customer record'} onClose={onClose}
+      leading={c ? <Avatar name={c.fullName} size={48} /> : undefined} meta={c ? <StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /> : undefined}
       footer={c && canUpdate && (c.status === 'ACTIVE' || c.status === 'SUSPENDED') ? (
         <div className="flex flex-col gap-3">
           <ReasonBox id="cu-reason" name="reason" label={`Reason to ${locking ? 'lock' : 'unlock'}`} value={f.values.reason} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'reason')} />
@@ -174,11 +175,10 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
       ) : undefined}>
       {detail.loading ? <LoadingState compact /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : c && (
         <>
-          <div className="mb-4 flex items-center gap-3"><Avatar name={c.fullName} size={48} /><StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /></div>
           <BalanceBlock label="Wallet balance" value={formatTzs(c.wallet?.availableBalance)} note={c.wallet ? `Account •••• ${c.wallet.accountNumber.slice(-4)}` : undefined} />
           <h3 className="mb-1 text-sm font-extrabold">Customer details</h3>
-          <DetailRow label="Phone">{maskPhone(c.phoneNumber)}</DetailRow>
-          <DetailRow label="Email">{maskEmail(c.email)}</DetailRow>
+          <DetailRow label="Phone">{formatPhone(c.phoneNumber)}</DetailRow>
+          <DetailRow label="Email"><span className="break-all">{c.email}</span></DetailRow>
           <DetailRow label="NIDA">{maskNida(c.nida)}</DetailRow>
           <DetailRow label="Identity check">{KYC_LABEL[c.kycStatus] ?? '—'} (Plaid Sandbox)</DetailRow>
           <DetailRow label="Date of birth">{formatDate(c.dateOfBirth)}</DetailRow>
