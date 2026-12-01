@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react'
+import { Eye, EyeOff, Lock } from 'lucide-react'
 import { useId, useState, type InputHTMLAttributes } from 'react'
 
 const BOX = 'flex h-[52px] items-center gap-2.5 rounded-xl border bg-white px-3.5 focus-within:ring-4 focus-within:ring-blue-200'
@@ -10,7 +10,31 @@ export function FieldError({ id, children }: { id: string; children?: string | n
 
 interface PhoneFieldProps { value: string; onChange: (v: string) => void; error?: string | null; hint?: string; id?: string }
 
-/** +255 prefix, free-typed national number. */
+/** The Tanzanian flag as a picture, because flag emoji do not render on Windows. */
+function TzFlag() {
+  return (
+    <svg viewBox="0 0 30 20" width="24" height="16" aria-hidden="true" className="shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgba(15,23,42,0.12)]">
+      <defs><clipPath id="tz-flag"><rect width="30" height="20" rx="2" /></clipPath></defs>
+      <g clipPath="url(#tz-flag)">
+        <rect width="30" height="20" fill="#1EB53A" />
+        <polygon points="30,0 30,20 0,20" fill="#00A3DD" />
+        <line x1="-2" y1="22" x2="32" y2="-2" stroke="#FCD116" strokeWidth="8.5" />
+        <line x1="-2" y1="22" x2="32" y2="-2" stroke="#111827" strokeWidth="5.5" />
+      </g>
+    </svg>
+  )
+}
+
+/** The national number only: no leading 0 and no 255, because the +255 is already shown. "0712 345 678" becomes "712 345 678". */
+function nationalNumber(input: string): string {
+  let d = input.replace(/\D/g, '')
+  if (d.startsWith('255')) d = d.slice(3)
+  else if (d.startsWith('0')) d = d.slice(1)
+  d = d.slice(0, 9)
+  return [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(' ')
+}
+
+/** Flag and +255 in front, then the national number. A typed or pasted leading 0 is dropped. */
 export function PhoneField({ value, onChange, error, hint, id }: PhoneFieldProps) {
   const auto = useId()
   const inputId = id ?? auto
@@ -18,8 +42,8 @@ export function PhoneField({ value, onChange, error, hint, id }: PhoneFieldProps
     <div className="flex flex-col gap-1.5">
       <label htmlFor={inputId} className="text-sm font-semibold">Phone number<span aria-hidden="true" className="text-[#DC2626]"> *</span></label>
       <div className={`${BOX} ${border(Boolean(error))}`}>
-        <span className="border-r border-line pr-2.5 text-[15px] font-semibold text-slate-700">🇹🇿 +255</span>
-        <input id={inputId} type="tel" inputMode="tel" autoComplete="tel-national" value={value} onChange={(e) => onChange(e.target.value)} placeholder="712 345 678"
+        <span className="flex items-center gap-2 border-r border-line pr-2.5 text-[15px] font-semibold text-slate-700"><TzFlag />+255</span>
+        <input id={inputId} type="tel" inputMode="tel" autoComplete="tel-national" value={nationalNumber(value)} onChange={(e) => onChange(nationalNumber(e.target.value))} placeholder="712 345 678"
           aria-invalid={error ? true : undefined} aria-describedby={`${inputId}-hint ${inputId}-err`}
           className="h-full min-w-0 flex-1 border-0 bg-transparent text-base font-medium text-ink outline-none" />
       </div>
@@ -58,7 +82,7 @@ export function PinField({ label, value, onChange, error, autoComplete, visible,
           onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="4 digits"
           aria-invalid={error ? true : undefined} aria-describedby={`${id}-err`}
           className="h-full min-w-0 flex-1 border-0 bg-transparent text-lg font-semibold tracking-[0.4em] text-ink outline-none placeholder:tracking-normal placeholder:text-base placeholder:font-normal" />
-        <button type="button" onClick={toggle} aria-pressed={shown} className="rounded px-1 text-[13px] font-semibold text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">{shown ? 'Hide' : 'Show'}</button>
+        <button type="button" onClick={toggle} aria-pressed={shown} aria-label={shown ? 'Hide PIN' : 'Show PIN'} className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">{shown ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}</button>
       </div>
       <FieldError id={`${id}-err`}>{error}</FieldError>
     </div>
