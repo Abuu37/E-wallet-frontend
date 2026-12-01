@@ -117,7 +117,7 @@ export default function CustomersPage() {
                     <td className="px-5 py-3 text-muted">{current * PAGE_SIZE + i + 1}</td>
                     <td><PersonCell name={c.fullName} sub={c.email} /></td>
                     <td className="tabular-nums">{c.phoneNumber}</td>
-                    <td className="font-mono text-xs">{c.wallet ? `•••• ${c.wallet.accountNumber.slice(-4)}` : '—'}</td>
+                    <td className="font-mono text-xs">{c.wallet?.accountNumber ?? '—'}</td>
                     <td className="text-right font-bold tabular-nums">{formatTzs(c.wallet?.availableBalance, { symbol: false })}</td>
                     <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${KYC_TONE[c.kycStatus] ?? KYC_TONE.NOT_STARTED}`}>{KYC_LABEL[c.kycStatus] ?? '—'}</span></td>
                     <td><StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /></td>
@@ -175,8 +175,9 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
       ) : undefined}>
       {detail.loading ? <LoadingState compact /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : c && (
         <>
-          <BalanceBlock label="Wallet balance" value={formatTzs(c.wallet?.availableBalance)} note={c.wallet ? `Account •••• ${c.wallet.accountNumber.slice(-4)}` : undefined} />
+          <BalanceBlock label="Wallet balance" value={formatTzs(c.wallet?.availableBalance)} note={c.wallet ? `Account ${c.wallet.accountNumber}` : undefined} />
           <h3 className="mb-1 text-sm font-extrabold">Customer details</h3>
+          <DetailRow label="Account number"><span className="font-mono">{c.wallet?.accountNumber ?? '—'}</span></DetailRow>
           <DetailRow label="Phone">{formatPhone(c.phoneNumber)}</DetailRow>
           <DetailRow label="Email"><span className="break-all">{c.email}</span></DetailRow>
           <DetailRow label="NIDA">{formatNida(c.nida)}</DetailRow>
@@ -204,6 +205,6 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
 function exportCsv(rows: CustomerRow[]) {
   downloadCsv('customers.csv',
     ['Customer', 'Phone', 'Email', 'Account number', 'Balance (TZS)', 'Identity', 'Status', 'Joined'],
-    rows.map((c) => [c.fullName, c.phoneNumber, c.email, c.wallet ? `•••• ${c.wallet.accountNumber.slice(-4)}` : '',
+    rows.map((c) => [c.fullName, c.phoneNumber, c.email, c.wallet?.accountNumber ?? '',
       formatTzs(c.wallet?.availableBalance, { symbol: false }), KYC_LABEL[c.kycStatus], STATUS_LABEL[c.status], formatDate(c.createdAt)]))
 }
