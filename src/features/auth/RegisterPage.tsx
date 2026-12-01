@@ -195,9 +195,8 @@ export default function RegisterPage() {
             <div className="flex flex-col gap-1">
               <label className="flex items-start gap-2.5 text-sm text-slate-700"><input type="checkbox" checked={phoneForm.values.terms} onChange={(e) => void phoneForm.setFieldValue('terms', e.target.checked)} className="mt-1 h-[18px] w-[18px] accent-brand" />
                 <span>I agree to the <a href="#terms" className="font-semibold text-brand-dark">Terms</a> and <a href="#privacy" className="font-semibold text-brand-dark">Privacy policy</a>. <span aria-hidden="true" className="text-[#DC2626]">*</span></span></label>
-              <FieldError id="r-terms-err">{phoneForm.submitCount > 0 ? phoneForm.errors.terms : ''}</FieldError>
             </div>
-            <Button type="submit" block className={BTN}>Continue</Button>
+            <Button type="submit" block disabled={!phoneForm.values.terms} className={BTN}>Continue</Button>
             <p className="text-center text-sm text-slate-600">Already have a wallet? <Link to="/login" className="font-semibold text-brand-dark no-underline hover:underline">Log in</Link></p>
           </form>
         )}
