@@ -1,4 +1,4 @@
-import { ScrollText } from 'lucide-react'
+import { CalendarDays, Crosshair, GitCompare, Globe, Layers, MessageSquare, ScrollText, UserRound } from 'lucide-react'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
 import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
@@ -10,7 +10,7 @@ import { formatDate, formatDateTime, formatTime } from '../../../shared/lib/date
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { ExportButton, FilterBar, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
-import { DetailRow, SidePanel } from '../../../shared/ui/SidePanel'
+import { DetailCard, DetailRow, SidePanel } from '../../../shared/ui/SidePanel'
 
 interface Entry {
   id: string
@@ -147,47 +147,52 @@ function EntryPanel({ entry: e, onClose }: { entry: Entry; onClose: () => void }
   const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
   return (
     <SidePanel open icon={ScrollText} title={actionLabel(e.action)} onClose={onClose}>
-      <DetailRow label="Module">{moduleLabel(e.module)}</DetailRow>
-      <DetailRow label="Staff">{e.actorName}</DetailRow>
-      <DetailRow label="When">{formatDateTime(e.createdAt)}</DetailRow>
-      <DetailRow label="Target">{targetOf(e)}</DetailRow>
-      <DetailRow label="From address">{e.ipAddress ?? '—'}</DetailRow>
-      <DetailRow label="Reason">{e.reason ?? '—'}</DetailRow>
+      <DetailCard title="Entry details" icon={ScrollText}>
+        <DetailRow icon={Layers} label="Module">{moduleLabel(e.module)}</DetailRow>
+        <DetailRow icon={UserRound} label="Staff">{e.actorName}</DetailRow>
+        <DetailRow icon={CalendarDays} label="When">{formatDateTime(e.createdAt)}</DetailRow>
+        <DetailRow icon={Crosshair} label="Target">{targetOf(e)}</DetailRow>
+        <DetailRow icon={Globe} label="From address">{e.ipAddress ?? '—'}</DetailRow>
+        <DetailRow icon={MessageSquare} label="Reason">{e.reason ?? '—'}</DetailRow>
+      </DetailCard>
 
-      <h3 className="mb-2 mt-5 text-sm font-extrabold">What changed</h3>
-      {keys.length === 0 ? <p className="text-sm text-muted">No before or after values were recorded.</p> : (
-        <ul className="flex flex-col gap-3">
-          {keys.map((k) => {
-            const b = before?.[k]
-            const a = after?.[k]
-            if (Array.isArray(b) || Array.isArray(a)) {
-              const bs = (Array.isArray(b) ? b : []).map(String)
-              const as = (Array.isArray(a) ? a : []).map(String)
-              const added = as.filter((x) => !bs.includes(x))
-              const removed = bs.filter((x) => !as.includes(x))
-              return (
-                <li key={k}><span className="text-xs font-bold uppercase tracking-wide text-muted">{k}</span>
-                  {added.length === 0 && removed.length === 0 ? <p className="text-sm text-muted">No difference</p> : (
-                    <ul className="mt-1 flex flex-col gap-1 font-mono text-xs">
-                      {added.map((x) => <li key={`+${x}`} className="rounded-lg bg-teal-50 px-2.5 py-1.5 text-teal-800">+ {x}</li>)}
-                      {removed.map((x) => <li key={`-${x}`} className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-rose-800">− {x}</li>)}
-                    </ul>
-                  )}
-                </li>
-              )
-            }
-            return (
-              <li key={k} className="text-sm"><span className="text-xs font-bold uppercase tracking-wide text-muted">{k}</span>
-                <div className="mt-1 grid grid-cols-2 gap-2">
-                  <span className="rounded-lg bg-slate-100 px-2.5 py-1.5"><span className="block text-[11px] text-muted">Before</span>{show(b)}</span>
-                  <span className="rounded-lg bg-blue-50 px-2.5 py-1.5"><span className="block text-[11px] text-muted">After</span>{show(a)}</span>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      <p className="mt-5 text-xs text-muted">This entry is read-only. The database refuses any change or deletion.</p>
+      <DetailCard title="What changed" icon={GitCompare}>
+        <div className="pb-2.5 pt-1">
+          {keys.length === 0 ? <p className="text-sm text-muted">No before or after values were recorded.</p> : (
+            <ul className="flex flex-col gap-3">
+              {keys.map((k) => {
+                const b = before?.[k]
+                const a = after?.[k]
+                if (Array.isArray(b) || Array.isArray(a)) {
+                  const bs = (Array.isArray(b) ? b : []).map(String)
+                  const as = (Array.isArray(a) ? a : []).map(String)
+                  const added = as.filter((x) => !bs.includes(x))
+                  const removed = bs.filter((x) => !as.includes(x))
+                  return (
+                    <li key={k}><span className="text-xs font-bold uppercase tracking-wide text-muted">{k}</span>
+                      {added.length === 0 && removed.length === 0 ? <p className="text-sm text-muted">No difference</p> : (
+                        <ul className="mt-1 flex flex-col gap-1 font-mono text-xs">
+                          {added.map((x) => <li key={`+${x}`} className="rounded-lg bg-teal-50 px-2.5 py-1.5 text-teal-800">+ {x}</li>)}
+                          {removed.map((x) => <li key={`-${x}`} className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-rose-800">− {x}</li>)}
+                        </ul>
+                      )}
+                    </li>
+                  )
+                }
+                return (
+                  <li key={k} className="text-sm"><span className="text-xs font-bold uppercase tracking-wide text-muted">{k}</span>
+                    <div className="mt-1 grid grid-cols-2 gap-2">
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1.5"><span className="block text-[11px] text-muted">Before</span>{show(b)}</span>
+                      <span className="rounded-lg bg-blue-50 px-2.5 py-1.5"><span className="block text-[11px] text-muted">After</span>{show(a)}</span>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+      </DetailCard>
+      <p className="text-xs text-muted">This entry is read-only. The database refuses any change or deletion.</p>
     </SidePanel>
   )
 }

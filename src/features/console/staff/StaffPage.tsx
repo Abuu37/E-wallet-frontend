@@ -1,4 +1,4 @@
-import { Ban, ShieldCheck, UserCog, UserPlus, UserX } from 'lucide-react'
+import { Activity, Ban, CalendarDays, Hash, Mail, Pencil, Phone, ShieldCheck, UserCog, UserPlus, UserX } from 'lucide-react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
 import { emailField, fieldError, optionalText, textField, tzPhoneField } from '../../../shared/lib/forms'
@@ -20,7 +20,7 @@ import { Button, EmptyState, ErrorState, Field, LoadingState } from '../../../sh
 import { ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
 import { Modal } from '../../../shared/ui/Modal'
-import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
+import { DetailCard, DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { reportError, toast } from '../../../shared/ui/toast'
 
 interface StaffRow { staffId: string; staffNo: string; firstName: string; middleName: string | null; lastName: string; phoneNumber: string; email: string; jobTitle: string; status: string; roleName: string | null }
@@ -203,16 +203,21 @@ function EditPanel({ id, canEdit, onClose, onDone }: { id: string; canEdit: bool
     <SidePanel open icon={UserCog} title={d ? `${d.firstName} ${d.lastName}` : 'Staff member'} onClose={onClose}>
       {detail.loading ? <LoadingState /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : d && form && (
         <form onSubmit={ef.handleSubmit} noValidate className="flex flex-col gap-3.5">
-          <StatusBadge status={d.status} />
           {/* Identity fields are read-only: they cannot change after onboarding. */}
-          <DetailRow label="Staff number">{d.staffNo}</DetailRow>
-          <DetailRow label="Email"><span className="break-all">{d.email}</span></DetailRow>
-          <DetailRow label="Phone">{formatPhone(d.phoneNumber)}</DetailRow>
-          <DetailRow label="Added">{formatDateTime(d.createdAt)}</DetailRow>
-          <Field label="First name" required {...ex('firstName')} />
-          <Field label="Middle name (optional)" {...ex('middleName')} />
-          <Field label="Last name" required {...ex('lastName')} />
-          <Field label="Job title" required {...ex('jobTitle')} />
+          <DetailCard title="Staff details" icon={UserCog}>
+            <DetailRow icon={Activity} label="Status"><StatusBadge status={d.status} /></DetailRow>
+            <DetailRow icon={Hash} label="Staff number">{d.staffNo}</DetailRow>
+            <DetailRow icon={Mail} label="Email"><span className="break-all">{d.email}</span></DetailRow>
+            <DetailRow icon={Phone} label="Phone">{formatPhone(d.phoneNumber)}</DetailRow>
+            <DetailRow icon={CalendarDays} label="Added">{formatDateTime(d.createdAt)}</DetailRow>
+          </DetailCard>
+          <section aria-label="Edit details" className="flex flex-col gap-3.5 rounded-2xl border border-line bg-white p-4">
+            <h3 className="flex items-center gap-2 text-sm font-extrabold"><Pencil aria-hidden="true" size={16} className="text-brand" /> Edit details</h3>
+            <Field label="First name" required {...ex('firstName')} />
+            <Field label="Middle name (optional)" {...ex('middleName')} />
+            <Field label="Last name" required {...ex('lastName')} />
+            <Field label="Job title" required {...ex('jobTitle')} />
+          </section>
           {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
           {canEdit && <Button type="submit" block loading={busy} disabled={!ef.dirty || !ef.isValid}>Save changes</Button>}
           {isAdmin && <ResetPinButton path={`/staff/${id}/reset-pin`} name={`${d.firstName} ${d.lastName}`} />}

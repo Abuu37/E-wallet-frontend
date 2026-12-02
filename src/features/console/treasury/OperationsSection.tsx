@@ -1,4 +1,4 @@
-import { Landmark, ShieldCheck, XCircle } from 'lucide-react'
+import { Activity, Banknote, CalendarDays, Hash, Info, Landmark, MessageSquare, ShieldCheck, StickyNote, Undo2, UserCheck, UserRound, UserX, XCircle } from 'lucide-react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
 import { amountField, fieldError, textField } from '../../../shared/lib/forms'
@@ -16,7 +16,7 @@ import { Button, EmptyState, ErrorState, Field, LoadingState } from '../../../sh
 import { Modal } from '../../../shared/ui/Modal'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { TitleIcon } from '../../../shared/ui/console'
-import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
+import { DetailCard, DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { toast } from '../../../shared/ui/toast'
 
 type OpType = 'SWEEP' | 'REVERSAL' | 'ADJUSTMENT_PAY_IN' | 'ADJUSTMENT_CHARGE'
@@ -122,21 +122,21 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
             <Button block variant="danger" disabled={busyId === detail.id} onClick={() => setRejecting(detail)}>Reject</Button></div>
         )) : <Button block onClick={() => setDetailId(null)}>Done</Button>)}>
         {detail && (
-          <div>
-            <DetailRow label="Type">{LABEL[detail.type]}</DetailRow>
-            <DetailRow label="Amount">{formatTzs(detail.amount)}</DetailRow>
-            <DetailRow label="Status"><StatusBadge status={detail.status} /></DetailRow>
-            <DetailRow label="Activity">{HELP[detail.type]}</DetailRow>
-            <DetailRow label="Reason">{detail.reason}</DetailRow>
-            {detail.targetReference && <DetailRow label="Transfer reversed">{detail.targetReference}</DetailRow>}
-            <DetailRow label="Initiated by">{detail.requestedBy}</DetailRow>
-            <DetailRow label="Initiated on">{formatDateTime(detail.createdAt)}</DetailRow>
-            {detail.status === 'APPROVED' && <DetailRow label="Approved by">{detail.decidedBy ?? '—'}</DetailRow>}
-            {detail.status === 'REJECTED' && <DetailRow label={detail.decidedBy ? 'Rejected by' : 'Withdrawn by'}>{detail.decidedBy ?? detail.requestedBy}</DetailRow>}
-            {detail.decidedAt && <DetailRow label="Decided on">{formatDateTime(detail.decidedAt)}</DetailRow>}
-            {detail.decisionNote && <DetailRow label="Note">{detail.decisionNote}</DetailRow>}
-            {detail.resultReference && <DetailRow label="Result reference">{detail.resultReference}</DetailRow>}
-          </div>
+          <DetailCard title="Request details" icon={Landmark}>
+            <DetailRow icon={Landmark} label="Type">{LABEL[detail.type]}</DetailRow>
+            <DetailRow icon={Banknote} label="Amount">{formatTzs(detail.amount)}</DetailRow>
+            <DetailRow icon={Activity} label="Status"><StatusBadge status={detail.status} /></DetailRow>
+            <DetailRow icon={Info} label="Activity">{HELP[detail.type]}</DetailRow>
+            <DetailRow icon={MessageSquare} label="Reason">{detail.reason}</DetailRow>
+            {detail.targetReference && <DetailRow icon={Undo2} label="Transfer reversed">{detail.targetReference}</DetailRow>}
+            <DetailRow icon={UserRound} label="Initiated by">{detail.requestedBy}</DetailRow>
+            <DetailRow icon={CalendarDays} label="Initiated on">{formatDateTime(detail.createdAt)}</DetailRow>
+            {detail.status === 'APPROVED' && <DetailRow icon={UserCheck} label="Approved by">{detail.decidedBy ?? '—'}</DetailRow>}
+            {detail.status === 'REJECTED' && <DetailRow icon={UserX} label={detail.decidedBy ? 'Rejected by' : 'Withdrawn by'}>{detail.decidedBy ?? detail.requestedBy}</DetailRow>}
+            {detail.decidedAt && <DetailRow icon={CalendarDays} label="Decided on">{formatDateTime(detail.decidedAt)}</DetailRow>}
+            {detail.decisionNote && <DetailRow icon={StickyNote} label="Note">{detail.decisionNote}</DetailRow>}
+            {detail.resultReference && <DetailRow icon={Hash} label="Result reference">{detail.resultReference}</DetailRow>}
+          </DetailCard>
         )}
       </SidePanel>
       {(creating || payIn) && <NewOperation initialType={payIn && !creating ? 'ADJUSTMENT_PAY_IN' : 'SWEEP'}

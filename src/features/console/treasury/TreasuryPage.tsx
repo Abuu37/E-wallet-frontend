@@ -1,4 +1,4 @@
-import { Building2, CheckCircle2, Clock, Coins, Inbox, Landmark, TrendingUp, XCircle } from 'lucide-react'
+import { Activity, Building2, CalendarDays, CheckCircle2, Clock, Coins, FileText, Hash, History, Inbox, Info, Landmark, MapPin, MessageSquare, TrendingUp, UserRound, Wallet, XCircle, type LucideIcon } from 'lucide-react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
 import { amountField, fieldError, optionalText, textField } from '../../../shared/lib/forms'
@@ -19,7 +19,7 @@ import { Button, EmptyState, ErrorState, Field, LoadingState } from '../../../sh
 import { Modal } from '../../../shared/ui/Modal'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { TitleIcon } from '../../../shared/ui/console'
-import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
+import { DetailCard, DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { OperationsSection } from './OperationsSection'
 import { SlipView } from './SlipView'
 import { StatementModal, type StatementWallet } from './StatementModal'
@@ -204,6 +204,7 @@ function ReviewPanel({ request: r, canManage, onClose, onDone }: { request: Trea
     } finally { setBusy(false) }
   }
 
+  const FACT_ICON: Record<string, LucideIcon> = { 'Type': Landmark, 'Requested by': UserRound, 'Requested': CalendarDays, 'Agent code': Hash, 'Location': MapPin, 'Float account': Wallet, 'Reason': MessageSquare, 'External reference': FileText }
   const facts: [string, string][] = [
     ['Type', TYPE_LABEL[r.requestType]],
     ['Requested by', r.requestedByUserName || (r.agentName ?? '—')],
@@ -226,17 +227,19 @@ function ReviewPanel({ request: r, canManage, onClose, onDone }: { request: Trea
           </div>
         </div>
       ) : undefined}>
-      <div className="mb-4"><StatusBadge status={r.status} /></div>
-      {r.hasSlip && <div className="mb-4"><h3 className="mb-2 text-sm font-extrabold">Deposit slip</h3><SlipView requestId={r.requestId} />
-        <p className="mt-2 text-xs text-muted">Find slip <b>{r.externalReference}</b> on the escrow statement, for {formatTzs(r.amount)}, with the reference <b>{r.agentNumber}</b>.</p></div>}
-      <h3 className="mb-1 text-sm font-extrabold">Request details</h3>
-      {facts.map(([k, v]) => <DetailRow key={k} label={k}>{v}</DetailRow>)}
+      {r.hasSlip && <DetailCard title="Deposit slip" icon={FileText}><div className="pb-2.5 pt-1"><SlipView requestId={r.requestId} />
+        <p className="mt-2 text-xs text-muted">Find slip <b>{r.externalReference}</b> on the escrow statement, for {formatTzs(r.amount)}, with the reference <b>{r.agentNumber}</b>.</p></div></DetailCard>}
+      <DetailCard title="Request details" icon={Info}>
+        <DetailRow icon={Activity} label="Status"><StatusBadge status={r.status} /></DetailRow>
+        {facts.map(([k, v]) => <DetailRow key={k} icon={FACT_ICON[k]} label={k}>{v}</DetailRow>)}
+      </DetailCard>
 
-      <h3 className="mb-2 mt-5 text-sm font-extrabold">History</h3>
-      <ol className="flex flex-col gap-3 text-sm">
+      <DetailCard title="History" icon={History}>
+      <ol className="flex flex-col gap-3 pb-3 pt-1 text-sm">
         <li className="flex gap-3"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand" /><span><b>Requested</b>{r.requestedByUserName ? ` by ${r.requestedByUserName}` : ''}<br /><span className="text-xs text-muted">{formatDateTime(r.createdAt)}</span></span></li>
         {!pending && <li className="flex gap-3"><span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.status === 'APPROVED' ? 'bg-teal-500' : 'bg-rose-500'}`} /><span><b>{r.status === 'APPROVED' ? 'Approved' : 'Rejected'}</b>{r.decidedByUserName ? ` by ${r.decidedByUserName}` : ''}<br /><span className="text-xs text-muted">{formatDateTime(r.decidedAt)}</span>{r.decisionNote && <><br /><span>{r.decisionNote}</span></>}</span></li>}
       </ol>
+      </DetailCard>
 
       {retired && pending && (
         <div role="status" className="mt-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><b>This request type is retired.</b> Float now comes straight from escrow, so this old request cannot be decided.</div>
