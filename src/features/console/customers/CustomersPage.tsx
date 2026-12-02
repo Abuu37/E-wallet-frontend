@@ -22,6 +22,7 @@ import { formatNida, formatPhone } from '../../../shared/lib/phone'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { Avatar, BalanceBlock, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
+import { AccountStatementSection } from '../../../shared/ui/AccountStatementSection'
 import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { reportError, toast } from '../../../shared/ui/toast'
 
@@ -184,6 +185,7 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
           <DetailRow label="Identity check">{KYC_LABEL[c.kycStatus] ?? '—'} (Plaid Sandbox)</DetailRow>
           <DetailRow label="Date of birth">{formatDate(c.dateOfBirth)}</DetailRow>
           <DetailRow label="Registered">{formatDateTime(c.createdAt)}</DetailRow>
+          {c.wallet && <AccountStatementSection accounts={[{ label: 'Wallet', accountNumber: c.wallet.accountNumber }]} surface="Staff console" />}
           <h3 className="mb-1 mt-5 text-sm font-extrabold">Recent transactions</h3>
           {c.transactions.length === 0 ? <p className="text-sm text-muted">No transactions yet.</p> : (
             <ul className="divide-y divide-line text-sm">

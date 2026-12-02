@@ -24,6 +24,7 @@ import { Avatar, BalanceBlock, ExportButton, FilterBar, KpiRow, PageHeader, Pers
 import { rowProps } from '../../../shared/ui/rowProps'
 import { Modal } from '../../../shared/ui/Modal'
 import { ResetPinButton } from '../../../shared/ui/ResetPinButton'
+import { AccountStatementSection } from '../../../shared/ui/AccountStatementSection'
 import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { reportError, toast } from '../../../shared/ui/toast'
 import { formatTin, onboardAgentSchema, type OnboardAgentValues } from './onboardSchema'
@@ -271,6 +272,10 @@ function StatusPanel({ agent, canUpdate, onClose, onDone }: { agent: AgentRow; c
       <DetailRow label="Float account">{agent.floatAccount?.accountNumber ?? '—'}</DetailRow>
       <DetailRow label="Float balance">{formatTzs(agent.floatAccount?.balance)}</DetailRow>
       <DetailRow label="Commission balance">{formatTzs(agent.commissionAccount?.balance)}</DetailRow>
+      <AccountStatementSection surface="Staff console" accounts={[
+        ...(agent.floatAccount ? [{ label: 'Float', accountNumber: agent.floatAccount.accountNumber }] : []),
+        ...(agent.commissionAccount ? [{ label: 'Commission', accountNumber: agent.commissionAccount.accountNumber }] : []),
+      ]} />
       {canUpdate && <div className="mt-5 flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-semibold">Change status to
           <select value={next} onChange={(e) => setNext(e.target.value as typeof next)} className="h-12 rounded-xl border border-slate-300 px-3 text-base font-semibold">
