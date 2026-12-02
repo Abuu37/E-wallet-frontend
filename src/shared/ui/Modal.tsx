@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 
 interface ModalProps {
@@ -8,6 +8,8 @@ interface ModalProps {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  /** A coloured icon tile before the title. */
+  icon?: LucideIcon
   /** Max width in px. */
   width?: number
   /** Corner size of the card: the default is large and soft, "small" is a tighter radius. */
@@ -15,7 +17,7 @@ interface ModalProps {
 }
 
 /** Centred dialog with a sticky header and footer. Esc closes it; focus moves in and returns on close. */
-export function Modal({ open, title, subtitle, onClose, children, footer, width = 720, radius = 'default' }: ModalProps) {
+export function Modal({ open, title, subtitle, onClose, children, footer, icon: Icon, width = 720, radius = 'default' }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null)
   const returnTo = useRef<Element | null>(null)
 
@@ -38,6 +40,7 @@ export function Modal({ open, title, subtitle, onClose, children, footer, width 
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{ maxWidth: width }}
         className={`relative flex max-h-[calc(100vh-48px)] w-full flex-col overflow-y-auto ${radius === 'small' ? 'rounded-lg' : 'rounded-[20px]'} bg-white shadow-[0_40px_80px_-24px_rgba(11,18,32,0.45)] outline-none animate-[slide-in_.18s_ease-out] motion-reduce:animate-none`}>
         <header className={`sticky top-0 z-10 flex items-start gap-3 ${radius === 'small' ? 'rounded-t-lg' : 'rounded-t-[20px]'} border-b border-line bg-white px-6 py-5`}>
+          {Icon && <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-sm"><Icon aria-hidden="true" size={22} /></span>}
           <div className="flex flex-1 flex-col gap-1">
             <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
             {subtitle && <p className="text-[13px] text-muted">{subtitle}</p>}

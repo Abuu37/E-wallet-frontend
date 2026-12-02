@@ -1,4 +1,4 @@
-import { Ban, ShieldCheck, UserCog, UserX } from 'lucide-react'
+import { Ban, ShieldCheck, UserCog, UserPlus, UserX } from 'lucide-react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
 import { emailField, fieldError, optionalText, textField, tzPhoneField } from '../../../shared/lib/forms'
@@ -151,7 +151,7 @@ function AddPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void
   }
 
   return (
-    <Modal open title="Add staff member" onClose={onClose} width={560}
+    <Modal open icon={UserPlus} title="Add staff member" onClose={onClose} width={560}
       subtitle="A one-time PIN is emailed to the new staff member and must be changed at first sign-in."
       footer={<>
         <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
