@@ -16,19 +16,19 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   )
 }
 
-export interface Kpi { label: string; value: string; unit?: string; sub?: string; icon: LucideIcon; tone?: 'warn' }
+export interface Kpi { label: string; value: string; unit?: string; sub?: string; icon: LucideIcon; tone?: 'warn' | 'good' }
 
 export function KpiRow({ items }: { items: Kpi[] }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {items.map(({ label, value, unit, sub, icon: Icon, tone }) => (
-        <div key={label} className="flex items-start justify-between rounded-2xl border border-line bg-white p-5">
+        <div key={label} className={`flex items-start justify-between rounded-2xl border bg-white p-5 ${tone === 'good' ? 'border-teal-200' : 'border-line'}`}>
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-[13px] font-semibold text-muted">{label}</span>
-            <span className="truncate text-xl font-extrabold tabular-nums">{value}{unit && <span className="ml-1 text-xs font-semibold text-muted">{unit}</span>}</span>
-            {sub && <span className={`text-xs ${tone === 'warn' ? 'font-bold text-[#E11D48]' : 'text-muted'}`}>{sub}</span>}
+            <span className={`truncate text-xl font-extrabold tabular-nums ${tone === 'good' ? 'text-teal-700' : ''}`}>{value}{unit && <span className="ml-1 text-xs font-semibold text-muted">{unit}</span>}</span>
+            {sub && <span className={`text-xs ${tone === 'warn' ? 'font-bold text-[#E11D48]' : tone === 'good' ? 'font-semibold text-teal-700' : 'text-muted'}`}>{sub}</span>}
           </div>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Icon aria-hidden="true" size={21} /></span>
+          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone === 'good' ? 'bg-teal-50 text-teal-700' : tone === 'warn' ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-brand'}`}><Icon aria-hidden="true" size={21} /></span>
         </div>
       ))}
     </div>

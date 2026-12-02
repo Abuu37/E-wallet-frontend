@@ -111,11 +111,8 @@ function Trial() {
   const diff = Number(r.difference)
   return (
     <>
-      <div role="status" className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-semibold ${t.balanced ? 'border-teal-200 bg-teal-50 text-teal-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
-        {t.balanced ? <CheckCircle2 aria-hidden="true" size={18} /> : <TriangleAlert aria-hidden="true" size={18} />}
-        {t.balanced ? 'The books balance: total debits equal total credits.' : 'The books do not balance. Total debits and credits differ.'}
-      </div>
       <KpiRow items={[
+        { label: 'Books', value: t.balanced ? 'Balanced' : 'Not balanced', sub: t.balanced ? 'Debits equal credits' : 'Debits and credits differ', icon: t.balanced ? CheckCircle2 : TriangleAlert, tone: t.balanced ? 'good' : 'warn' },
         { label: 'Escrow bank account', value: formatTzs(r.escrowBalance, { symbol: false }), unit: 'TZS', sub: 'Money held in the bank', icon: Scale },
         { label: 'Owed by the platform', value: formatTzs(r.owed, { symbol: false }), unit: 'TZS', sub: 'Customers, agents, pools and revenue', icon: Scale },
         { label: 'Difference', value: `${diff > 0 ? '+' : ''}${formatTzs(r.difference, { symbol: false })}`, unit: 'TZS', sub: r.matched ? 'The bank covers everything owed' : diff > 0 ? 'The bank holds more than is owed' : 'The bank holds less than is owed', icon: r.matched ? CheckCircle2 : TriangleAlert, tone: r.matched ? undefined : 'warn' },
