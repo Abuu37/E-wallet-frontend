@@ -10,7 +10,8 @@ import { formatDate, formatDateTime, formatTime } from '../../../shared/lib/date
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { Avatar, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
-import { DetailCard, DetailRow, SidePanel } from '../../../shared/ui/SidePanel'
+import { Modal } from '../../../shared/ui/Modal'
+import { DetailCard, DetailRow } from '../../../shared/ui/SidePanel'
 
 interface Entry {
   id: string
@@ -191,7 +192,7 @@ function EntryPanel({ entry: e, onClose }: { entry: Entry; onClose: () => void }
   const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
   const { icon: ActionIcon, tone } = actionStyle(e.action)
   return (
-    <SidePanel open title={actionLabel(e.action)} onClose={onClose}
+    <Modal open radius="small" width={560} title={actionLabel(e.action)} onClose={onClose}
       leading={<span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone}`}><ActionIcon aria-hidden="true" size={22} /></span>}>
       <div className="mb-4 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 p-5 text-white">
         <div className="flex items-center justify-between gap-3">
@@ -260,8 +261,8 @@ function EntryPanel({ entry: e, onClose }: { entry: Entry; onClose: () => void }
           )}
         </div>
       </DetailCard>
-      <p className="flex items-center gap-1.5 text-xs text-muted"><Lock aria-hidden="true" size={13} /> This entry is read-only. The database refuses any change or deletion.</p>
-    </SidePanel>
+      <p className="mb-2 flex items-center gap-1.5 text-xs text-muted"><Lock aria-hidden="true" size={13} /> This entry is read-only. The database refuses any change or deletion.</p>
+    </Modal>
   )
 }
 

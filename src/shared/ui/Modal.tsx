@@ -10,6 +10,8 @@ interface ModalProps {
   footer?: ReactNode
   /** A coloured icon tile before the title. */
   icon?: LucideIcon
+  /** A custom picture before the title (used instead of the icon tile). */
+  leading?: ReactNode
   /** Max width in px. */
   width?: number
   /** Corner size of the card: the default is large and soft, "small" is a tighter radius. */
@@ -78,7 +80,7 @@ export function Modal(props: ModalProps) {
   }, [])
 
   if (!mounted) return null
-  const { title, subtitle, children, footer, icon: Icon, width = 720, radius = 'default' } = open ? props : last.current
+  const { title, subtitle, children, footer, icon: Icon, leading, width = 720, radius = 'default' } = open ? props : last.current
   return (
     <div ref={(el) => { root.current = el; if (el) saved.current = el }} className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
       <button type="button" aria-label="Close dialog" tabIndex={-1} onClick={onClose}
@@ -86,7 +88,7 @@ export function Modal(props: ModalProps) {
       <div tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{ maxWidth: width }}
         className={`relative flex max-h-[calc(100vh-48px)] w-full flex-col overflow-y-auto ${radius === 'small' ? 'rounded-lg' : 'rounded-[20px]'} bg-white shadow-[0_40px_80px_-24px_rgba(11,18,32,0.45)] outline-none motion-reduce:animate-none ${exiting ? 'pointer-events-none animate-[modal-out_.2s_cubic-bezier(.4,0,1,1)_forwards]' : 'animate-[modal-in_.26s_cubic-bezier(.22,1,.36,1)]'}`}>
         <header className={`sticky top-0 z-10 flex items-start gap-3 ${radius === 'small' ? 'rounded-t-lg' : 'rounded-t-[20px]'} border-b border-line bg-white px-6 py-5`}>
-          {Icon && <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-sm"><Icon aria-hidden="true" size={22} /></span>}
+          {leading ?? (Icon && <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-sm"><Icon aria-hidden="true" size={22} /></span>)}
           <div className="flex flex-1 flex-col gap-1">
             <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
             {subtitle && <p className="text-[13px] text-muted">{subtitle}</p>}
