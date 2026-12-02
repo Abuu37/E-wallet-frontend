@@ -110,27 +110,27 @@ export default function TariffsPage() {
               </div>
             </TableCard>
 
-            <aside className="flex flex-col gap-3.5 rounded-3xl bg-gradient-to-br from-blue-600 to-blue-800 p-6 text-white shadow-[0_20px_40px_-20px_rgba(37,99,235,0.6)]">
-              <h2 className="flex items-center gap-3 text-lg font-extrabold">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20"><Calculator aria-hidden="true" size={20} /></span>Fee preview
-              </h2>
-              <label htmlFor="tf-amt" className="text-sm text-blue-100">Amount (TZS)</label>
-              <input id="tf-amt" inputMode="decimal" value={preview} onChange={(e) => setPreview(e.target.value)}
-                className="h-[52px] rounded-[14px] border border-white/25 bg-white/10 px-4 text-[22px] font-extrabold text-white placeholder:text-blue-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40" />
+            <aside className="flex flex-col gap-4 rounded-2xl bg-brand-dark p-6 text-white">
+              <h2 className="flex items-center gap-2 text-base font-extrabold"><Calculator aria-hidden="true" size={18} />Fee preview</h2>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="tf-amt" className="text-[13px] font-semibold text-blue-100">Amount (TZS)</label>
+                <input id="tf-amt" inputMode="decimal" value={preview} onChange={(e) => setPreview(e.target.value)}
+                  className="h-12 rounded-xl border border-transparent bg-white px-4 text-xl font-extrabold text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" />
+              </div>
               <div className="flex flex-wrap gap-2">
                 {PRESETS.map((p) => (
-                  <button key={p} type="button" onClick={() => setPreview(p)} className="h-9 rounded-full border border-white/25 bg-white/10 px-3 text-[13px] font-bold transition-colors hover:bg-white hover:text-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40">{formatTzs(p, { symbol: false })}</button>
+                  <button key={p} type="button" onClick={() => setPreview(p)} className={`h-8 rounded-full border px-3 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 ${normalizeAmount(preview) === normalizeAmount(p) ? 'border-white bg-white text-brand-dark' : 'border-blue-300 text-white hover:bg-white/10'}`}>{formatTzs(p, { symbol: false })}</button>
                 ))}
               </div>
-              {amount === '' ? <p className="border-t border-white/20 pt-3 text-sm text-blue-100">Enter an amount to see the fee.</p>
-                : !hit ? <p role="status" className="border-t border-white/20 pt-3 text-sm font-semibold text-amber-200">No live band covers this amount.</p> : (
-                  <>
-                    <div className="flex justify-between border-t border-white/20 py-3 text-base"><span className="text-blue-100">Customer pays</span><b>{formatTzs(hit.fee)}</b></div>
-                    <div className="flex justify-between border-t border-white/20 py-3 text-base"><span className="text-blue-100">Agent earns</span><b className="text-sky-200">{formatTzs(hit.agentCommission)}</b></div>
-                    <div className="flex justify-between border-t border-white/20 py-3 text-base"><span className="text-blue-100">WalletPesa keeps</span><b>{formatTzs(subtractAmounts(amountOf(hit.fee), amountOf(hit.agentCommission)))}</b></div>
-                  </>
+              {amount === '' ? <p className="border-t border-blue-400/60 pt-3 text-sm text-blue-100">Enter an amount to see the fee.</p>
+                : !hit ? <p role="status" className="border-t border-blue-400/60 pt-3 text-sm font-semibold text-amber-200">No live band covers this amount.</p> : (
+                  <dl className="border-t border-blue-400/60 text-[15px]">
+                    <div className="flex justify-between py-2.5"><dt className="text-blue-100">Customer pays</dt><dd className="font-bold">{formatTzs(hit.fee)}</dd></div>
+                    <div className="flex justify-between border-t border-blue-400/40 py-2.5"><dt className="text-blue-100">Agent earns</dt><dd className="font-bold">{formatTzs(hit.agentCommission)}</dd></div>
+                    <div className="flex justify-between border-t border-blue-400/40 py-2.5"><dt className="text-blue-100">WalletPesa keeps</dt><dd className="font-bold">{formatTzs(subtractAmounts(amountOf(hit.fee), amountOf(hit.agentCommission)))}</dd></div>
+                  </dl>
                 )}
-              <p className="text-[13px] leading-relaxed text-blue-100">Changes will need a second approver and an effective date. Customers see the new fee from that date on every confirm screen.</p>
+              <p className="text-xs leading-relaxed text-blue-100">Changes will need a second approver and an effective date. Customers see the new fee from that date on every confirm screen.</p>
             </aside>
           </div>
         </>
