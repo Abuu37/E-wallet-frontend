@@ -2594,6 +2594,74 @@
       ]
     },
     {
+      "name": "Ledger book (staff)",
+      "description": "The general ledger as staff read it. Read only. Package ledger.",
+      "item": [
+        {
+          "name": "Journal entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ledger/journal?type=&q=&from=2026-11-01&to=2026-12-02&page=0&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ledger",
+                "journal"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": ""
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-02"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Needs LEDGER_VIEW. A page of journal entries, newest first. Each entry has reference, type, description, postedBy, postedAt, total and its debit and credit lines (accountName, accountNumber, accountType, entryType, amount). q searches reference and description; type is a ledger type such as CASH_IN; from and to are yyyy-MM-dd. An unknown type or an end date before the start is a 400."
+          }
+        },
+        {
+          "name": "Trial balance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ledger/trial-balance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ledger",
+                "trial-balance"
+              ]
+            },
+            "description": "Needs LEDGER_VIEW. Debits, credits and balance per kind of account, whether total debits equal total credits (balanced), and the reconciliation of the escrow bank account against everything the platform owes (difference 0 means the bank covers it)."
+          }
+        }
+      ]
+    },
+    {
       "name": "Statements",
       "description": "Bank-style statements. The history of a wallet over a period, and the statement of a single transaction. Package statement.",
       "item": [

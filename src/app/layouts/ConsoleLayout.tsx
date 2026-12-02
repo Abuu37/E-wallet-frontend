@@ -1,4 +1,4 @@
-import { KeyRound, LayoutGrid, List, ScrollText, Store, Tag, Users, UserCog, Vault } from 'lucide-react'
+import { BookOpen, KeyRound, LayoutGrid, List, ScrollText, Store, Tag, Users, UserCog, Vault } from 'lucide-react'
 import { ButtonSizeContext } from '../../shared/ui/buttonSize'
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
@@ -20,6 +20,7 @@ const NAV: NavItem[] = [
   { to: '/console/customers', label: 'Customers', permission: 'USER_VIEW', icon: Users },
   { to: '/console/agents', label: 'Agents', permission: 'USER_VIEW', icon: Store },
   { to: '/console/transactions', label: 'Transactions', permission: 'TRANSACTION_VIEW_ALL', icon: List },
+  { to: '/console/ledger', label: 'Ledger', permission: 'LEDGER_VIEW', icon: BookOpen },
   { to: '/console/tariffs', label: 'Tariffs', permission: 'CHARGE_VIEW', icon: Tag },
   { to: '/console/roles', label: 'Roles & access', permission: 'ROLE_VIEW', icon: KeyRound },
   { to: '/console/staff', label: 'Staff', permission: 'USER_VIEW', icon: UserCog },
