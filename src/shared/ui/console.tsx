@@ -105,7 +105,7 @@ export function PersonCell({ name, sub }: { name: string; sub?: string | null })
 /** The big balance block at the top of a record panel. */
 export function BalanceBlock({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-3 bg-ink p-4 text-white">
+    <div className="mb-4 flex items-end justify-between gap-3 rounded-2xl bg-ink p-4 text-white">
       <div className="flex flex-col"><span className="text-xs font-semibold text-slate-400">{label}</span><b className="text-2xl tabular-nums">{value}</b></div>
       {note && <span className="text-right text-xs text-slate-400">{note}</span>}
     </div>
