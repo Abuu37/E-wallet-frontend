@@ -13,19 +13,20 @@ import { SideNav, type SideNavItem } from './SideNav'
 import { TopBar } from './TopBar'
 
 /** Order and labels follow the design. Withdrawals appear in Transactions once customer withdrawals exist. */
-const ITEMS: SideNavItem[] = [
-  { to: '/agent', label: 'Dashboard', icon: LayoutGrid, end: true },
-  { to: '/agent/cash-in', label: 'Cash-in', icon: ArrowDownToLine },
-  { to: '/agent/transactions', label: 'Transactions', icon: List },
-  { to: '/agent/float', label: 'Float', icon: Droplet },
-  { to: '/agent/commission', label: 'Commission', icon: Coins },
-  { to: '/agent/settings', label: 'Settings', icon: Settings },
+interface NavItem extends SideNavItem { anyOf: string[] }
+const ITEMS: NavItem[] = [
+  { to: '/agent', label: 'Dashboard', anyOf: ['AGENT_VIEW'], icon: LayoutGrid, end: true },
+  { to: '/agent/cash-in', label: 'Cash-in', anyOf: ['TOPUP_CREATE'], icon: ArrowDownToLine },
+  { to: '/agent/transactions', label: 'Transactions', anyOf: ['AGENT_VIEW'], icon: List },
+  { to: '/agent/float', label: 'Float', anyOf: ['AGENT_BANK', 'REQUEST_FLOAT'], icon: Droplet },
+  { to: '/agent/commission', label: 'Commission', anyOf: ['AGENT_VIEW'], icon: Coins },
+  { to: '/agent/settings', label: 'Settings', anyOf: ['AGENT_VIEW'], icon: Settings },
 ]
 
 interface Identity { agentProfile: { agentCode: string; businessName: string } }
 
 export default function AgentLayout() {
-  const { session } = useSession()
+  const { session, has } = useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
   const identity = useApi<Identity>((signal) => api('/agent/dashboard/overview', { signal }), [])
@@ -40,7 +41,7 @@ export default function AgentLayout() {
   const code = identity.data?.agentProfile.agentCode
   const initials = business.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || 'A'
 
-  const nav = <SideNav surface="Agent portal" items={ITEMS} onNavigate={() => setMenuOpen(false)}
+  const nav = <SideNav surface="Agent portal" items={ITEMS.filter((i) => i.anyOf.some((p) => has(p)))} onNavigate={() => setMenuOpen(false)}
     who={{ initials, name: business, role: code ?? maskEmail(session?.email) }} />
 
   return (

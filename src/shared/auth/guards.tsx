@@ -24,15 +24,16 @@ export function RequireRole({ roles }: { roles: Role[] }) {
   return <Outlet />
 }
 
-/** Shows a no-access state unless the signed-in staff member holds the permission. */
-export function RequirePermission({ permission }: { permission: string }) {
+/** Shows a no-access state unless the signed-in person holds the permission (or, with anyOf, at least one of them). */
+export function RequirePermission({ permission, anyOf }: { permission?: string; anyOf?: string[] }) {
   const { has, session } = useSession()
   if (!session) return null
-  if (!has(permission)) {
+  const needed = anyOf ?? (permission ? [permission] : [])
+  if (!needed.some((p) => has(p))) {
     return (
       <div role="alert" className="m-6 rounded-2xl border border-line bg-white p-6 text-ink">
         <h1 className="text-lg font-bold">You do not have access to this area</h1>
-        <p className="mt-1 text-sm text-muted">Ask an administrator to grant the {permission} permission.</p>
+        <p className="mt-1 text-sm text-muted">Ask an administrator to grant the {needed.join(' or ')} permission.</p>
       </div>
     )
   }
