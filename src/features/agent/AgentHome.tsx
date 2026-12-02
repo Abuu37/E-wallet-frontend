@@ -8,7 +8,6 @@ import { formatTzs } from '../../shared/lib/money'
 import { EmptyState, ErrorState, LoadingState } from '../../shared/ui/controls'
 import { TableCard } from '../../shared/ui/console'
 import { txLabel } from '../console/transactions/txShared'
-import { LiveWithdrawals } from './LiveWithdrawals'
 import { WeeklyChart } from './WeeklyChart'
 
 type Amount = number | string
@@ -92,10 +91,7 @@ export default function AgentHome() {
         </section>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <WeeklyChart />
-        <LiveWithdrawals />
-      </div>
+      <WeeklyChart />
 
       <TableCard title="Recent transactions" icon={Receipt} action={<Link to="/agent/transactions" className="text-[13px] font-semibold text-brand-dark no-underline hover:underline">All transactions</Link>}>
         <div className="overflow-x-auto">

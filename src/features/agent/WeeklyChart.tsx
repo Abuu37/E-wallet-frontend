@@ -47,7 +47,7 @@ export function WeeklyChart() {
         <span className="text-[26px] font-extrabold tracking-tight tabular-nums">{formatTzs(totalIn + totalOut, { symbol: false })} <span className="text-[13px] font-semibold tracking-normal text-muted">TZS</span></span>
         <span className="text-[13px] text-muted">{count} transactions · {formatTzs(totalIn, { symbol: false })} in · {formatTzs(totalOut, { symbol: false })} out</span>
       </div>
-      <div role="img" aria-label={`Bar chart of cash-ins and withdrawals. ${data.map((d) => `${d.day}: ${d.cashIns} cash-ins, ${d.withdrawals} withdrawals`).join('. ')}`} className="h-56 w-full">
+      <div role="img" aria-label={`Bar chart of cash-ins and withdrawals. ${data.map((d) => `${d.day}: ${d.cashIns} cash-ins, ${d.withdrawals} withdrawals`).join('. ')}`} className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} barGap={4}>
             <CartesianGrid vertical={false} stroke="#E2E8F0" />
