@@ -1,4 +1,4 @@
-import { CalendarDays, CheckCircle2, Clock, Crosshair, FileText, GitCompare, Globe, KeyRound, Layers, MessageSquare, Pencil, PlusCircle, ScrollText, Store, UserCog, UserRound, Users, Vault, XCircle, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CalendarDays, CheckCircle2, Clock, Crosshair, FileText, GitCompare, Globe, KeyRound, Layers, Lock, MessageSquare, Pencil, PlusCircle, ScrollText, Store, UserCog, UserRound, Users, Vault, XCircle, type LucideIcon } from 'lucide-react'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
 import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
@@ -8,7 +8,7 @@ import { useApi } from '../../../shared/api/useApi'
 import { downloadCsv } from '../../../shared/lib/csv'
 import { formatDate, formatDateTime, formatTime } from '../../../shared/lib/dates'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
-import { ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
+import { Avatar, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
 import { DetailCard, DetailRow, SidePanel } from '../../../shared/ui/SidePanel'
 
@@ -189,21 +189,37 @@ function EntryPanel({ entry: e, onClose }: { entry: Entry; onClose: () => void }
   const before = parse(e.beforeJson)
   const after = parse(e.afterJson)
   const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
+  const { icon: ActionIcon, tone } = actionStyle(e.action)
   return (
-    <SidePanel open icon={ScrollText} title={actionLabel(e.action)} onClose={onClose}>
+    <SidePanel open title={actionLabel(e.action)} onClose={onClose}
+      leading={<span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone}`}><ActionIcon aria-hidden="true" size={22} /></span>}>
+      <div className="mb-4 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 p-5 text-white">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs font-bold uppercase tracking-wider text-blue-100">Done by</span>
+          <span className="rounded-md bg-white/15 px-2 py-0.5 font-mono text-[11px]">{e.id.slice(0, 8)}</span>
+        </div>
+        <div className="mt-3 flex items-center gap-3">
+          <Avatar name={e.actorName} size={44} />
+          <div className="flex min-w-0 flex-col"><b className="truncate text-lg leading-tight">{e.actorName}</b>
+            <span className="flex items-center gap-1.5 text-[13px] text-blue-100"><CalendarDays aria-hidden="true" size={13} />{formatDateTime(e.createdAt)}</span></div>
+        </div>
+        <div className="mt-4"><ModuleBadge module={e.module} /></div>
+      </div>
+
       <DetailCard title="Entry details" icon={ScrollText}>
-        <DetailRow icon={Layers} label="Module">{moduleLabel(e.module)}</DetailRow>
-        <DetailRow icon={UserRound} label="Staff">{e.actorName}</DetailRow>
-        <DetailRow icon={CalendarDays} label="When">{formatDateTime(e.createdAt)}</DetailRow>
-        <DetailRow icon={Crosshair} label="Target">{targetOf(e)}</DetailRow>
-        <DetailRow icon={Globe} label="From address">{e.ipAddress ?? '—'}</DetailRow>
-        <DetailRow icon={MessageSquare} label="Reason">{e.reason ?? '—'}</DetailRow>
+        <DetailRow icon={Crosshair} label="Target"><span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs">{targetOf(e)}</span></DetailRow>
+        <DetailRow icon={Globe} label="From address"><span className="font-mono text-xs">{e.ipAddress ?? '—'}</span></DetailRow>
+        <div className="flex items-start gap-3 py-2.5 text-sm">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand"><MessageSquare aria-hidden="true" size={16} /></span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1"><span className="text-muted">Reason</span>
+            <p className="rounded-xl bg-surface px-3 py-2 font-semibold">{e.reason ?? '—'}</p></div>
+        </div>
       </DetailCard>
 
       <DetailCard title="What changed" icon={GitCompare}>
         <div className="pb-2.5 pt-1">
           {keys.length === 0 ? <p className="text-sm text-muted">No before or after values were recorded.</p> : (
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-4">
               {keys.map((k) => {
                 const b = before?.[k]
                 const a = after?.[k]
@@ -213,11 +229,18 @@ function EntryPanel({ entry: e, onClose }: { entry: Entry; onClose: () => void }
                   const added = as.filter((x) => !bs.includes(x))
                   const removed = bs.filter((x) => !as.includes(x))
                   return (
-                    <li key={k}><span className="text-xs font-bold uppercase tracking-wide text-muted">{k}</span>
+                    <li key={k}>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wide text-muted">{k}</span>
+                        <span className="flex gap-1.5 text-[11px] font-bold">
+                          {added.length > 0 && <span className="rounded-full bg-teal-50 px-2 py-0.5 text-teal-800">{added.length} added</span>}
+                          {removed.length > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-rose-800">{removed.length} removed</span>}
+                        </span>
+                      </div>
                       {added.length === 0 && removed.length === 0 ? <p className="text-sm text-muted">No difference</p> : (
-                        <ul className="mt-1 flex flex-col gap-1 font-mono text-xs">
-                          {added.map((x) => <li key={`+${x}`} className="rounded-lg bg-teal-50 px-2.5 py-1.5 text-teal-800">+ {x}</li>)}
-                          {removed.map((x) => <li key={`-${x}`} className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-rose-800">− {x}</li>)}
+                        <ul className="flex flex-wrap gap-1.5 font-mono text-xs">
+                          {added.map((x) => <li key={`+${x}`} className="rounded-lg bg-teal-50 px-2.5 py-1.5 font-semibold text-teal-800">+ {x}</li>)}
+                          {removed.map((x) => <li key={`-${x}`} className="rounded-lg bg-rose-50 px-2.5 py-1.5 font-semibold text-rose-800">− {x}</li>)}
                         </ul>
                       )}
                     </li>
@@ -225,9 +248,10 @@ function EntryPanel({ entry: e, onClose }: { entry: Entry; onClose: () => void }
                 }
                 return (
                   <li key={k} className="text-sm"><span className="text-xs font-bold uppercase tracking-wide text-muted">{k}</span>
-                    <div className="mt-1 grid grid-cols-2 gap-2">
-                      <span className="rounded-lg bg-slate-100 px-2.5 py-1.5"><span className="block text-[11px] text-muted">Before</span>{show(b)}</span>
-                      <span className="rounded-lg bg-blue-50 px-2.5 py-1.5"><span className="block text-[11px] text-muted">After</span>{show(a)}</span>
+                    <div className="mt-1.5 grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
+                      <span className="rounded-xl bg-slate-100 px-3 py-2"><span className="block text-[11px] font-semibold text-muted">Before</span><b className="break-words">{show(b)}</b></span>
+                      <span aria-hidden="true" className="flex items-center text-brand"><ArrowRight size={16} /></span>
+                      <span className="rounded-xl bg-blue-50 px-3 py-2"><span className="block text-[11px] font-semibold text-brand-dark">After</span><b className="break-words">{show(a)}</b></span>
                     </div>
                   </li>
                 )
@@ -236,7 +260,7 @@ function EntryPanel({ entry: e, onClose }: { entry: Entry; onClose: () => void }
           )}
         </div>
       </DetailCard>
-      <p className="text-xs text-muted">This entry is read-only. The database refuses any change or deletion.</p>
+      <p className="flex items-center gap-1.5 text-xs text-muted"><Lock aria-hidden="true" size={13} /> This entry is read-only. The database refuses any change or deletion.</p>
     </SidePanel>
   )
 }
