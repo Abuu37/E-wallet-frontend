@@ -23,7 +23,7 @@ export function LogoutConfirm({ open, onClose }: { open: boolean; onClose: () =>
   }
 
   return (
-    <Modal open={open} icon={LogOut} radius="small" width={420} title="Log out" onClose={busy ? () => {} : onClose}
+    <Modal open={open} leading={<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-rose-700 text-white shadow-sm"><LogOut aria-hidden="true" size={22} /></span>} radius="small" width={420} title="Log out" onClose={busy ? () => {} : onClose}
       footer={<>
         <button type="button" onClick={onClose} disabled={busy} className={STAY}>Stay</button>
         <button type="button" onClick={() => void confirm()} disabled={busy}
