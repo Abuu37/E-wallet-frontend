@@ -105,7 +105,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 /** Shown where a screen needs an endpoint that does not exist yet. Never shows made-up data. */
 export function ComingSoon({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center">
+    <div className="border border-dashed border-line bg-white p-8 text-center">
       <p className="font-bold text-ink">{title}</p>
       <p className="mt-1 text-sm text-muted">{description ?? 'Coming soon.'}</p>
     </div>

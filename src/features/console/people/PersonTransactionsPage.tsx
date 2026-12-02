@@ -47,7 +47,7 @@ function agentPerson(a: AgentDetail): Person {
 }
 function customerPerson(c: CustomerDetail): Person {
   return {
-    name: c.fullName, code: c.wallet ? `Account •••• ${c.wallet.accountNumber.slice(-4)}` : 'No wallet', phone: c.phoneNumber, status: c.status === 'SUSPENDED' ? 'LOCKED' : c.status,
+    name: c.fullName, code: c.wallet ? `Account ${c.wallet.accountNumber}` : 'No wallet', phone: c.phoneNumber, status: c.status === 'SUSPENDED' ? 'LOCKED' : c.status,
     statusLabel: c.status === 'SUSPENDED' ? 'Locked' : c.status.charAt(0) + c.status.slice(1).toLowerCase(), place: null,
     balances: [['Wallet balance', formatTzs(c.wallet?.availableBalance)], ['Identity', KYC[c.kycStatus] ?? '—']],
   }
@@ -154,14 +154,14 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
         </div>
       </div>
 
-      <FilterBar square label="Filter these transactions" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); clearFilters() }}>
+      <FilterBar label="Filter these transactions" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); clearFilters() }}>
         <SearchField id="p-q" value={search} onChange={reset(setSearch)} placeholder="Search by ID, name or account number" />
         <ColumnSelect id="p-type" label="Type" allLabel="All types" options={typeOptions} selected={cf.values.type ?? []} onChange={(v) => setFilter('type', v)} />
         <ColumnSelect id="p-status" label="Status" allLabel="All statuses" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => setFilter('status', v)} />
         <ColumnDate id="p-date" label="Date" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => setFilterRange('date', r)} />
       </FilterBar>
 
-      <TableCard square title={p ? `Transactions of ${p.name}` : 'Transactions'} icon={ArrowLeftRight} action={<ExportButton disabled={rows.length === 0} onClick={() => exportTxCsv(`${(p?.code ?? 'person').replace(/\s+/g, '-')}-transactions.csv`, rows)} />}>
+      <TableCard title={p ? `Transactions of ${p.name}` : 'Transactions'} icon={ArrowLeftRight} action={<ExportButton disabled={rows.length === 0} onClick={() => exportTxCsv(`${(p?.code ?? 'person').replace(/\s+/g, '-')}-transactions.csv`, rows)} />}>
         {tx.loading && !d ? <LoadingState /> : tx.error && !d ? <ErrorState error={tx.error} onRetry={tx.reload} /> : (
           <>
             <div className="overflow-x-auto">

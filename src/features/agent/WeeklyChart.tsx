@@ -30,7 +30,7 @@ export function WeeklyChart() {
   const span = rows.length === 0 ? '' : rows.length === 1 ? dayDate(rows[0].date) : `${dayDate(rows[0].date)} to ${dayDate(rows[rows.length - 1].date)}`
 
   return (
-    <section aria-label="Cash-ins and withdrawals" className="rounded-2xl border border-line bg-white p-5">
+    <section aria-label="Cash-ins and withdrawals" className="border border-line bg-white p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
           <h2 className="flex items-center gap-2.5 text-[17px] font-bold"><span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand-dark"><ChartColumn size={16} /></span>Cash-ins and withdrawals</h2>

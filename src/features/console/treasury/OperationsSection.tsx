@@ -81,7 +81,7 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
   ]
   return (
     <>
-    <section aria-label="Two-person approvals" hidden={!visible} className="animate-[tab-in_.22s_ease-out] rounded-2xl border border-line bg-white motion-reduce:animate-none">
+    <section aria-label="Two-person approvals" hidden={!visible} className="animate-[tab-in_.22s_ease-out] border border-line bg-white motion-reduce:animate-none">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
         <h2 className="flex items-center gap-2.5 text-base font-extrabold"><TitleIcon icon={ShieldCheck} />Two-person approvals</h2>
         <Button size="sm" onClick={() => setCreating(true)}>New request</Button>

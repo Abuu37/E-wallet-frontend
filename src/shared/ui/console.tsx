@@ -22,7 +22,7 @@ export function KpiRow({ items }: { items: Kpi[] }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {items.map(({ label, value, unit, sub, icon: Icon, tone }) => (
-        <div key={label} className={`flex items-start justify-between rounded-2xl border bg-white p-5 ${tone === 'good' ? 'border-teal-200' : 'border-line'}`}>
+        <div key={label} className={`flex items-start justify-between border bg-white p-5 ${tone === 'good' ? 'border-teal-200' : 'border-line'}`}>
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-[13px] font-semibold text-muted">{label}</span>
             <span className={`truncate text-xl font-extrabold tabular-nums ${tone === 'good' ? 'text-teal-700' : ''}`}>{value}{unit && <span className="ml-1 text-xs font-semibold text-muted">{unit}</span>}</span>
@@ -36,9 +36,9 @@ export function KpiRow({ items }: { items: Kpi[] }) {
 }
 
 /** Filter bar above a table. `active` shows the Clear button. */
-export function FilterBar({ label, active, onClear, children, square }: { label: string; active: boolean; onClear: () => void; children: ReactNode; /** Sharp corners instead of rounded ones. */ square?: boolean }) {
+export function FilterBar({ label, active, onClear, children }: { label: string; active: boolean; onClear: () => void; children: ReactNode }) {
   return (
-    <div role="search" aria-label={label} className={`flex flex-wrap items-end gap-3 ${square ? '' : 'rounded-2xl'} border border-line bg-white p-4`}>
+    <div role="search" aria-label={label} className="flex flex-wrap items-end gap-3 border border-line bg-white p-4">
       {children}
       {active && <Button variant="ghost" onClick={onClear}>Clear</Button>}
     </div>
@@ -72,9 +72,9 @@ export function TitleIcon({ icon: Icon }: { icon: LucideIcon }) {
   return <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand-dark"><Icon size={16} /></span>
 }
 
-export function TableCard({ title, icon, action, children, square }: { title: string; icon?: LucideIcon; action?: ReactNode; children: ReactNode; /** Sharp corners instead of rounded ones. */ square?: boolean }) {
+export function TableCard({ title, icon, action, children }: { title: string; icon?: LucideIcon; action?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-label={title} className={`${square ? '' : 'rounded-2xl'} border border-line bg-white`}>
+    <section aria-label={title} className="border border-line bg-white">
       <div className="flex items-center justify-between p-5 pb-2">
         <h2 className="flex items-center gap-2.5 text-base font-extrabold">{icon && <TitleIcon icon={icon} />}{title}</h2>
         <div className="flex items-center gap-3">{action}</div>
@@ -87,7 +87,7 @@ export function TableCard({ title, icon, action, children, square }: { title: st
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?'
   return (
-    <span aria-hidden="true" style={{ width: size, height: size }} className="flex shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-extrabold text-brand-dark">{initials}</span>
+    <span aria-hidden="true" style={{ width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.36)) }} className="flex shrink-0 items-center justify-center rounded-full bg-blue-100 font-extrabold text-brand-dark">{initials}</span>
   )
 }
 
@@ -105,7 +105,7 @@ export function PersonCell({ name, sub }: { name: string; sub?: string | null })
 /** The big balance block at the top of a record panel. */
 export function BalanceBlock({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-3 rounded-2xl bg-ink p-4 text-white">
+    <div className="mb-4 flex items-end justify-between gap-3 bg-ink p-4 text-white">
       <div className="flex flex-col"><span className="text-xs font-semibold text-slate-400">{label}</span><b className="text-2xl tabular-nums">{value}</b></div>
       {note && <span className="text-right text-xs text-slate-400">{note}</span>}
     </div>

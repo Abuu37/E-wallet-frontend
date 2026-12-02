@@ -67,7 +67,7 @@ export default function AgentFloat() {
       <PageHeader title="Float" subtitle="Top up your float, or send money back to your bank." action={<MyStatementButton account="FLOAT" surface="Agent portal" />} />
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <section aria-label="Float balance" className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-5">
+        <section aria-label="Float balance" className="flex items-start justify-between gap-3 border border-line bg-white p-5">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="flex items-center gap-2 text-[13px] font-semibold text-muted">Float balance
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${HEALTH_TONE[d.wallets.floatAccount.floatHealth] ?? 'bg-slate-100 text-slate-700'}`}>{d.wallets.floatAccount.floatHealth}</span></span>
@@ -76,7 +76,7 @@ export default function AgentFloat() {
           </div>
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Droplet aria-hidden="true" size={21} /></span>
         </section>
-        <section aria-label="Bank top-ups today" className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-5">
+        <section aria-label="Bank top-ups today" className="flex items-start justify-between gap-3 border border-line bg-white p-5">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-[13px] font-semibold text-muted">Bank top-ups today</span>
             <span className="truncate text-xl font-extrabold">{formatTzs(used, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
@@ -85,7 +85,7 @@ export default function AgentFloat() {
           </div>
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Landmark aria-hidden="true" size={21} /></span>
         </section>
-        <section aria-label="Commission wallet" className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-5">
+        <section aria-label="Commission wallet" className="flex items-start justify-between gap-3 border border-line bg-white p-5">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-[13px] font-semibold text-muted">Commission wallet</span>
             <span className="truncate text-xl font-extrabold text-teal-700">{formatTzs(commissionBalance, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>

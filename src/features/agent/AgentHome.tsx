@@ -40,7 +40,7 @@ export default function AgentHome() {
   const d = state.data!
 
   const ICON = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand'
-  const CARD = 'flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-5'
+  const CARD = 'flex items-start justify-between gap-3 border border-line bg-white p-5'
   const rows = sortRows(d.recentTransactions, sort.sort, SORT)
 
   return (

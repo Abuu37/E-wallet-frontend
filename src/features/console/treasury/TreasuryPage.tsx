@@ -80,7 +80,7 @@ export default function TreasuryPage() {
       </div>
 
       {balances.data && Number(amountOf(balances.data.commissionPoolBalance)) < POOL_LOW && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+        <div role="alert" className="flex flex-wrap items-center gap-3 border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900">
           <span className="min-w-0 flex-1"><b>The commission pool is low.</b> It holds {formatTzs(balances.data.commissionPoolBalance)}. When it runs out, agents are still paid later: each commission is recorded as owed and paid after the next refill.</span>
         </div>
       )}
@@ -88,7 +88,7 @@ export default function TreasuryPage() {
       {balances.data && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Company balances">
           {([['Escrow bank', balances.data.escrowBalance, 'ESCROW', Landmark], ['Fee revenue', balances.data.revenueBalance, 'REVENUE', TrendingUp], ['Company funding', balances.data.companyFundingBalance, 'COMPANY_FUNDING', Building2], ['Commission pool', balances.data.commissionPoolBalance, 'COMMISSION', Coins]] as const).map(([label, value, key, Icon]) => (
-            <button key={label} type="button" onClick={() => setStatement(key)} aria-label={`${label}: open statement`} className="flex items-start justify-between rounded-2xl border border-line bg-white p-5 text-left transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+            <button key={label} type="button" onClick={() => setStatement(key)} aria-label={`${label}: open statement`} className="flex items-start justify-between border border-line bg-white p-5 text-left transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
               <span className="flex min-w-0 flex-col gap-1"><span className="text-[13px] font-semibold text-muted">{label}</span><span className="truncate text-xl font-extrabold tabular-nums">{formatTzs(value)}</span><span className="mt-1 text-xs font-semibold text-brand-dark">View statement</span></span>
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Icon aria-hidden="true" size={21} /></span>
             </button>
@@ -99,7 +99,7 @@ export default function TreasuryPage() {
       {summary && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {([['Pending', summary.pending, 'text-amber-700', Clock, 'bg-amber-50 text-amber-700'], ['Approved', summary.approved, 'text-teal-700', CheckCircle2, 'bg-teal-50 text-teal-700'], ['Rejected', summary.rejected, 'text-rose-700', XCircle, 'bg-rose-50 text-rose-700']] as const).map(([label, s, tone, Icon, box]) => (
-            <div key={label} className="flex items-start justify-between rounded-2xl border border-line bg-white p-5">
+            <div key={label} className="flex items-start justify-between border border-line bg-white p-5">
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="text-[13px] font-semibold text-muted">{label}</span>
                 <p className={`text-xl font-extrabold tabular-nums ${tone}`}>{formatTzs(s.balance)}</p>
@@ -111,7 +111,7 @@ export default function TreasuryPage() {
         </div>
       )}
 
-      <div role="search" aria-label="Filter requests" className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4">
+      <div role="search" aria-label="Filter requests" className="flex flex-wrap items-end gap-3 border border-line bg-white p-4">
         <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-semibold">Search
           <input id="f-q" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by reference, agent or account" className="h-10 rounded-lg border border-slate-300 px-3 text-sm font-normal" /></label>
         <ColumnSelect id="f-status" label="Status" allLabel="All statuses" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => cf.set('status', v)} />
@@ -130,7 +130,7 @@ export default function TreasuryPage() {
         </div>
       )}
 
-      <section aria-label="Treasury requests" hidden={tab !== 'requests'} className="animate-[tab-in_.22s_ease-out] rounded-2xl border border-line bg-white motion-reduce:animate-none">
+      <section aria-label="Treasury requests" hidden={tab !== 'requests'} className="animate-[tab-in_.22s_ease-out] border border-line bg-white motion-reduce:animate-none">
         <div className="flex items-center justify-between p-5 pb-2">
           <h2 className="flex items-center gap-2.5 text-base font-extrabold"><TitleIcon icon={Inbox} />Treasury requests</h2>
         </div>

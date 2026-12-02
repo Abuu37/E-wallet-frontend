@@ -40,7 +40,7 @@ const TABS: [Tab, string][] = [['profile', 'Business profile'], ['security', 'PI
 const masked = (n: string | undefined | null) => (n ? `•••• ${n.slice(-4)}` : '—')
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
-  return <section aria-label={title} className="rounded-2xl border border-line bg-white p-5"><h2 className="mb-1 text-base font-extrabold">{title}</h2>{children}</section>
+  return <section aria-label={title} className="border border-line bg-white p-5"><h2 className="mb-1 text-base font-extrabold">{title}</h2>{children}</section>
 }
 
 export default function AgentSettings() {
@@ -80,7 +80,7 @@ function ProfileTab() {
 
   return (
     <>
-      <section aria-label="Agent number" className="flex flex-wrap items-center gap-4 rounded-2xl bg-ink p-5 text-white">
+      <section aria-label="Agent number" className="flex flex-wrap items-center gap-4 bg-ink p-5 text-white">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-sm font-bold text-slate-400">Your till number</span>
           <b className="font-mono text-3xl tracking-wider">{p.tillNumber ?? p.agentNumber}</b>
@@ -106,7 +106,7 @@ function ProfileTab() {
         <DetailRow label="Float account">{masked(p.floatAccount?.accountNumber)}</DetailRow>
         <DetailRow label="Commission account">{masked(p.commissionAccount?.accountNumber)}</DetailRow>
       </Card>
-      <p className="rounded-2xl bg-surface p-4 text-sm text-slate-700">These details come from your onboarding. To change your business name, TIN, location or phone, contact WalletPesa support. A staff member updates them and the change is recorded in the audit log.</p>
+      <p className="bg-surface p-4 text-sm text-slate-700">These details come from your onboarding. To change your business name, TIN, location or phone, contact WalletPesa support. A staff member updates them and the change is recorded in the audit log.</p>
     </>
   )
 }
@@ -155,7 +155,7 @@ function SecurityTab() {
   const INPUT = 'h-[52px] w-full rounded-[14px] border border-slate-300 px-4 text-xl font-bold tracking-[0.4em] focus-visible:border-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200'
   return (
     <>
-      <form onSubmit={f.handleSubmit} noValidate aria-label="Change PIN" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+      <form onSubmit={f.handleSubmit} noValidate aria-label="Change PIN" className="flex flex-col gap-4 border border-line bg-white p-6">
         <div><h2 className="text-lg font-extrabold">Change PIN</h2><span className="text-sm text-slate-600">Your PIN approves every cash-in you make. Never share it, not even with WalletPesa staff.</span></div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {fields.map(([id, name, label, auto]) => {
