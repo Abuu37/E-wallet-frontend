@@ -9,7 +9,7 @@ import { formatTzs } from '../../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { DateField, ExportButton, FilterBar, KpiRow, PageHeader, SearchField, SelectField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
-import { typeLabel, type Entry } from './ledgerTypes'
+import { holderName, typeLabel, type Entry } from './ledgerTypes'
 
 interface JournalPage { entries: Entry[]; page: number; size: number; totalElements: number; totalPages: number }
 interface TrialRow { accountType: string; label: string; side: 'ASSET' | 'LIABILITY'; accounts: number; debits: number | string; credits: number | string; balance: number | string }
@@ -151,7 +151,7 @@ function Trial() {
 }
 
 function exportCsv(rows: Entry[]) {
-  downloadCsv('ledger-journal.csv', ['Date', 'Reference', 'Type', 'Description', 'Posted by', 'Account', 'Account number', 'Debit (TZS)', 'Credit (TZS)'],
-    rows.flatMap((e) => e.lines.map((l) => [formatDateTime(e.postedAt), e.reference, typeLabel(e.type), e.description, e.postedBy ?? '', l.accountName ?? '', l.accountNumber ?? '',
+  downloadCsv('ledger-journal.csv', ['Date', 'Reference', 'Type', 'Description', 'Posted by', 'Account name', 'Account type', 'Account number', 'Debit (TZS)', 'Credit (TZS)'],
+    rows.flatMap((e) => e.lines.map((l) => [formatDateTime(e.postedAt), e.reference, typeLabel(e.type), e.description, e.postedBy ?? '', holderName(l.accountName), l.accountType ?? '', l.accountNumber ?? '',
       l.entryType === 'DEBIT' ? formatTzs(l.amount, { symbol: false }) : '', l.entryType === 'CREDIT' ? formatTzs(l.amount, { symbol: false }) : ''])))
 }

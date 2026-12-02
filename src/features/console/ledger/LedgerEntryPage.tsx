@@ -6,7 +6,7 @@ import { formatDateTime } from '../../../shared/lib/dates'
 import { formatTzs } from '../../../shared/lib/money'
 import { ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { TableCard } from '../../../shared/ui/console'
-import { typeLabel, type Entry } from './ledgerTypes'
+import { holderName, typeLabel, type Entry } from './ledgerTypes'
 
 /** One journal entry on its own page: what it was, who posted it, and the debit and credit lines. */
 export default function LedgerEntryPage() {
@@ -53,11 +53,11 @@ export default function LedgerEntryPage() {
           <TableCard title="Debit and credit lines" icon={BookOpen}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
-                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">Account</th><th className="font-semibold">Kind</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Debit (TZS)</th><th className="px-5 text-right font-semibold">Credit (TZS)</th></tr></thead>
+                <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">Account name</th><th className="font-semibold">Account type</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Debit (TZS)</th><th className="px-5 text-right font-semibold">Credit (TZS)</th></tr></thead>
                 <tbody>
                   {e.lines.map((l, i) => (
                     <tr key={i}>
-                      <td className={`py-3 pr-4 font-bold ${l.entryType === 'CREDIT' ? 'pl-10' : 'pl-5'}`}>{l.accountName ?? '—'}</td>
+                      <td className="px-5 py-3 font-bold">{holderName(l.accountName)}</td>
                       <td><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold">{l.accountType ?? '—'}</span></td>
                       <td className="font-mono text-xs">{l.accountNumber ?? '—'}</td>
                       <td className="text-right font-semibold tabular-nums">{l.entryType === 'DEBIT' ? formatTzs(l.amount, { symbol: false }) : ''}</td>
