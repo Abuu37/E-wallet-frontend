@@ -16,7 +16,7 @@ import { txLabel } from '../console/transactions/txShared'
 import { TILL_TYPE_LABEL, type TillTx, type TillTxPage } from './agentApi'
 import type { ReceiptData } from '../../shared/lib/receiptPdf'
 import { MyStatementButton } from '../../shared/ui/MyStatementButton'
-import { TxDrawerBody, TxDrawerFooter, TxIcon, TxMeta } from '../../shared/ui/TxDrawer'
+import { TxDrawerBody, TxDrawerFooter, TxIcon } from '../../shared/ui/TxDrawer'
 
 const PAGE = 10
 const CHIP = (type: string) => (type === 'CASH_IN' || type.endsWith('TOPUP') ? 'bg-teal-100 text-teal-800' : 'bg-slate-100')
@@ -125,7 +125,7 @@ export function TransactionPanel({ reference, onClose }: { reference: string; on
   }
 
   return (
-    <SidePanel open title={t ? `${formatTzs(t.amount)}` : 'Transaction'} subtitle={reference} onClose={onClose} leading={t ? <TxIcon type={t.type} /> : undefined} meta={t ? <TxMeta typeLabel={typeText(t.type)} createdAt={t.createdAt} /> : undefined}
+    <SidePanel open title={reference} onClose={onClose} leading={t ? <TxIcon type={t.type} /> : undefined}
       footer={t ? <TxDrawerFooter reference={t.reference} receipt={() => receipt(t)} surface="Agent portal" /> : undefined}>
       {detail.loading && !t ? <LoadingState compact /> : detail.error && !t ? <ErrorState error={detail.error} onRetry={detail.reload} /> : t && (
         <div className="flex flex-col gap-4">
