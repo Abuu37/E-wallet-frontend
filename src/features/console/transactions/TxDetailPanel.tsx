@@ -19,7 +19,7 @@ export function TxDetailPanel({ reference, onClose }: { reference: string; onClo
   const t = detail.data
   return (
     <SidePanel open title={t ? `${formatTzs(t.amount)}` : 'Transaction'} subtitle={`${reference}${t ? ` · ${txLabel(t.type)}` : ''}`} onClose={onClose}
-      footer={t ? <TxDrawerFooter reference={t.reference} receipt={() => Promise.resolve(receiptOf(t))} /> : undefined}>
+      footer={t ? <TxDrawerFooter reference={t.reference} receipt={() => Promise.resolve(receiptOf(t))} surface="Staff console" /> : undefined}>
       {detail.loading ? <LoadingState /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : t && (
         <div className="flex flex-col gap-4">
           <TxDrawerBody tx={{ ...t, fromName: t.fromAccountName ?? '', fromAccount: t.fromAccountNumber ?? '', toName: t.toAccountName ?? '', toAccount: t.toAccountNumber ?? '' }}

@@ -8,6 +8,7 @@ import { formatTzs } from '../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../shared/ui/controls'
 import { Modal } from '../../shared/ui/Modal'
 import { DetailRow, StatusBadge } from '../../shared/ui/SidePanel'
+import { StatementButton } from '../../shared/ui/StatementButton'
 import { toast } from '../../shared/ui/toast'
 import { typeLabel, type MyTransactionList, type Receipt } from './types'
 
@@ -107,6 +108,7 @@ export default function TransactionsPage() {
       <Modal open={Boolean(open)} radius="small" width={480} title={r ? `${incoming ? '+' : '−'}${formatTzs(r.amount, { symbol: false })} TZS` : 'Receipt'} subtitle={r?.reference} onClose={() => setParams({})}
         footer={r ? <>
           <Button variant="secondary" onClick={() => void copy(r.reference)}><Copy aria-hidden="true" size={16} /> Copy reference</Button>
+          <StatementButton reference={r.reference} surface="Customer app" />
           <Button variant="secondary" onClick={() => void share(r)}><Share2 aria-hidden="true" size={16} /> Share</Button>
           <Button onClick={() => download(r)}><Download aria-hidden="true" size={16} /> Download</Button>
         </> : undefined}>

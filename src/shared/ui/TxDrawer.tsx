@@ -4,6 +4,7 @@ import { downloadReceiptPdf, type ReceiptData } from '../lib/receiptPdf'
 import { formatDateTime } from '../lib/dates'
 import { formatTzs } from '../lib/money'
 import { Button } from './controls'
+import { StatementButton } from './StatementButton'
 import { StatusBadge } from './SidePanel'
 import { toast } from './toast'
 
@@ -107,8 +108,8 @@ export function TxDrawerBody({ tx, typeLabel, commissionLabel }: { tx: TxDrawerD
   )
 }
 
-/** Copy reference and Download receipt (PDF), the footer of the transaction drawer. */
-export function TxDrawerFooter({ reference, receipt }: { reference: string; receipt: () => Promise<ReceiptData> }) {
+/** Copy reference, Statement (PDF) and Download receipt (PDF), the footer of the transaction drawer. */
+export function TxDrawerFooter({ reference, receipt, surface }: { reference: string; receipt: () => Promise<ReceiptData>; surface: string }) {
   const [saving, setSaving] = useState(false)
   async function copy() {
     try { await navigator.clipboard.writeText(reference); toast.success('Reference copied', { description: reference }) } catch { toast.error('Could not copy', { description: 'Select it and copy by hand.' }) }
@@ -121,8 +122,9 @@ export function TxDrawerFooter({ reference, receipt }: { reference: string; rece
     } catch { toast.error('Could not create the receipt', { description: 'Please try again.' }) } finally { setSaving(false) }
   }
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <Button variant="secondary" onClick={() => void copy()}><Copy aria-hidden="true" size={16} /> Copy reference</Button>
+      <StatementButton reference={reference} surface={surface} />
       <Button loading={saving} onClick={() => void download()}><Download aria-hidden="true" size={16} /> Download receipt (PDF)</Button>
     </div>
   )

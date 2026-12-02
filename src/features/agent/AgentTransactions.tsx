@@ -125,7 +125,7 @@ export function TransactionPanel({ reference, onClose }: { reference: string; on
 
   return (
     <SidePanel open title={t ? `${formatTzs(t.amount)}` : 'Transaction'} subtitle={`${reference}${t ? ` · ${typeText(t.type)}` : ''}`} onClose={onClose}
-      footer={t ? <TxDrawerFooter reference={t.reference} receipt={() => receipt(t)} /> : undefined}>
+      footer={t ? <TxDrawerFooter reference={t.reference} receipt={() => receipt(t)} surface="Agent portal" /> : undefined}>
       {detail.loading && !t ? <LoadingState compact /> : detail.error && !t ? <ErrorState error={detail.error} onRetry={detail.reload} /> : t && (
         <div className="flex flex-col gap-4">
           <TxDrawerBody tx={{ ...t, fee: t.customerFee, phone: t.customerPhone }} typeLabel={typeText(t.type)} commissionLabel="Commission" />
