@@ -36,6 +36,7 @@ const StaffPage = lazy(() => import('../features/console/staff/StaffPage'))
 const RolesPage = lazy(() => import('../features/console/roles/RolesPage'))
 const TransactionsPage = lazy(() => import('../features/console/transactions/TransactionsPage'))
 const TariffsPage = lazy(() => import('../features/console/tariffs/TariffsPage'))
+const SettingsPage = lazy(() => import('../features/console/settings/SettingsPage'))
 const LedgerPage = lazy(() => import('../features/console/ledger/LedgerPage'))
 const LedgerEntryPage = lazy(() => import('../features/console/ledger/LedgerEntryPage'))
 const AuditPage = lazy(() => import('../features/console/audit/AuditPage'))
@@ -120,6 +121,7 @@ const router = createBrowserRouter([
           path: '/console',
           element: <Suspense fallback={fallback}><ConsoleLayout /></Suspense>,
           children: [
+            { path: 'settings', element: <Suspense fallback={fallback}><SettingsPage /></Suspense> },
             { element: <RequirePermission permission="DASHBOARD_VIEW" />, children: [{ index: true, element: <Suspense fallback={fallback}><OverviewPage /></Suspense> }] },
             { element: <RequirePermission permission="TREASURY_VIEW" />, children: [{ path: 'treasury', element: <Suspense fallback={fallback}><TreasuryPage /></Suspense> }] },
             { element: <RequirePermission permission="TRANSACTION_VIEW_ALL" />, children: [{ path: 'transactions', element: <Suspense fallback={fallback}><TransactionsPage /></Suspense> }] },

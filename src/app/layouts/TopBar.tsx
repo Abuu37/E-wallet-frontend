@@ -1,4 +1,4 @@
-import { Bell, ChevronDown, LogOut, Menu, Settings, X } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, Settings, UserRound, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -15,6 +15,8 @@ interface TopBarProps {
   /** Already masked. */
   email?: string | null
   settingsTo?: string
+  /** Where the Profile entry of the account menu goes. */
+  profileTo?: string
   /** What the bell lists. Without it the bell says there is nothing to show. */
   notifications?: NotificationItem[]
   /** Ids already read. Kept by the caller so it can remember them. */
@@ -31,7 +33,7 @@ function greeting(): string {
 }
 
 /** The sticky header shared by the staff console and the agent portal (design: greeting, Sandbox badge, bell, profile). */
-export function TopBar({ badge, roleLine, name, initials, email, settingsTo, notifications = [], readIds = [], onMarkRead, menuOpen, onToggleMenu, onSignOut }: TopBarProps) {
+export function TopBar({ badge, roleLine, name, initials, email, settingsTo, profileTo, notifications = [], readIds = [], onMarkRead, menuOpen, onToggleMenu, onSignOut }: TopBarProps) {
   const [bellOpen, setBellOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const unread = notifications.filter((n) => !readIds.includes(n.id))
@@ -93,6 +95,11 @@ export function TopBar({ badge, roleLine, name, initials, email, settingsTo, not
         {profileOpen && (
           <section aria-label="Account" className="absolute right-0 top-[52px] z-40 w-56 rounded-[14px] border border-line bg-white p-1.5 shadow-xl">
             <div className="mb-1 border-b border-slate-100 px-3 py-2.5"><b className="text-sm">{name}</b>{email && <><br /><span className="text-xs text-muted">{email}</span></>}</div>
+            {profileTo && (
+              <Link to={profileTo} onClick={() => setProfileOpen(false)} className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-sm font-medium text-slate-700 no-underline hover:bg-slate-50">
+                <UserRound aria-hidden="true" size={16} /> Profile
+              </Link>
+            )}
             {settingsTo && (
               <Link to={settingsTo} onClick={() => setProfileOpen(false)} className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-sm font-medium text-slate-700 no-underline hover:bg-slate-50">
                 <Settings aria-hidden="true" size={16} /> Settings

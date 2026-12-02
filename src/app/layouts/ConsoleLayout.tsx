@@ -1,4 +1,4 @@
-import { BookOpen, KeyRound, LayoutGrid, List, ScrollText, Store, Tag, Users, UserCog, Vault } from 'lucide-react'
+import { BookOpen, KeyRound, LayoutGrid, List, ScrollText, Settings, Store, Tag, Users, UserCog, Vault } from 'lucide-react'
 import { ButtonSizeContext } from '../../shared/ui/buttonSize'
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
@@ -11,7 +11,7 @@ import { PageIn } from './PageIn'
 import { SideNav, type SideNavItem } from './SideNav'
 import { TopBar } from './TopBar'
 
-interface NavItem extends SideNavItem { permission: string }
+interface NavItem extends SideNavItem { /** Left out means every staff member sees it. */ permission?: string }
 
 /** Only screens with a working backend are listed. Order follows the design. */
 const NAV: NavItem[] = [
@@ -25,6 +25,7 @@ const NAV: NavItem[] = [
   { to: '/console/roles', label: 'Roles & access', permission: 'ROLE_VIEW', icon: KeyRound },
   { to: '/console/staff', label: 'Staff', permission: 'STAFF_VIEW', icon: UserCog },
   { to: '/console/audit', label: 'Audit log', permission: 'AUDIT_VIEW', icon: ScrollText },
+  { to: '/console/settings', label: 'Settings', icon: Settings },
 ]
 
 export default function ConsoleLayout() {
@@ -36,7 +37,7 @@ export default function ConsoleLayout() {
   const pending = useApi<{ summary: { pending: { count: number } } } | null>(
     (signal) => canSeeTreasury ? api('/treasury/requests', { query: { status: 'PENDING', size: 1 }, signal }) : Promise.resolve(null), [canSeeTreasury], 30_000)
   const pendingCount = pending.data?.summary.pending.count ?? 0
-  const items = NAV.filter((i) => has(i.permission)).map((i) => i.to === '/console/treasury' && pendingCount > 0 ? { ...i, badge: String(pendingCount) } : i)
+  const items = NAV.filter((i) => !i.permission || has(i.permission)).map((i) => i.to === '/console/treasury' && pendingCount > 0 ? { ...i, badge: String(pendingCount) } : i)
   const me = useApi<{ fullName: string; firstName: string; jobTitle: string | null }>((signal) => api('/staff/profile', { signal }), [])
   const name = me.data?.fullName ?? 'Staff'
   const initials = me.data ? name.split(/s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() : (session?.email ?? 'S').slice(0, 2).toUpperCase()
@@ -57,7 +58,7 @@ export default function ConsoleLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar roleLine="Staff" name={name} initials={initials} email={maskEmail(session?.email)}
+        <TopBar profileTo="/console/settings" roleLine="Staff" name={name} initials={initials} email={maskEmail(session?.email)}
           menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)}
           onSignOut={() => setLogoutOpen(true)} />
         <main id="main" className="data-tables flex-1 p-4 lg:p-8"><ButtonSizeContext.Provider value="sm"><PageIn><Outlet /></PageIn></ButtonSizeContext.Provider></main>
