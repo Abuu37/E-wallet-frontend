@@ -40,7 +40,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
       </button>
       {pos && (
         <div role="menu" style={{ top: pos.top, right: pos.right }} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
-          className="fixed z-50 w-44 rounded-xl border border-line bg-white p-1.5 text-left shadow-xl">
+          className="fixed z-50 w-44 origin-top-right animate-[menu-in_.16s_cubic-bezier(.22,1,.36,1)] rounded-xl border border-line bg-white p-1.5 text-left shadow-xl motion-reduce:animate-none">
           {items.map((item) => (
             <button key={item.label} type="button" role="menuitem" onClick={() => { setPos(null); item.onSelect() }}
               className={`h-9 w-full rounded-lg px-2.5 text-left text-[13px] font-medium hover:bg-slate-50 ${item.tone ? TONE[item.tone] : ''}`}>{item.label}</button>
