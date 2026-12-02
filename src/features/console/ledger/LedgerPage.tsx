@@ -1,5 +1,6 @@
 import { BookOpen, CheckCircle2, Scale, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../../../shared/api/client'
 import { useApi } from '../../../shared/api/useApi'
 import { downloadCsv } from '../../../shared/lib/csv'
@@ -8,10 +9,8 @@ import { formatTzs } from '../../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { DateField, ExportButton, FilterBar, KpiRow, PageHeader, SearchField, SelectField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { typeLabel, type Entry } from './ledgerTypes'
 
-interface Line { accountName: string | null; accountNumber: string | null; accountType: string | null; entryType: 'DEBIT' | 'CREDIT'; amount: number | string }
-interface Entry { reference: string; type: string; description: string; postedBy: string | null; postedAt: string; total: number | string; lines: Line[] }
 interface JournalPage { entries: Entry[]; page: number; size: number; totalElements: number; totalPages: number }
 interface TrialRow { accountType: string; label: string; side: 'ASSET' | 'LIABILITY'; accounts: number; debits: number | string; credits: number | string; balance: number | string }
 interface TrialBalance {
@@ -21,8 +20,7 @@ interface TrialBalance {
 
 const TYPES = ['CASH_IN', 'CASH_OUT', 'TRANSFER', 'BANK_TOPUP', 'BANK_WITHDRAW', 'BANK_WITHDRAW_REVERSAL', 'FLOAT_BANK_TOPUP', 'FLOAT_BANK_WITHDRAW', 'COMMISSION_BANK_WITHDRAW',
   'MINT_FLOAT', 'TOPUP_FLOAT', 'AGENT_WITHDRAW', 'TOPUP_COMMISSION', 'COMMISSION_SETTLE', 'TREASURY_SWEEP', 'TREASURY_ADJUSTMENT', 'TRANSFER_REVERSAL']
-const typeLabel = (t: string) => t.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())
-const PAGE = 15
+const PAGE = 10
 type Tab = 'journal' | 'trial'
 
 /** The ledger book: every posted journal entry, and the trial balance with the bank reconciliation. Read only. */
@@ -49,7 +47,7 @@ function Journal() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [page, setPage] = useState(0)
-  const [open, setOpen] = useState<Entry | null>(null)
+  const navigate = useNavigate()
   useEffect(() => { const t = window.setTimeout(() => { setQ(search.trim()); setPage(0) }, 300); return () => window.clearTimeout(t) }, [search])
   const reset = (set: (v: string) => void) => (v: string) => { set(v); setPage(0) }
   const bad = Boolean(from && to && to < from)
@@ -75,7 +73,7 @@ function Journal() {
                 <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">#</th><th className="font-semibold">Date</th><th className="font-semibold">Reference</th><th className="font-semibold">Type</th><th className="font-semibold">Description</th><th className="font-semibold">Posted by</th><th className="px-5 text-right font-semibold">Amount (TZS)</th></tr></thead>
                 <tbody>
                   {d.entries.map((e, i) => (
-                    <tr key={e.reference} {...rowProps(() => setOpen(e), `Open journal entry ${e.reference}`)}>
+                    <tr key={e.reference} {...rowProps(() => navigate(`/console/ledger/${encodeURIComponent(e.reference)}`), `Open journal entry ${e.reference}`)}>
                       <td className="px-5 py-3 text-muted">{page * PAGE + i + 1}</td>
                       <td className="whitespace-nowrap">{formatDateTime(e.postedAt)}</td>
                       <td className="font-mono text-xs">{e.reference}</td>
@@ -99,40 +97,7 @@ function Journal() {
           </>
         )}
       </TableCard>
-      {open && <EntryPanel entry={open} onClose={() => setOpen(null)} />}
     </>
-  )
-}
-
-function EntryPanel({ entry: e, onClose }: { entry: Entry; onClose: () => void }) {
-  const debit = e.lines.filter((l) => l.entryType === 'DEBIT').reduce((s, l) => s + Number(l.amount), 0)
-  const credit = e.lines.filter((l) => l.entryType === 'CREDIT').reduce((s, l) => s + Number(l.amount), 0)
-  return (
-    <SidePanel open icon={BookOpen} title={e.reference} onClose={onClose}>
-      <div className="mb-4 rounded-2xl bg-surface p-4 text-sm">
-        <b className="block text-base">{typeLabel(e.type)}</b>
-        <span className="text-muted">{e.description}</span>
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"><span>{formatDateTime(e.postedAt)}</span><span>Posted by <b className="font-mono text-ink">{e.postedBy ?? '—'}</b></span></div>
-      </div>
-      <div className="overflow-hidden rounded-2xl border border-line">
-        <table className="w-full text-left text-sm">
-          <thead><tr className="bg-surface text-xs text-muted"><th className="px-4 py-2 font-semibold">Account</th><th className="text-right font-semibold">Debit</th><th className="px-4 text-right font-semibold">Credit</th></tr></thead>
-          <tbody>
-            {e.lines.map((l, i) => (
-              <tr key={i} className="border-t border-line align-top">
-                <td className={`px-4 py-2.5 ${l.entryType === 'CREDIT' ? 'pl-8' : ''}`}><b className="block">{l.accountName ?? '—'}</b><span className="text-xs text-muted">{l.accountType} · <span className="font-mono">{l.accountNumber}</span></span></td>
-                <td className="py-2.5 text-right font-semibold tabular-nums">{l.entryType === 'DEBIT' ? formatTzs(l.amount, { symbol: false }) : ''}</td>
-                <td className="px-4 py-2.5 text-right font-semibold tabular-nums">{l.entryType === 'CREDIT' ? formatTzs(l.amount, { symbol: false }) : ''}</td>
-              </tr>
-            ))}
-            <tr className="border-t-2 border-line bg-surface font-extrabold"><td className="px-4 py-2.5">Total</td><td className="py-2.5 text-right tabular-nums">{formatTzs(debit, { symbol: false })}</td><td className="px-4 py-2.5 text-right tabular-nums">{formatTzs(credit, { symbol: false })}</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p className={`mt-3 flex items-center gap-1.5 text-xs font-semibold ${debit === credit ? 'text-teal-700' : 'text-[#BE123C]'}`}>
-        {debit === credit ? <><CheckCircle2 aria-hidden="true" size={14} /> Balanced: debits equal credits</> : <><TriangleAlert aria-hidden="true" size={14} /> Not balanced</>}
-      </p>
-    </SidePanel>
   )
 }
 

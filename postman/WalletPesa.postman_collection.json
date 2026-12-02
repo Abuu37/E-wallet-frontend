@@ -2642,6 +2642,31 @@
           }
         },
         {
+          "name": "Journal entry by reference",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ledger/journal/:reference",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ledger",
+                "journal",
+                ":reference"
+              ],
+              "variable": [
+                {
+                  "key": "reference",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Needs LEDGER_VIEW. One entry with its debit lines first, then its credit lines. An unknown reference is a 400."
+          }
+        },
+        {
           "name": "Trial balance",
           "request": {
             "method": "GET",

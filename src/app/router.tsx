@@ -37,6 +37,7 @@ const RolesPage = lazy(() => import('../features/console/roles/RolesPage'))
 const TransactionsPage = lazy(() => import('../features/console/transactions/TransactionsPage'))
 const TariffsPage = lazy(() => import('../features/console/tariffs/TariffsPage'))
 const LedgerPage = lazy(() => import('../features/console/ledger/LedgerPage'))
+const LedgerEntryPage = lazy(() => import('../features/console/ledger/LedgerEntryPage'))
 const AuditPage = lazy(() => import('../features/console/audit/AuditPage'))
 
 const CustomerLayout = lazy(() => import('./layouts/CustomerLayout'))
@@ -123,7 +124,10 @@ const router = createBrowserRouter([
             { element: <RequirePermission permission="FLOAT_VIEW" />, children: [{ path: 'treasury', element: <Suspense fallback={fallback}><TreasuryPage /></Suspense> }] },
             { element: <RequirePermission permission="TRANSACTION_VIEW_ALL" />, children: [{ path: 'transactions', element: <Suspense fallback={fallback}><TransactionsPage /></Suspense> }] },
             { element: <RequirePermission permission="CHARGE_VIEW" />, children: [{ path: 'tariffs', element: <Suspense fallback={fallback}><TariffsPage /></Suspense> }] },
-            { element: <RequirePermission permission="LEDGER_VIEW" />, children: [{ path: 'ledger', element: <Suspense fallback={fallback}><LedgerPage /></Suspense> }] },
+            { element: <RequirePermission permission="LEDGER_VIEW" />, children: [
+              { path: 'ledger', element: <Suspense fallback={fallback}><LedgerPage /></Suspense> },
+              { path: 'ledger/:reference', element: <Suspense fallback={fallback}><LedgerEntryPage /></Suspense> },
+            ] },
             { element: <RequirePermission permission="AUDIT_VIEW" />, children: [{ path: 'audit', element: <Suspense fallback={fallback}><AuditPage /></Suspense> }] },
             { element: <RequirePermission permission="ROLE_VIEW" />, children: [{ path: 'roles', element: <Suspense fallback={fallback}><RolesPage /></Suspense> }] },
             { element: <RequirePermission permission="USER_VIEW" />, children: [
