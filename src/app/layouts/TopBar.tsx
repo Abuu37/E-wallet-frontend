@@ -1,10 +1,12 @@
 import { Bell, ChevronDown, LogOut, Menu, Settings, X } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 export interface NotificationItem { id: string; title: string; body: string; when: string; href?: string; tone?: 'in' | 'out' | 'info' }
 
 interface TopBarProps {
+  /** A small pill before the Sandbox badge, e.g. the agent's till number. */
+  badge?: ReactNode
   /** e.g. "Agent · Mrema Shop · 378418" */
   roleLine: string
   /** Shown in the profile button on wide screens. */
@@ -29,7 +31,7 @@ function greeting(): string {
 }
 
 /** The sticky header shared by the staff console and the agent portal (design: greeting, Sandbox badge, bell, profile). */
-export function TopBar({ roleLine, name, initials, email, settingsTo, notifications = [], readIds = [], onMarkRead, menuOpen, onToggleMenu, onSignOut }: TopBarProps) {
+export function TopBar({ badge, roleLine, name, initials, email, settingsTo, notifications = [], readIds = [], onMarkRead, menuOpen, onToggleMenu, onSignOut }: TopBarProps) {
   const [bellOpen, setBellOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const unread = notifications.filter((n) => !readIds.includes(n.id))
@@ -44,6 +46,7 @@ export function TopBar({ roleLine, name, initials, email, settingsTo, notificati
         <span className="truncate text-[17px] font-bold">{greeting()}, {name.split(' ')[0]}</span>
         <span className="truncate text-[13px] text-muted">{roleLine} · {today}</span>
       </div>
+      {badge}
       <span title="Plaid runs in Sandbox: test identities and test banks, no real money"
         className="hidden h-[30px] items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 text-xs font-bold text-orange-800 sm:inline-flex">
         <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-orange-600" /> Sandbox · demo money

@@ -1,6 +1,7 @@
-import { ArrowDownToLine, Coins, Droplet, LayoutGrid, List, Settings } from 'lucide-react'
+import { ArrowDownToLine, Check, Coins, Droplet, LayoutGrid, List, Settings, Store } from 'lucide-react'
 import { ButtonSizeContext } from '../../shared/ui/buttonSize'
 import { useState } from 'react'
+import { toast } from '../../shared/ui/toast'
 import { Outlet } from 'react-router-dom'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
@@ -28,6 +29,12 @@ export default function AgentLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
   const identity = useApi<Identity>((signal) => api('/agent/dashboard/overview', { signal }), [])
+  const till = useApi<{ tillNumber?: string }>((signal) => api('/agents/profile', { signal }), []).data?.tillNumber
+  const [copied, setCopied] = useState(false)
+  async function copyTill() {
+    if (!till) return
+    try { await navigator.clipboard.writeText(till); setCopied(true); window.setTimeout(() => setCopied(false), 1500) } catch { toast.error('Could not copy') }
+  }
 
   const business = identity.data?.agentProfile.businessName ?? 'Agent'
   const code = identity.data?.agentProfile.agentCode
@@ -46,7 +53,12 @@ export default function AgentLayout() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar roleLine={`Agent · ${business}${code ? ` · ${code}` : ''}`} name={business} initials={initials} email={maskEmail(session?.email)}
+        <TopBar badge={till ? (
+          <button type="button" onClick={() => void copyTill()} title="Your till number: customers type it to withdraw cash. Click to copy."
+            className="hidden h-[30px] items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-800 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 sm:inline-flex">
+            {copied ? <Check aria-hidden="true" size={13} /> : <Store aria-hidden="true" size={13} />} Till <span className="font-mono tracking-wide">{till}</span>
+          </button>
+        ) : undefined} roleLine={`Agent · ${business}${code ? ` · ${code}` : ''}`} name={business} initials={initials} email={maskEmail(session?.email)}
           settingsTo="/agent/settings" menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)}
           onSignOut={() => setLogoutOpen(true)} />
         <main id="main" className="data-tables flex-1 px-4 py-6 lg:px-8"><ButtonSizeContext.Provider value="sm"><PageIn><Outlet /></PageIn></ButtonSizeContext.Provider></main>
