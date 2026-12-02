@@ -19,11 +19,11 @@ const NAV: NavItem[] = [
   { to: '/console/treasury', label: 'Treasury', permission: 'TREASURY_VIEW', icon: Vault },
   { to: '/console/customers', label: 'Customers', permission: 'CUSTOMER_RECORDS_VIEW', icon: Users },
   { to: '/console/agents', label: 'Agents', permission: 'AGENT_RECORDS_VIEW', icon: Store },
+  { to: '/console/staff', label: 'Staff', permission: 'STAFF_VIEW', icon: UserCog },
   { to: '/console/transactions', label: 'Transactions', permission: 'TRANSACTION_VIEW_ALL', icon: List },
   { to: '/console/ledger', label: 'Ledger', permission: 'LEDGER_VIEW', icon: BookOpen },
   { to: '/console/tariffs', label: 'Tariffs', permission: 'TARIFF_VIEW', icon: Tag },
   { to: '/console/roles', label: 'Roles & access', permission: 'ROLE_VIEW', icon: KeyRound },
-  { to: '/console/staff', label: 'Staff', permission: 'STAFF_VIEW', icon: UserCog },
   { to: '/console/audit', label: 'Audit log', permission: 'AUDIT_VIEW', icon: ScrollText },
   { to: '/console/settings', label: 'Settings', icon: Settings },
 ]
