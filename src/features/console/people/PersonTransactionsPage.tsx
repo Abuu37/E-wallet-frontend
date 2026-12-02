@@ -114,7 +114,7 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
         <span>{p?.name ?? '…'}</span><span aria-hidden="true">/</span><b className="text-ink">Transactions</b>
       </nav>
 
-      <section aria-label="Person" className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-line bg-white p-5">
+      <section aria-label="Person" className="flex flex-wrap items-center justify-between gap-5 border border-line bg-white p-5">
         {person.error && !p ? <ErrorState error={person.error} onRetry={person.reload} /> : (
           <>
             <div className="flex min-w-0 items-center gap-4">
@@ -129,10 +129,10 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               {p?.balances.map(([label, value]) => (
-                <div key={label} className="flex min-w-36 flex-col rounded-xl border border-line px-4 py-2.5"><span className="text-xs font-semibold text-muted">{label}</span><b className="text-lg tabular-nums">{value}</b></div>
+                <div key={label} className="flex min-w-36 flex-col rounded-xl border border-brand bg-brand px-4 py-2.5 text-white"><span className="text-xs font-semibold text-blue-100">{label}</span><b className="text-lg tabular-nums">{value}</b></div>
               ))}
-              <Link to={listPath} className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-bold text-ink no-underline hover:bg-slate-50">
-                <ArrowLeft aria-hidden="true" size={16} />Back to {listLabel.toLowerCase()}
+              <Link to={listPath} className="group inline-flex h-9 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-bold text-ink no-underline transition-colors hover:border-brand hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
+                <ArrowLeft aria-hidden="true" size={16} className="transition-transform duration-200 group-hover:-translate-x-1" />Back to {listLabel.toLowerCase()}
               </Link>
             </div>
           </>
@@ -140,28 +140,28 @@ export default function PersonTransactionsPage({ kind }: { kind: Kind }) {
       </section>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Totals">
-        <div className="flex items-start justify-between rounded-2xl border border-line bg-white p-5">
+        <div className="flex items-start justify-between border border-line bg-white p-5">
           <div className="flex min-w-0 flex-col gap-1"><span className="text-[13px] font-semibold text-muted">Transactions</span><span className="truncate text-xl font-extrabold tabular-nums">{d ? d.total.toLocaleString('en-US') : '—'}</span></div>
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><ArrowLeftRight aria-hidden="true" size={21} /></span>
         </div>
-        <div className="flex items-start justify-between rounded-2xl border border-line bg-white p-5">
+        <div className="flex items-start justify-between border border-line bg-white p-5">
           <div className="flex min-w-0 flex-col gap-1"><span className="text-[13px] font-semibold text-muted">Money in</span><span className="truncate text-xl font-extrabold tabular-nums text-teal-700">{d ? `+ ${formatTzs(d.moneyIn)}` : '—'}</span></div>
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><ArrowDownLeft aria-hidden="true" size={21} /></span>
         </div>
-        <div className="flex items-start justify-between rounded-2xl border border-line bg-white p-5">
+        <div className="flex items-start justify-between border border-line bg-white p-5">
           <div className="flex min-w-0 flex-col gap-1"><span className="text-[13px] font-semibold text-muted">Money out</span><span className="truncate text-xl font-extrabold tabular-nums text-rose-700">{d ? `- ${formatTzs(d.moneyOut)}` : '—'}</span></div>
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700"><ArrowUpRight aria-hidden="true" size={21} /></span>
         </div>
       </div>
 
-      <FilterBar label="Filter these transactions" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); clearFilters() }}>
+      <FilterBar square label="Filter these transactions" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); clearFilters() }}>
         <SearchField id="p-q" value={search} onChange={reset(setSearch)} placeholder="Search by ID, name or account number" />
         <ColumnSelect id="p-type" label="Type" allLabel="All types" options={typeOptions} selected={cf.values.type ?? []} onChange={(v) => setFilter('type', v)} />
         <ColumnSelect id="p-status" label="Status" allLabel="All statuses" options={STATUS_OPTIONS} selected={cf.values.status ?? []} onChange={(v) => setFilter('status', v)} />
         <ColumnDate id="p-date" label="Date" range={cf.ranges.date ?? NO_RANGE} onChange={(r) => setFilterRange('date', r)} />
       </FilterBar>
 
-      <TableCard title={p ? `Transactions of ${p.name}` : 'Transactions'} icon={ArrowLeftRight} action={<ExportButton disabled={rows.length === 0} onClick={() => exportTxCsv(`${(p?.code ?? 'person').replace(/\s+/g, '-')}-transactions.csv`, rows)} />}>
+      <TableCard square title={p ? `Transactions of ${p.name}` : 'Transactions'} icon={ArrowLeftRight} action={<ExportButton disabled={rows.length === 0} onClick={() => exportTxCsv(`${(p?.code ?? 'person').replace(/\s+/g, '-')}-transactions.csv`, rows)} />}>
         {tx.loading && !d ? <LoadingState /> : tx.error && !d ? <ErrorState error={tx.error} onRetry={tx.reload} /> : (
           <>
             <div className="overflow-x-auto">

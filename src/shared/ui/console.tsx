@@ -36,9 +36,9 @@ export function KpiRow({ items }: { items: Kpi[] }) {
 }
 
 /** Filter bar above a table. `active` shows the Clear button. */
-export function FilterBar({ label, active, onClear, children }: { label: string; active: boolean; onClear: () => void; children: ReactNode }) {
+export function FilterBar({ label, active, onClear, children, square }: { label: string; active: boolean; onClear: () => void; children: ReactNode; /** Sharp corners instead of rounded ones. */ square?: boolean }) {
   return (
-    <div role="search" aria-label={label} className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4">
+    <div role="search" aria-label={label} className={`flex flex-wrap items-end gap-3 ${square ? '' : 'rounded-2xl'} border border-line bg-white p-4`}>
       {children}
       {active && <Button variant="ghost" onClick={onClear}>Clear</Button>}
     </div>
