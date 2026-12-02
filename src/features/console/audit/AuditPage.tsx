@@ -1,4 +1,4 @@
-import { CalendarDays, Crosshair, GitCompare, Globe, Layers, MessageSquare, ScrollText, UserRound } from 'lucide-react'
+import { CalendarDays, CheckCircle2, Clock, Crosshair, FileText, GitCompare, Globe, KeyRound, Layers, MessageSquare, Pencil, PlusCircle, ScrollText, Store, UserCog, UserRound, Users, Vault, XCircle, type LucideIcon } from 'lucide-react'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { columnMatches, inDateRange, useColumnFilters } from '../../../shared/lib/columnFilters'
 import { ColumnDate, ColumnSelect, SortHeader } from '../../../shared/ui/ColumnFilter'
@@ -8,7 +8,7 @@ import { useApi } from '../../../shared/api/useApi'
 import { downloadCsv } from '../../../shared/lib/csv'
 import { formatDate, formatDateTime, formatTime } from '../../../shared/lib/dates'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui/controls'
-import { ExportButton, FilterBar, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
+import { ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
 import { DetailCard, DetailRow, SidePanel } from '../../../shared/ui/SidePanel'
 
@@ -36,6 +36,30 @@ const ACTION_LABEL: Record<string, string> = {
   TREASURY_REQUEST_REJECT: 'Rejected a treasury request',
   AGENT_STATUS_CHANGE: 'Changed an agent status',
   CUSTOMER_STATUS_CHANGE: 'Changed a customer status',
+  STAFF_ROLE_CHANGE: 'Changed a staff role',
+  AGENT_ONBOARD: 'Onboarded an agent',
+  AGENT_PIN_RESET: 'Reset an agent PIN',
+}
+
+/** One colour and icon per module, so a glance tells roles from agents from treasury. */
+const MODULE_STYLE: Record<string, { icon: LucideIcon; tone: string }> = {
+  ROLE: { icon: KeyRound, tone: 'bg-violet-50 text-violet-800' },
+  AGENT: { icon: Store, tone: 'bg-blue-50 text-blue-800' },
+  CUSTOMER: { icon: Users, tone: 'bg-indigo-50 text-indigo-800' },
+  STAFF: { icon: UserCog, tone: 'bg-amber-50 text-amber-800' },
+  TREASURY_REQUEST: { icon: Vault, tone: 'bg-teal-50 text-teal-800' },
+  TREASURY_OPERATION: { icon: Vault, tone: 'bg-teal-50 text-teal-800' },
+}
+const moduleStyle = (m: string) => MODULE_STYLE[m] ?? { icon: Layers, tone: 'bg-slate-100 text-slate-700' }
+
+/** The kind of action sets the icon: approvals are green, rejections red, new things blue, resets amber. */
+function actionStyle(a: string): { icon: LucideIcon; tone: string } {
+  if (a.includes('APPROVE')) return { icon: CheckCircle2, tone: 'bg-teal-50 text-teal-700' }
+  if (a.includes('REJECT')) return { icon: XCircle, tone: 'bg-rose-50 text-rose-700' }
+  if (a.includes('CREATE') || a.includes('ONBOARD')) return { icon: PlusCircle, tone: 'bg-blue-50 text-brand' }
+  if (a.includes('RESET')) return { icon: KeyRound, tone: 'bg-amber-50 text-amber-700' }
+  if (a.includes('CHANGE') || a.includes('UPDATE')) return { icon: Pencil, tone: 'bg-slate-100 text-slate-700' }
+  return { icon: FileText, tone: 'bg-slate-100 text-slate-700' }
 }
 const moduleLabel = (m: string) => MODULE_LABEL[m] ?? m.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())
 const actionLabel = (a: string) => ACTION_LABEL[a] ?? a.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())
@@ -64,6 +88,16 @@ const SORT: Record<string, (e: Entry) => string | number | null> = {
   when: (e) => Date.parse(e.createdAt), staff: (e) => e.actorName, module: (e) => moduleLabel(e.module), action: (e) => actionLabel(e.action), target: (e) => targetOf(e),
 }
 
+function ModuleBadge({ module }: { module: string }) {
+  const { icon: Icon, tone } = moduleStyle(module)
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}><Icon aria-hidden="true" size={13} />{moduleLabel(module)}</span>
+}
+
+function ActionIcon({ action }: { action: string }) {
+  const { icon: Icon, tone } = actionStyle(action)
+  return <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone}`}><Icon size={16} /></span>
+}
+
 export default function AuditPage() {
   const [search, setSearch] = useState('')
   const cf = useColumnFilters()
@@ -86,6 +120,9 @@ export default function AuditPage() {
       && (!q || [e.actorName, actionLabel(e.action), targetOf(e), e.reason].some((v) => v?.toLowerCase().includes(q))))
   }, [all, search, cf.values, cf.ranges])
   const rows = sortRows(filtered, sort.sort, SORT)
+  const todayKey = new Date().toDateString()
+  const todayCount = all.filter((e) => new Date(e.createdAt).toDateString() === todayKey).length
+  const lastAt = all.length ? all.reduce((a, b) => (Date.parse(a.createdAt) > Date.parse(b.createdAt) ? a : b)).createdAt : null
   const moduleOptions: [string, string][] = modules.map((m) => [m, moduleLabel(m)])
   const staffOptions: [string, string][] = people.map((p) => [p, p])
 
@@ -95,7 +132,14 @@ export default function AuditPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Audit log" subtitle="Every staff action and status change: who, what, before and after, when. Entries cannot be edited or deleted." />
+      <PageHeader title="Audit log" subtitle="Who did what, and when. Entries cannot be edited or deleted." />
+
+      <KpiRow items={[
+        { label: 'Entries', value: all.length.toLocaleString('en-US'), sub: 'recorded so far', icon: ScrollText },
+        { label: 'Today', value: String(todayCount), sub: 'actions since midnight', icon: CalendarDays },
+        { label: 'Staff involved', value: String(people.length), sub: 'people with an entry', icon: UserRound },
+        { label: 'Last action', value: lastAt ? formatTime(lastAt) : '—', sub: lastAt ? formatDate(lastAt) : 'nothing yet', icon: Clock },
+      ]} />
 
       <FilterBar label="Filter the audit log" active={Boolean(search) || cf.active} onClear={() => { setSearch(''); clearFilters() }}>
         <SearchField id="kf-q" value={search} onChange={reset(setSearch)} placeholder="Search by staff, action, target or reason" />
@@ -114,11 +158,11 @@ export default function AuditPage() {
                   {shown.map((e, i) => (
                     <tr key={e.id} {...rowProps(() => setOpen(e), `Open entry: ${actionLabel(e.action)} by ${e.actorName}`)}>
                       <td className="px-5 py-3 text-muted">{page * PAGE + i + 1}</td>
-                      <td>{formatDate(e.createdAt)} {formatTime(e.createdAt)}<br /><span className="font-mono text-[11px] text-muted">{e.id.slice(0, 8)}</span></td>
+                      <td><b className="block font-semibold">{formatDate(e.createdAt)}</b><span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">{formatTime(e.createdAt)}<span className="rounded bg-slate-100 px-1.5 py-px font-mono text-[10.5px] text-slate-600">{e.id.slice(0, 8)}</span></span></td>
                       <td><PersonCell name={e.actorName} /></td>
-                      <td><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold">{moduleLabel(e.module)}</span></td>
-                      <td className="font-bold">{actionLabel(e.action)}</td>
-                      <td className="px-5">{targetOf(e)}</td>
+                      <td><ModuleBadge module={e.module} /></td>
+                      <td><span className="flex items-center gap-2.5 font-bold"><ActionIcon action={e.action} />{actionLabel(e.action)}</span></td>
+                      <td className="px-5"><span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">{targetOf(e)}</span></td>
                     </tr>
                   ))}
                 </tbody>
