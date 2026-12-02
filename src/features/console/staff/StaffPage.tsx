@@ -1,4 +1,4 @@
-import { Ban, ShieldCheck, UserCog, UserPlus, UserX } from 'lucide-react'
+import { Ban, ShieldCheck, UserCog, UserX } from 'lucide-react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
 import { emailField, fieldError, optionalText, textField, tzPhoneField } from '../../../shared/lib/forms'
@@ -15,15 +15,16 @@ import { useSession } from '../../../shared/auth/context'
 import { ResetPinButton } from '../../../shared/ui/ResetPinButton'
 import { formatDateTime } from '../../../shared/lib/dates'
 import { downloadCsv } from '../../../shared/lib/csv'
-import { maskEmail, maskPhone, toE164Tz } from '../../../shared/lib/phone'
+import { formatPhone, toE164Tz } from '../../../shared/lib/phone'
 import { Button, EmptyState, ErrorState, Field, LoadingState } from '../../../shared/ui/controls'
 import { ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
+import { Modal } from '../../../shared/ui/Modal'
 import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { reportError, toast } from '../../../shared/ui/toast'
 
-interface StaffRow { staffId: string; staffNo: string; firstName: string; middleName: string | null; lastName: string; phoneNumber: string; jobTitle: string; status: string; roleName: string | null }
-interface StaffDetail extends StaffRow { userId: string; email: string; createdAt: string; updatedAt: string }
+interface StaffRow { staffId: string; staffNo: string; firstName: string; middleName: string | null; lastName: string; phoneNumber: string; email: string; jobTitle: string; status: string; roleName: string | null }
+interface StaffDetail extends StaffRow { userId: string; createdAt: string; updatedAt: string }
 
 const STATUS_OPTIONS: [string, string][] = [['ACTIVE', 'Active'], ['SUSPENDED', 'Suspended'], ['DISABLED', 'Disabled']]
 
@@ -83,11 +84,11 @@ export default function StaffPage() {
                 {shown.map((s, i) => (
                   <tr key={s.staffId} {...rowProps(() => setPanel({ kind: 'edit', id: s.staffId }), `Open ${s.firstName} ${s.lastName}`)}>
                     <td className="px-5 py-3 text-muted">{current * PAGE_SIZE + i + 1}</td>
-                    <td><PersonCell name={`${s.firstName} ${s.lastName}`} sub={s.jobTitle} /></td>
+                    <td><PersonCell name={`${s.firstName} ${s.lastName}`} sub={s.email} /></td>
                     <td className="font-mono text-xs">{s.staffNo}</td>
                     <td>{s.jobTitle}</td>
                     <td><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold">{s.roleName ?? '—'}</span></td>
-                    <td className="tabular-nums">{maskPhone(s.phoneNumber)}</td>
+                    <td className="tabular-nums">{formatPhone(s.phoneNumber)}</td>
                     <td><StatusBadge status={s.status} label={s.status.charAt(0) + s.status.slice(1).toLowerCase()} /></td>
                     <td className="px-5 text-center"><RowMenu label={`${s.firstName} ${s.lastName}`} items={[{ label: 'View details', onSelect: () => setPanel({ kind: 'edit', id: s.staffId }) }]} /></td>
                   </tr>
@@ -150,8 +151,13 @@ function AddPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void
   }
 
   return (
-    <SidePanel open icon={UserPlus} title="Add staff member" onClose={onClose}>
-      <form onSubmit={f.handleSubmit} noValidate className="flex flex-col gap-3.5">
+    <Modal open title="Add staff member" onClose={onClose} width={560}
+      subtitle="A one-time PIN is emailed to the new staff member and must be changed at first sign-in."
+      footer={<>
+        <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button type="submit" form="add-staff-form" loading={busy} disabled={f.submitCount > 0 && !f.isValid}>Add staff member</Button>
+      </>}>
+      <form id="add-staff-form" onSubmit={f.handleSubmit} noValidate className="flex flex-col gap-3.5">
         <div className="grid grid-cols-2 gap-3">
           <Field label="First name" required {...tx('firstName')} />
           <Field label="Last name" required {...tx('lastName')} />
@@ -161,10 +167,8 @@ function AddPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void
         <Field label="Phone" inputMode="tel" hint="+255 is added automatically" required {...tx('phone')} />
         <Field label="Job title" required {...tx('jobTitle')} />
         {formError && <p role="alert" className="text-sm font-medium text-[#BE123C]">{formError}</p>}
-        <Button type="submit" block loading={busy} disabled={f.submitCount > 0 && !f.isValid}>Add staff member</Button>
-        <p className="text-xs text-muted">A one-time PIN is emailed to the new staff member and must be changed at first sign-in.</p>
       </form>
-    </SidePanel>
+    </Modal>
   )
 }
 
@@ -202,8 +206,8 @@ function EditPanel({ id, canEdit, onClose, onDone }: { id: string; canEdit: bool
           <StatusBadge status={d.status} />
           {/* Identity fields are read-only: they cannot change after onboarding. */}
           <DetailRow label="Staff number">{d.staffNo}</DetailRow>
-          <DetailRow label="Email">{maskEmail(d.email)}</DetailRow>
-          <DetailRow label="Phone">{maskPhone(d.phoneNumber)}</DetailRow>
+          <DetailRow label="Email"><span className="break-all">{d.email}</span></DetailRow>
+          <DetailRow label="Phone">{formatPhone(d.phoneNumber)}</DetailRow>
           <DetailRow label="Added">{formatDateTime(d.createdAt)}</DetailRow>
           <Field label="First name" required {...ex('firstName')} />
           <Field label="Middle name (optional)" {...ex('middleName')} />
@@ -220,6 +224,6 @@ function EditPanel({ id, canEdit, onClose, onDone }: { id: string; canEdit: bool
 
 function exportCsv(rows: StaffRow[]) {
   downloadCsv('staff.csv',
-    ['Staff number', 'Staff member', 'Job title', 'Role', 'Phone', 'Status'],
-    rows.map((s) => [s.staffNo, `${s.firstName} ${s.lastName}`, s.jobTitle, s.roleName, maskPhone(s.phoneNumber), s.status]))
+    ['Staff number', 'Staff member', 'Job title', 'Role', 'Phone', 'Email', 'Status'],
+    rows.map((s) => [s.staffNo, `${s.firstName} ${s.lastName}`, s.jobTitle, s.roleName, formatPhone(s.phoneNumber), s.email, s.status]))
 }
