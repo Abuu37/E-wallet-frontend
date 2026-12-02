@@ -54,14 +54,14 @@ function ProfileTab() {
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-4">
-        <section aria-label="You" className="flex items-center gap-4 rounded-2xl bg-brand-dark p-5 text-white">
+        <section aria-label="You" className="flex items-center gap-4 rounded-2xl border border-line bg-white p-5">
           <Avatar name={p.fullName} size={64} />
           <div className="flex min-w-0 flex-col gap-1">
             <b className="truncate text-xl leading-tight">{p.fullName}</b>
-            <span className="text-sm text-blue-100">{p.jobTitle ?? '—'}</span>
+            <span className="text-sm text-muted">{p.jobTitle ?? '—'}</span>
             <span className="mt-1 flex flex-wrap gap-2 text-xs font-bold">
-              <span className="rounded-full bg-white/15 px-2.5 py-1">{roleLabel}</span>
-              <span className="rounded-full bg-white/15 px-2.5 py-1 font-mono">{p.staffNo}</span>
+              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-brand-dark">{roleLabel}</span>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-slate-700">{p.staffNo}</span>
             </span>
           </div>
         </section>
