@@ -245,7 +245,7 @@ function StatusPanel({ agent, canUpdate, onClose, onDone }: { agent: AgentRow; c
   const [error, setError] = useState<string | null>(null)
   const rf = useFormik({ initialValues: { reason: '' }, validationSchema: yup.object({ reason: textField('A reason', 3, 255) }), validateOnMount: true, onSubmit: (v) => submit(v.reason) })
   // The list does not carry the email; the single-agent endpoint does.
-  const detail = useApi<{ email: string }>((signal) => api(`/agents/${agent.agentId}`, { signal }), [agent.agentId])
+  const detail = useApi<{ email: string; tillNumber?: string }>((signal) => api(`/agents/${agent.agentId}`, { signal }), [agent.agentId])
 
   async function submit(reason: string) {
     setBusy(true); setError(null)
@@ -269,6 +269,7 @@ function StatusPanel({ agent, canUpdate, onClose, onDone }: { agent: AgentRow; c
       <DetailRow label="Phone">{formatPhone(agent.phone)}</DetailRow>
       <DetailRow label="Email">{detail.data?.email ?? '—'}</DetailRow>
       <DetailRow label="Location">{[agent.districtName, agent.regionName].filter(Boolean).join(', ') || '—'}</DetailRow>
+      <DetailRow label="Till number"><span className="font-mono">{detail.data?.tillNumber ?? '—'}</span></DetailRow>
       <DetailRow label="Float account">{agent.floatAccount?.accountNumber ?? '—'}</DetailRow>
       <DetailRow label="Float balance">{formatTzs(agent.floatAccount?.balance)}</DetailRow>
       <DetailRow label="Commission balance">{formatTzs(agent.commissionAccount?.balance)}</DetailRow>

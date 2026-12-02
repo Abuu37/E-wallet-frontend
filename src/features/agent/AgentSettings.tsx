@@ -20,6 +20,7 @@ import type { AgentOverview } from './AgentHome'
 
 interface Profile {
   agentNumber: string
+  tillNumber?: string
   firstName: string
   middleName: string | null
   lastName: string
@@ -74,16 +75,16 @@ function ProfileTab() {
   const p = profile.data!
 
   async function copy() {
-    try { await navigator.clipboard.writeText(p.agentNumber); setCopied(true); window.setTimeout(() => setCopied(false), 1800) } catch { toast.error('Could not copy') }
+    try { await navigator.clipboard.writeText(p.tillNumber ?? p.agentNumber); setCopied(true); window.setTimeout(() => setCopied(false), 1800) } catch { toast.error('Could not copy') }
   }
 
   return (
     <>
       <section aria-label="Agent number" className="flex flex-wrap items-center gap-4 rounded-2xl bg-ink p-5 text-white">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-sm font-bold text-slate-400">Your agent number</span>
-          <b className="font-mono text-3xl tracking-wider">{p.agentNumber}</b>
-          <span className="text-[13px] text-slate-400">Customers will use this to find you when customer withdrawals launch. They approve with their own PIN, never yours.</span>
+          <span className="text-sm font-bold text-slate-400">Your till number</span>
+          <b className="font-mono text-3xl tracking-wider">{p.tillNumber ?? p.agentNumber}</b>
+          <span className="text-[13px] text-slate-400">Customers type this number to withdraw cash from you. They approve with their own PIN, never yours. Agent number: {p.agentNumber}.</span>
         </div>
         <Button variant="secondary" onClick={() => void copy()}>{copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}{copied ? 'Copied' : 'Copy'}</Button>
       </section>
