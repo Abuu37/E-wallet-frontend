@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarDays, Coins, Droplet, Receipt } from 'lucide-react'
+import { ArrowLeftRight, CalendarDays, Coins, Droplet, Plus, Receipt } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { sortRows, useSort } from '../../shared/lib/sorting'
 import { SortHeader } from '../../shared/ui/ColumnFilter'
@@ -24,8 +24,8 @@ const HEALTH_TONE: Record<string, string> = { HEALTHY: 'bg-teal-50 text-teal-800
 const TYPE_CHIP = (type: string) => (type === 'CASH_IN' || type.endsWith('TOPUP') ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-ink')
 const TYPE_TEXT = (type: string) => (type === 'CASH_IN' ? 'Cash-in' : type === 'CASH_OUT' ? 'Withdrawal' : txLabel(type))
 
-const BTN_PRIMARY = 'inline-flex h-9 items-center rounded-full bg-brand px-4 text-sm font-bold text-white no-underline hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300'
-const BTN_SECONDARY = 'inline-flex h-9 items-center rounded-full border border-slate-300 bg-white px-4 text-sm font-bold text-ink no-underline hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200'
+const BTN_PRIMARY = 'inline-flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-bold text-white no-underline hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300'
+const BTN_SECONDARY = 'inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 text-sm font-bold text-ink no-underline transition-colors hover:border-brand hover:bg-blue-50 hover:text-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200'
 
 const SORT: Record<string, (t: AgentOverview['recentTransactions'][number]) => string | number | null> = {
   time: (t) => Date.parse(t.createdAt), type: (t) => t.type, from: (t) => t.fromName, to: (t) => t.toName, amount: (t) => Number(t.amount),
@@ -50,8 +50,8 @@ export default function AgentHome() {
           <h1 className="text-2xl font-extrabold tracking-tight">Dashboard</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/agent/float" className={BTN_SECONDARY}>Top up float</Link>
-          <Link to="/agent/cash-in" className={BTN_PRIMARY}>New cash-in</Link>
+          <Link to="/agent/float" className={BTN_SECONDARY}><Plus aria-hidden="true" size={16} />Top up float</Link>
+          <Link to="/agent/cash-in" className={BTN_PRIMARY}><Plus aria-hidden="true" size={16} />New cash-in</Link>
         </div>
       </div>
 

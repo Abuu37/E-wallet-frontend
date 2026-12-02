@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Clock, Receipt } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Clock, Plus, Receipt } from 'lucide-react'
 import { sortRows, useSort } from '../../shared/lib/sorting'
 import { SortHeader } from '../../shared/ui/ColumnFilter'
 import { RowMenu } from '../../shared/ui/RowMenu'
@@ -54,7 +54,7 @@ export default function AgentTransactions() {
   return (
     <div className="flex flex-col gap-5 tabular-nums">
       <PageHeader title="Transactions" subtitle="Cash-ins, withdrawals, float top-ups and money sent to your bank."
-        action={<div className="flex flex-wrap items-center gap-2"><MyStatementButton choose surface="Agent portal" from={date} to={date} /><Link to="/agent/cash-in" className="inline-flex h-9 items-center rounded-full bg-brand px-4 text-sm font-bold text-white no-underline hover:bg-brand-dark">New cash-in</Link></div>} />
+        action={<div className="flex flex-wrap items-center gap-2"><MyStatementButton choose surface="Agent portal" from={date} to={date} /><Link to="/agent/cash-in" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-bold text-white no-underline hover:bg-brand-dark"><Plus aria-hidden="true" size={16} />New cash-in</Link></div>} />
 
       <KpiRow items={[
         { label: 'Total transactions', value: String(k.totalCount), sub: 'all time', icon: ArrowLeftRight },
