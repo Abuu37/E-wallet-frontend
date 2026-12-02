@@ -25,7 +25,7 @@ export default function LedgerEntryPage() {
 
       {state.loading && !e ? <LoadingState /> : state.error && !e ? <ErrorState error={state.error} onRetry={state.reload} /> : e && (
         <>
-          <section aria-label="Entry" className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-line bg-white p-5">
+          <section aria-label="Entry" className="flex flex-wrap items-center justify-between gap-5 border border-line bg-white p-5">
             <div className="flex min-w-0 items-center gap-4">
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-sm"><BookOpen aria-hidden="true" size={26} /></span>
               <div className="flex min-w-0 flex-col gap-1">
@@ -38,19 +38,19 @@ export default function LedgerEntryPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex min-w-36 flex-col rounded-xl border border-line px-4 py-2.5"><span className="text-xs font-semibold text-muted">Entry amount</span><b className="text-lg tabular-nums">{formatTzs(e.total)}</b></div>
-              <Link to="/console/ledger" className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-bold text-ink no-underline hover:bg-slate-50">
-                <ArrowLeft aria-hidden="true" size={16} />Back to ledger
+              <div className="flex min-w-36 flex-col rounded-xl border border-brand bg-brand px-4 py-2.5 text-white"><span className="text-xs font-semibold text-blue-100">Entry amount</span><b className="text-lg tabular-nums">{formatTzs(e.total)}</b></div>
+              <Link to="/console/ledger" className="group inline-flex h-9 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-bold text-ink no-underline transition-colors hover:border-brand hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
+                <ArrowLeft aria-hidden="true" size={16} className="transition-transform duration-200 group-hover:-translate-x-1" />Back to ledger
               </Link>
             </div>
           </section>
 
-          <section aria-label="Description" className="flex items-start gap-3 rounded-2xl border border-line bg-white p-5 text-sm">
+          <section aria-label="Description" className="flex items-start gap-3 border border-line bg-white p-5 text-sm">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Hash aria-hidden="true" size={17} /></span>
             <div className="flex flex-col gap-0.5"><span className="text-[13px] font-semibold text-muted">Description</span><b className="text-[15px]">{e.description}</b></div>
           </section>
 
-          <TableCard title="Debit and credit lines" icon={BookOpen}>
+          <TableCard title="Debit and credit lines" icon={BookOpen} square>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">Account name</th><th className="font-semibold">Account type</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Debit (TZS)</th><th className="px-5 text-right font-semibold">Credit (TZS)</th></tr></thead>
