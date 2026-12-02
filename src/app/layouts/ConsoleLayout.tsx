@@ -58,7 +58,7 @@ export default function ConsoleLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar profileTo="/console/settings" roleLine="Staff" name={name} initials={initials} email={maskEmail(session?.email)}
+        <TopBar profileTo="/console/settings" roleLine="Staff" name={name} initials={initials}
           menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)}
           onSignOut={() => setLogoutOpen(true)} />
         <main id="main" className="data-tables flex-1 p-4 lg:p-8"><ButtonSizeContext.Provider value="sm"><PageIn><Outlet /></PageIn></ButtonSizeContext.Provider></main>

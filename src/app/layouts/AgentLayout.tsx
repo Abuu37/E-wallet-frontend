@@ -59,7 +59,7 @@ export default function AgentLayout() {
             className="hidden h-[30px] items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-800 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 sm:inline-flex">
             {copied ? <Check aria-hidden="true" size={13} /> : <Store aria-hidden="true" size={13} />} Till <span className="font-mono tracking-wide">{till}</span>
           </button>
-        ) : undefined} roleLine={`Agent · ${business}${code ? ` · ${code}` : ''}`} name={business} initials={initials} email={maskEmail(session?.email)}
+        ) : undefined} roleLine={`Agent · ${business}${code ? ` · ${code}` : ''}`} name={business} initials={initials}
           settingsTo="/agent/settings" menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)}
           onSignOut={() => setLogoutOpen(true)} />
         <main id="main" className="data-tables flex-1 px-4 py-6 lg:px-8"><ButtonSizeContext.Provider value="sm"><PageIn><Outlet /></PageIn></ButtonSizeContext.Provider></main>

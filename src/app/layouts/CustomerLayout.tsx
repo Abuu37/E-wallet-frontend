@@ -64,7 +64,7 @@ export default function CustomerLayout() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar roleLine="Customer" name={name} initials={initials} email={maskEmail(session?.email)} settingsTo="/app/settings" notifications={notifications} readIds={readIds} onMarkRead={markRead}
+        <TopBar roleLine="Customer" name={name} initials={initials} settingsTo="/app/settings" notifications={notifications} readIds={readIds} onMarkRead={markRead}
           menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)} onSignOut={() => setLogoutOpen(true)} />
         <main id="main" className="mx-auto w-full max-w-[1100px] flex-1 px-4 py-6 lg:px-8"><PageIn><Outlet /></PageIn></main>
       </div>
