@@ -68,6 +68,18 @@ function Line({ icon: Icon, tone, label, value, strong }: { icon: LucideIcon; to
   )
 }
 
+/** The drawer header icon: coloured by the kind of transaction. */
+export function TxIcon({ type }: { type: string }) {
+  const th = themeOf(type)
+  const Icon = th.icon
+  return <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${th.hero} text-white shadow-sm`}><Icon aria-hidden="true" size={22} /></span>
+}
+
+/** The line under the drawer title: the kind of transaction as a pill, then the date. */
+export function TxMeta({ typeLabel, createdAt }: { typeLabel: string; createdAt: string }) {
+  return <span className="flex items-center gap-1.5 text-xs font-semibold text-muted"><span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{typeLabel}</span>{formatDateTime(createdAt)}</span>
+}
+
 /** The body of the transaction drawer: coloured top card, From and To cards, the money lines and the reference. */
 export function TxDrawerBody({ tx, typeLabel, commissionLabel }: { tx: TxDrawerData; typeLabel: string; commissionLabel: string }) {
   const th = themeOf(tx.type)
@@ -108,7 +120,7 @@ export function TxDrawerBody({ tx, typeLabel, commissionLabel }: { tx: TxDrawerD
   )
 }
 
-/** Copy reference, Statement (PDF) and Download receipt (PDF), the footer of the transaction drawer. */
+/** Copy reference, Receipt (PDF) and Statement (PDF), the footer of the transaction drawer. */
 export function TxDrawerFooter({ reference, receipt, surface }: { reference: string; receipt: () => Promise<ReceiptData>; surface: string }) {
   const [saving, setSaving] = useState(false)
   async function copy() {
@@ -124,8 +136,8 @@ export function TxDrawerFooter({ reference, receipt, surface }: { reference: str
   return (
     <div className="flex flex-wrap gap-2">
       <Button variant="secondary" onClick={() => void copy()}><Copy aria-hidden="true" size={16} /> Copy reference</Button>
+      <Button loading={saving} onClick={() => void download()}><Download aria-hidden="true" size={16} /> Receipt</Button>
       <StatementButton reference={reference} surface={surface} />
-      <Button loading={saving} onClick={() => void download()}><Download aria-hidden="true" size={16} /> Download receipt (PDF)</Button>
     </div>
   )
 }

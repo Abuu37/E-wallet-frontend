@@ -67,7 +67,7 @@ export function SidePanel(props: SidePanelProps) {
       <button type="button" aria-label="Close panel" tabIndex={-1} onClick={requestClose}
         className={`absolute inset-0 bg-black/40 motion-reduce:animate-none ${leaving ? 'animate-[fade-out_.24s_ease-in_forwards]' : 'animate-[fade-in_.3s_ease-out]'}`} />
       <section ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-        className={`relative flex h-full w-full max-w-md flex-col bg-white shadow-2xl outline-none motion-reduce:animate-none ${leaving ? 'pointer-events-none animate-[drawer-out_.26s_cubic-bezier(.4,0,1,1)_forwards]' : 'animate-[drawer-in_.34s_cubic-bezier(.22,1,.36,1)]'}`}>
+        className={`relative flex h-full w-full max-w-lg flex-col bg-white shadow-2xl outline-none motion-reduce:animate-none ${leaving ? 'pointer-events-none animate-[drawer-out_.26s_cubic-bezier(.4,0,1,1)_forwards]' : 'animate-[drawer-in_.34s_cubic-bezier(.22,1,.36,1)]'}`}>
         <header className="flex items-start justify-between gap-3 border-b border-line p-5">
           <div className="flex min-w-0 items-center gap-3.5">
             {leading}
@@ -77,8 +77,8 @@ export function SidePanel(props: SidePanelProps) {
               {meta && <div className="mt-1">{meta}</div>}
             </div>
           </div>
-          <button type="button" aria-label="Close" onClick={requestClose} className="rounded-xl p-2 transition-colors hover:bg-blue-50 hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
-            <X aria-hidden="true" size={20} />
+          <button type="button" aria-label="Close" onClick={requestClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
+            <X aria-hidden="true" size={18} />
           </button>
         </header>
         <div className="flex-1 overflow-y-auto p-5">{children}</div>

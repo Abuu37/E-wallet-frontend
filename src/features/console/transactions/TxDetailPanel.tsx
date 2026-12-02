@@ -4,7 +4,7 @@ import type { ReceiptData } from '../../../shared/lib/receiptPdf'
 import { formatTzs } from '../../../shared/lib/money'
 import { ErrorState, LoadingState } from '../../../shared/ui/controls'
 import { SidePanel } from '../../../shared/ui/SidePanel'
-import { TxDrawerBody, TxDrawerFooter } from '../../../shared/ui/TxDrawer'
+import { TxDrawerBody, TxDrawerFooter, TxIcon, TxMeta } from '../../../shared/ui/TxDrawer'
 import { txLabel, type TxDetail } from './txShared'
 
 const receiptOf = (t: TxDetail): ReceiptData => ({
@@ -18,7 +18,7 @@ export function TxDetailPanel({ reference, onClose }: { reference: string; onClo
   const detail = useApi<TxDetail>((signal) => api(`/transactions/${encodeURIComponent(reference)}`, { signal }), [reference])
   const t = detail.data
   return (
-    <SidePanel open title={t ? `${formatTzs(t.amount)}` : 'Transaction'} subtitle={`${reference}${t ? ` · ${txLabel(t.type)}` : ''}`} onClose={onClose}
+    <SidePanel open title={t ? `${formatTzs(t.amount)}` : 'Transaction'} subtitle={reference} onClose={onClose} leading={t ? <TxIcon type={t.type} /> : undefined} meta={t ? <TxMeta typeLabel={txLabel(t.type)} createdAt={t.createdAt} /> : undefined}
       footer={t ? <TxDrawerFooter reference={t.reference} receipt={() => Promise.resolve(receiptOf(t))} surface="Staff console" /> : undefined}>
       {detail.loading ? <LoadingState /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : t && (
         <div className="flex flex-col gap-4">
