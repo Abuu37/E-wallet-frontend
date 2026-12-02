@@ -137,7 +137,7 @@ export default function CustomersPage() {
         )}
       </TableCard>
 
-      {openId && <CustomerPanel id={openId} canUpdate={has('USER_UPDATE')} onClose={() => setOpenId(null)} onChanged={() => state.reload()} />}
+      {openId && <CustomerPanel id={openId} canUpdate={has('CUSTOMER_LOCK')} onClose={() => setOpenId(null)} onChanged={() => state.reload()} />}
     </div>
   )
 }

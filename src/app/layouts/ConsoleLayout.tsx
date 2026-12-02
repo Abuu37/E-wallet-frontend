@@ -16,14 +16,14 @@ interface NavItem extends SideNavItem { permission: string }
 /** Only screens with a working backend are listed. Order follows the design. */
 const NAV: NavItem[] = [
   { to: '/console', label: 'Overview', permission: 'DASHBOARD_VIEW', icon: LayoutGrid, end: true },
-  { to: '/console/treasury', label: 'Treasury', permission: 'FLOAT_VIEW', icon: Vault },
-  { to: '/console/customers', label: 'Customers', permission: 'USER_VIEW', icon: Users },
-  { to: '/console/agents', label: 'Agents', permission: 'USER_VIEW', icon: Store },
+  { to: '/console/treasury', label: 'Treasury', permission: 'TREASURY_VIEW', icon: Vault },
+  { to: '/console/customers', label: 'Customers', permission: 'CUSTOMER_RECORDS_VIEW', icon: Users },
+  { to: '/console/agents', label: 'Agents', permission: 'AGENT_RECORDS_VIEW', icon: Store },
   { to: '/console/transactions', label: 'Transactions', permission: 'TRANSACTION_VIEW_ALL', icon: List },
   { to: '/console/ledger', label: 'Ledger', permission: 'LEDGER_VIEW', icon: BookOpen },
-  { to: '/console/tariffs', label: 'Tariffs', permission: 'CHARGE_VIEW', icon: Tag },
+  { to: '/console/tariffs', label: 'Tariffs', permission: 'TARIFF_VIEW', icon: Tag },
   { to: '/console/roles', label: 'Roles & access', permission: 'ROLE_VIEW', icon: KeyRound },
-  { to: '/console/staff', label: 'Staff', permission: 'USER_VIEW', icon: UserCog },
+  { to: '/console/staff', label: 'Staff', permission: 'STAFF_VIEW', icon: UserCog },
   { to: '/console/audit', label: 'Audit log', permission: 'AUDIT_VIEW', icon: ScrollText },
 ]
 
@@ -32,7 +32,7 @@ export default function ConsoleLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
   // Pending float and mint requests, shown as a badge on Treasury (refreshed every 30 s).
-  const canSeeTreasury = has('FLOAT_VIEW')
+  const canSeeTreasury = has('TREASURY_VIEW')
   const pending = useApi<{ summary: { pending: { count: number } } } | null>(
     (signal) => canSeeTreasury ? api('/treasury/requests', { query: { status: 'PENDING', size: 1 }, signal }) : Promise.resolve(null), [canSeeTreasury], 30_000)
   const pendingCount = pending.data?.summary.pending.count ?? 0

@@ -798,13 +798,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Amina\",\n  \"lastName\": \"Said\",\n  \"email\": \"amina@walletpesa.example\",\n  \"phone\": \"+255744000222\",\n  \"jobTitle\": \"Operations officer\"\n}",
+              "raw": "{\n  \"firstName\": \"Amina\",\n  \"lastName\": \"Said\",\n  \"email\": \"amina@walletpesa.example\",\n  \"phone\": \"+255744000222\",\n  \"jobTitle\": \"Operations officer\",\n  \"role\": \"STAFF\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Needs STAFF_MANAGE. role is ADMIN or STAFF; left out means STAFF. Only an admin can create another admin."
           }
         },
         {
@@ -874,13 +875,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Amina\",\n  \"lastName\": \"Said\",\n  \"jobTitle\": \"Treasury officer\"\n}",
+              "raw": "{\n  \"firstName\": \"Amina\",\n  \"lastName\": \"Said\",\n  \"jobTitle\": \"Treasury officer\",\n  \"role\": \"STAFF\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Needs STAFF_MANAGE. role (ADMIN or STAFF) is optional and only an admin can change it. You cannot change your own role, and the last admin cannot be demoted."
           }
         },
         {
@@ -949,41 +951,12 @@
               "path": [
                 "roles"
               ]
-            }
-          }
-        },
-        {
-          "name": "Create role",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/roles",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "roles"
-              ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"SUPPORT_LEAD\",\n  \"description\": \"Leads the support desk\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "description": "Needs ROLE_VIEW. Returns the ADMIN and STAFF roles (STAFF has editable=true) and only the back-office permissions, grouped by menu item. Agent and customer access is fixed and not listed."
           }
         },
         {
-          "name": "Replace role permissions",
+          "name": "Replace what STAFF may do",
           "request": {
             "method": "PUT",
             "header": [
@@ -1011,14 +984,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"permissions\": [\n    \"CUSTOMER_VIEW\",\n    \"TRANSACTION_VIEW\"\n  ],\n  \"reason\": \"Support needs read access\"\n}",
+              "raw": "{\n  \"permissions\": [\n    \"DASHBOARD_VIEW\",\n    \"CUSTOMER_RECORDS_VIEW\",\n    \"AGENT_RECORDS_VIEW\",\n    \"TRANSACTION_VIEW_ALL\"\n  ],\n  \"reason\": \"Support needs read access\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Audited. Needs a reason."
+            "description": "Admin only, and only for the STAFF role (the ADMIN role always has everything; agent and customer roles are fixed). Audited. A change reaches signed-in staff within 15 minutes."
           }
         }
       ]

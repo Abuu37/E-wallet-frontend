@@ -79,7 +79,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [clear])
 
   // Staff sessions end after 15 idle minutes.
-  const isStaff = session?.roles.includes('ADMIN') ?? false
+  const isStaff = (session?.roles.includes('ADMIN') || session?.roles.includes('STAFF')) ?? false
   useEffect(() => {
     if (!isStaff) return
     const limit = STAFF_IDLE_MINUTES * 60_000

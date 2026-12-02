@@ -115,30 +115,34 @@ const router = createBrowserRouter([
         }],
       },
       {
-        element: <RequireRole roles={['ADMIN']} />,
+        element: <RequireRole roles={['ADMIN', 'STAFF']} />,
         children: [{
           path: '/console',
           element: <Suspense fallback={fallback}><ConsoleLayout /></Suspense>,
           children: [
             { element: <RequirePermission permission="DASHBOARD_VIEW" />, children: [{ index: true, element: <Suspense fallback={fallback}><OverviewPage /></Suspense> }] },
-            { element: <RequirePermission permission="FLOAT_VIEW" />, children: [{ path: 'treasury', element: <Suspense fallback={fallback}><TreasuryPage /></Suspense> }] },
+            { element: <RequirePermission permission="TREASURY_VIEW" />, children: [{ path: 'treasury', element: <Suspense fallback={fallback}><TreasuryPage /></Suspense> }] },
             { element: <RequirePermission permission="TRANSACTION_VIEW_ALL" />, children: [{ path: 'transactions', element: <Suspense fallback={fallback}><TransactionsPage /></Suspense> }] },
-            { element: <RequirePermission permission="CHARGE_VIEW" />, children: [{ path: 'tariffs', element: <Suspense fallback={fallback}><TariffsPage /></Suspense> }] },
+            { element: <RequirePermission permission="TARIFF_VIEW" />, children: [{ path: 'tariffs', element: <Suspense fallback={fallback}><TariffsPage /></Suspense> }] },
             { element: <RequirePermission permission="LEDGER_VIEW" />, children: [
               { path: 'ledger', element: <Suspense fallback={fallback}><LedgerPage /></Suspense> },
               { path: 'ledger/:reference', element: <Suspense fallback={fallback}><LedgerEntryPage /></Suspense> },
             ] },
             { element: <RequirePermission permission="AUDIT_VIEW" />, children: [{ path: 'audit', element: <Suspense fallback={fallback}><AuditPage /></Suspense> }] },
             { element: <RequirePermission permission="ROLE_VIEW" />, children: [{ path: 'roles', element: <Suspense fallback={fallback}><RolesPage /></Suspense> }] },
-            { element: <RequirePermission permission="USER_VIEW" />, children: [
+            { element: <RequirePermission permission="CUSTOMER_RECORDS_VIEW" />, children: [
               { path: 'customers', element: <Suspense fallback={fallback}><CustomersPage /></Suspense> },
-              { path: 'agents', element: <Suspense fallback={fallback}><AgentsPage /></Suspense> },
-              { path: 'staff', element: <Suspense fallback={fallback}><StaffPage /></Suspense> },
               { element: <RequirePermission permission="TRANSACTION_VIEW_ALL" />, children: [
-                { path: 'agents/:id/transactions', element: <Suspense fallback={fallback}><PersonTransactionsPage kind="agent" /></Suspense> },
                 { path: 'customers/:id/transactions', element: <Suspense fallback={fallback}><PersonTransactionsPage kind="customer" /></Suspense> },
               ] },
             ] },
+            { element: <RequirePermission permission="AGENT_RECORDS_VIEW" />, children: [
+              { path: 'agents', element: <Suspense fallback={fallback}><AgentsPage /></Suspense> },
+              { element: <RequirePermission permission="TRANSACTION_VIEW_ALL" />, children: [
+                { path: 'agents/:id/transactions', element: <Suspense fallback={fallback}><PersonTransactionsPage kind="agent" /></Suspense> },
+              ] },
+            ] },
+            { element: <RequirePermission permission="STAFF_VIEW" />, children: [{ path: 'staff', element: <Suspense fallback={fallback}><StaffPage /></Suspense> }] },
           ],
         }],
       },

@@ -85,11 +85,11 @@ export default function AgentsPage() {
   const shown = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
 
   const s = state.data?.summary
-  const canUpdate = has('USER_UPDATE')
+  const canUpdate = has('AGENT_UPDATE')
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Agents" subtitle="Staff onboard agents. Float and commission are live ledger balances."
-        action={has('USER_CREATE') ? <Button onClick={() => setPanel({ kind: 'onboard' })}>Onboard agent</Button> : undefined} />
+        action={has('AGENT_ONBOARD') ? <Button onClick={() => setPanel({ kind: 'onboard' })}>Onboard agent</Button> : undefined} />
 
       {s && <KpiRow items={[
         { label: 'Total agents', value: String(s.totalAgents), icon: Store },
@@ -288,7 +288,7 @@ function StatusPanel({ agent, canUpdate, onClose, onDone }: { agent: AgentRow; c
         <ReasonBox id="ag-reason" name="reason" label="Reason" rows={3} value={rf.values.reason} onChange={rf.handleChange} onBlur={rf.handleBlur} error={fieldError(rf, 'reason')} />
         <p className="text-xs text-muted">The reason is required and is recorded in the audit log with your name.</p>
       </div>}
-      {has('AGENT_MANAGE') && <div className="mt-5"><ResetPinButton path={`/agents/${agent.agentId}/reset-pin`} name={`${agent.firstName} ${agent.lastName}`} /></div>}
+      {has('AGENT_PIN_RESET') && <div className="mt-5"><ResetPinButton path={`/agents/${agent.agentId}/reset-pin`} name={`${agent.firstName} ${agent.lastName}`} /></div>}
     </SidePanel>
   )
 }

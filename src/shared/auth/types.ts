@@ -1,4 +1,4 @@
-export type Role = 'ADMIN' | 'AGENT' | 'CUSTOMER'
+export type Role = 'ADMIN' | 'STAFF' | 'AGENT' | 'CUSTOMER'
 
 export interface Session {
   roles: Role[]
@@ -16,7 +16,7 @@ export const STAFF_IDLE_MINUTES = 15
 
 /** Where each role lands after sign-in. */
 export function homePathFor(roles: Role[]): string {
-  if (roles.includes('ADMIN')) return '/console'
+  if (roles.includes('ADMIN') || roles.includes('STAFF')) return '/console'
   if (roles.includes('AGENT')) return '/agent'
   if (roles.includes('CUSTOMER')) return '/app'
   return '/'

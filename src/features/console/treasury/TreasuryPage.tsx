@@ -37,7 +37,7 @@ const STATUS_OPTIONS: [string, string][] = [['PENDING', 'Pending'], ['APPROVED',
 
 export default function TreasuryPage() {
   const { has } = useSession()
-  const canManage = has('FLOAT_MANAGE')
+  const canManage = has('TREASURY_APPROVE')
   const [payIn, setPayIn] = useState(false)
   const [tab, setTab] = useState<'requests' | 'approvals'>('requests')
   const [statement, setStatement] = useState<StatementWallet | null>(null)
@@ -46,7 +46,7 @@ export default function TreasuryPage() {
   const [search, setSearch] = useState('')
   const [panel, setPanel] = useState<Panel>(null)
 
-  const balances = useApi<TreasuryBalances | null>((signal) => (has('COMPANY_WALLET_VIEW') ? api<TreasuryBalances>('/treasury', { signal }) : Promise.resolve(null)), [], 30_000)
+  const balances = useApi<TreasuryBalances | null>((signal) => (has('TREASURY_VIEW') ? api<TreasuryBalances>('/treasury', { signal }) : Promise.resolve(null)), [], 30_000)
   const state = useApi<TreasuryList>((signal) => api('/treasury/requests', { query: { size: 100 }, signal }), [], 30_000)
 
   // Search, date and the header filters narrow the loaded requests in the browser.

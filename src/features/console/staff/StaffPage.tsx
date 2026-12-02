@@ -26,6 +26,9 @@ import { reportError, toast } from '../../../shared/ui/toast'
 interface StaffRow { staffId: string; staffNo: string; firstName: string; middleName: string | null; lastName: string; phoneNumber: string; email: string; jobTitle: string; status: string; roleName: string | null }
 interface StaffDetail extends StaffRow { userId: string; createdAt: string; updatedAt: string }
 
+/** Only admins and staff exist in the back office. Only an admin can create or promote an admin. */
+const ROLE_OPTIONS: [string, string][] = [['STAFF', 'Staff: sees what the admin has ticked'], ['ADMIN', 'Admin: controls the whole app']]
+
 const STATUS_OPTIONS: [string, string][] = [['ACTIVE', 'Active'], ['SUSPENDED', 'Suspended'], ['DISABLED', 'Disabled']]
 
 const SORT: Record<string, (s: StaffRow) => string | number | null> = {
@@ -59,7 +62,7 @@ export default function StaffPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Staff" subtitle="Back-office users. Each person has one role; permissions come from the role."
-        action={has('USER_CREATE') ? <Button onClick={() => setPanel({ kind: 'add' })}>Add staff</Button> : undefined} />
+        action={has('STAFF_MANAGE') ? <Button onClick={() => setPanel({ kind: 'add' })}>Add staff</Button> : undefined} />
 
       {state.data && <KpiRow items={[
         { label: 'Total staff', value: String(all.length), icon: UserCog },
@@ -103,7 +106,7 @@ export default function StaffPage() {
       </TableCard>
 
       {panel?.kind === 'add' && <AddPanel onClose={() => setPanel(null)} onDone={() => { setPanel(null); state.reload() }} />}
-      {panel?.kind === 'edit' && <EditPanel id={panel.id} canEdit={has('USER_UPDATE')} onClose={() => setPanel(null)} onDone={() => { setPanel(null); state.reload() }} />}
+      {panel?.kind === 'edit' && <EditPanel id={panel.id} canEdit={has('STAFF_MANAGE')} onClose={() => setPanel(null)} onDone={() => { setPanel(null); state.reload() }} />}
     </div>
   )
 }
@@ -125,14 +128,27 @@ const editSchema = yup.object({
   jobTitle: textField('Job title', 2, 80),
 })
 
-type AddValues = { firstName: string; middleName: string; lastName: string; email: string; phone: string; jobTitle: string }
-type EditValues = { firstName: string; middleName: string; lastName: string; jobTitle: string }
+type AddValues = { firstName: string; middleName: string; lastName: string; email: string; phone: string; jobTitle: string; role: string }
+type EditValues = { firstName: string; middleName: string; lastName: string; jobTitle: string; role: string }
+
+/** Which back-office role a staff member holds. Everyone sees the choice; only an admin can pick Admin. */
+function RoleSelect({ id, value, onChange, allowAdmin }: { id: string; value: string; onChange: (v: string) => void; allowAdmin: boolean }) {
+  return (
+    <label htmlFor={id} className="flex flex-col gap-1.5 text-sm font-semibold"><span>Role <span aria-hidden="true" className="text-rose-600">*</span></span>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="h-12 rounded-xl border border-slate-300 bg-white px-3 text-base font-medium focus-visible:border-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
+        {ROLE_OPTIONS.filter(([v]) => allowAdmin || v === 'STAFF').map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+    </label>
+  )
+}
 
 function AddPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const { session } = useSession()
+  const isAdmin = session?.roles.includes('ADMIN') ?? false
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const f = useFormik<AddValues>({
-    initialValues: { firstName: '', middleName: '', lastName: '', email: '', phone: '', jobTitle: '' },
+    initialValues: { firstName: '', middleName: '', lastName: '', email: '', phone: '', jobTitle: '', role: 'STAFF' },
     validationSchema: addSchema,
     onSubmit: (v) => submit(v),
   })
@@ -166,6 +182,7 @@ function AddPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void
         <Field label="Email" type="email" required {...tx('email')} />
         <Field label="Phone" inputMode="tel" hint="+255 is added automatically" required {...tx('phone')} />
         <Field label="Job title" required {...tx('jobTitle')} />
+        <RoleSelect id="add-role" value={f.values.role} onChange={(v) => void f.setFieldValue('role', v)} allowAdmin={isAdmin} />
         {formError && <p role="alert" className="text-sm font-medium text-[#BE123C]">{formError}</p>}
       </form>
     </Modal>
@@ -181,7 +198,7 @@ function EditPanel({ id, canEdit, onClose, onDone }: { id: string; canEdit: bool
   const d = detail.data
   const ef = useFormik<EditValues>({
     enableReinitialize: true,
-    initialValues: { firstName: d?.firstName ?? '', middleName: d?.middleName ?? '', lastName: d?.lastName ?? '', jobTitle: d?.jobTitle ?? '' },
+    initialValues: { firstName: d?.firstName ?? '', middleName: d?.middleName ?? '', lastName: d?.lastName ?? '', jobTitle: d?.jobTitle ?? '', role: d?.roleName ?? 'STAFF' },
     validationSchema: editSchema,
     onSubmit: (v) => submit(v),
   })
@@ -191,7 +208,7 @@ function EditPanel({ id, canEdit, onClose, onDone }: { id: string; canEdit: bool
   async function submit(form: EditValues) {
     setBusy(true); setError(null)
     try {
-      await api(`/staff/${id}`, { method: 'PUT', body: { ...form, middleName: form.middleName || undefined } })
+      await api(`/staff/${id}`, { method: 'PUT', body: { ...form, middleName: form.middleName || undefined, role: isAdmin ? form.role : undefined } })
       toast.success('Staff member updated')
       onDone()
     } catch (err) {
@@ -217,6 +234,7 @@ function EditPanel({ id, canEdit, onClose, onDone }: { id: string; canEdit: bool
             <Field label="Middle name (optional)" {...ex('middleName')} />
             <Field label="Last name" required {...ex('lastName')} />
             <Field label="Job title" required {...ex('jobTitle')} />
+            {isAdmin && canEdit && <RoleSelect id="edit-role" value={ef.values.role} onChange={(v) => void ef.setFieldValue('role', v)} allowAdmin />}
           </section>
           {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
           {canEdit && <Button type="submit" block loading={busy} disabled={!ef.dirty || !ef.isValid}>Save changes</Button>}
