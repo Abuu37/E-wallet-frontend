@@ -146,7 +146,8 @@ function EntryPanel({ entry: e, onClose }: { entry: Entry; onClose: () => void }
   const after = parse(e.afterJson)
   const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])]
   return (
-    <SidePanel open icon={ScrollText} title={actionLabel(e.action)} subtitle={`${moduleLabel(e.module)} · ${e.id.slice(0, 8)}`} onClose={onClose}>
+    <SidePanel open icon={ScrollText} title={actionLabel(e.action)} onClose={onClose}>
+      <DetailRow label="Module">{moduleLabel(e.module)}</DetailRow>
       <DetailRow label="Staff">{e.actorName}</DetailRow>
       <DetailRow label="When">{formatDateTime(e.createdAt)}</DetailRow>
       <DetailRow label="Target">{targetOf(e)}</DetailRow>

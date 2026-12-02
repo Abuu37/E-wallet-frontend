@@ -139,7 +139,7 @@ function NewRolePanel({ onClose, onDone }: { onClose: () => void; onDone: (id: s
   }
 
   return (
-    <SidePanel open icon={ShieldPlus} title="New role" subtitle="Starts with no permissions" onClose={onClose}
+    <SidePanel open icon={ShieldPlus} title="New role" onClose={onClose}
       footer={<div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
         <Button block loading={busy} disabled={!f.isValid} onClick={() => void f.submitForm()}>Create role</Button></div>}>
       <div className="flex flex-col gap-4">
@@ -182,7 +182,7 @@ function SavePanel({ diffs, drafts, onClose, onDone }: {
   }
 
   return (
-    <SidePanel open icon={ClipboardCheck} title="Review changes" subtitle="Every change is written to the audit log" onClose={onClose}
+    <SidePanel open icon={ClipboardCheck} title="Review changes" onClose={onClose}
       footer={<div className="flex flex-col gap-3">
         <ReasonBox id="ro-reason" name="reason" label="Reason (optional, recorded with the change)" required={false} maxLength={500} value={rf.values.reason} onChange={rf.handleChange} onBlur={rf.handleBlur} error={fieldError(rf, 'reason')} />
         {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}

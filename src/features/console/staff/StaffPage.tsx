@@ -196,11 +196,12 @@ function EditPanel({ id, canEdit, onClose, onDone }: { id: string; canEdit: bool
   }
 
   return (
-    <SidePanel open icon={UserCog} title={d ? `${d.firstName} ${d.lastName}` : 'Staff member'} subtitle={d?.staffNo} onClose={onClose}>
+    <SidePanel open icon={UserCog} title={d ? `${d.firstName} ${d.lastName}` : 'Staff member'} onClose={onClose}>
       {detail.loading ? <LoadingState /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : d && form && (
         <form onSubmit={ef.handleSubmit} noValidate className="flex flex-col gap-3.5">
           <StatusBadge status={d.status} />
           {/* Identity fields are read-only: they cannot change after onboarding. */}
+          <DetailRow label="Staff number">{d.staffNo}</DetailRow>
           <DetailRow label="Email">{maskEmail(d.email)}</DetailRow>
           <DetailRow label="Phone">{maskPhone(d.phoneNumber)}</DetailRow>
           <DetailRow label="Added">{formatDateTime(d.createdAt)}</DetailRow>

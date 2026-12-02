@@ -165,8 +165,8 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
   }
 
   return (
-    <SidePanel open title={c?.fullName ?? 'Customer'} subtitle={c ? c.username : 'Customer record'} onClose={onClose}
-      leading={c ? <Avatar name={c.fullName} size={48} /> : undefined} meta={c ? <StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /> : undefined}
+    <SidePanel open title={c?.fullName ?? 'Customer'} onClose={onClose}
+      leading={c ? <Avatar name={c.fullName} size={48} /> : undefined}
       footer={c && canUpdate && (c.status === 'ACTIVE' || c.status === 'SUSPENDED') ? (
         <div className="flex flex-col gap-3">
           <ReasonBox id="cu-reason" name="reason" label={`Reason to ${locking ? 'lock' : 'unlock'}`} value={f.values.reason} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'reason')} />
@@ -178,6 +178,8 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
         <>
           <BalanceBlock label="Wallet balance" value={formatTzs(c.wallet?.availableBalance)} note={c.wallet ? `Account ${c.wallet.accountNumber}` : undefined} />
           <h3 className="mb-1 text-sm font-extrabold">Customer details</h3>
+          <DetailRow label="Customer ID">{c.username}</DetailRow>
+          <DetailRow label="Status"><StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /></DetailRow>
           <DetailRow label="Account number"><span className="font-mono">{c.wallet?.accountNumber ?? '—'}</span></DetailRow>
           <DetailRow label="Phone">{formatPhone(c.phoneNumber)}</DetailRow>
           <DetailRow label="Email"><span className="break-all">{c.email}</span></DetailRow>

@@ -113,7 +113,7 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
         </>
       )}
     </section>
-      <SidePanel open={Boolean(detail)} icon={Landmark} title={detail ? LABEL[detail.type] : ''} subtitle={detail?.opRef} onClose={() => setDetailId(null)}
+      <SidePanel open={Boolean(detail)} icon={Landmark} title={detail?.opRef ?? ''} onClose={() => setDetailId(null)}
         footer={detail && (detail.status === 'PENDING' ? (detail.askedByYou ? (
           <div className="flex flex-col gap-2"><p className="text-center text-xs text-muted">Waiting for a second staff member to approve it.</p>
             <Button block variant="secondary" onClick={() => setRejecting(detail)}>Withdraw request</Button></div>
@@ -123,6 +123,7 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
         )) : <Button block onClick={() => setDetailId(null)}>Done</Button>)}>
         {detail && (
           <div>
+            <DetailRow label="Type">{LABEL[detail.type]}</DetailRow>
             <DetailRow label="Amount">{formatTzs(detail.amount)}</DetailRow>
             <DetailRow label="Status"><StatusBadge status={detail.status} /></DetailRow>
             <DetailRow label="Activity">{HELP[detail.type]}</DetailRow>

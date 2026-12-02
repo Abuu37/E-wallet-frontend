@@ -260,12 +260,14 @@ function StatusPanel({ agent, canUpdate, onClose, onDone }: { agent: AgentRow; c
   }
 
   return (
-    <SidePanel open title={`${agent.firstName} ${agent.lastName}`} subtitle={agent.agentNumber} onClose={onClose}
-      leading={<Avatar name={`${agent.firstName} ${agent.lastName}`} size={48} />} meta={<StatusBadge status={agent.status} />}
+    <SidePanel open title={`${agent.firstName} ${agent.lastName}`} onClose={onClose}
+      leading={<Avatar name={`${agent.firstName} ${agent.lastName}`} size={48} />}
       footer={canUpdate ? <div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
         <Button block variant={next === 'ACTIVE' ? 'primary' : 'danger'} loading={busy} disabled={!rf.isValid || next === agent.status} onClick={() => void rf.submitForm()}>
           {next === 'ACTIVE' ? 'Reactivate agent' : next === 'SUSPENDED' ? 'Suspend agent' : 'Deactivate agent'}</Button></div> : undefined}>
       <BalanceBlock label="Float balance" value={formatTzs(agent.floatAccount?.balance)} note={agent.floatAccount ? `Account ${agent.floatAccount.accountNumber}` : undefined} />
+      <DetailRow label="Agent ID">{agent.agentNumber}</DetailRow>
+      <DetailRow label="Status"><StatusBadge status={agent.status} /></DetailRow>
       <DetailRow label="Phone">{formatPhone(agent.phone)}</DetailRow>
       <DetailRow label="Email">{detail.data?.email ?? '—'}</DetailRow>
       <DetailRow label="Location">{[agent.districtName, agent.regionName].filter(Boolean).join(', ') || '—'}</DetailRow>
