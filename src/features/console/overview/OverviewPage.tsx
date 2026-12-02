@@ -46,7 +46,7 @@ function waited(iso: string): { text: string; late: boolean } {
 
 function Card({ title, icon: Icon, subtitle, children, aside, tone = 'plain' }: { title: string; icon?: React.ComponentType<{ size?: number }>; subtitle?: string; children: React.ReactNode; aside?: React.ReactNode; tone?: 'plain' | 'warn' }) {
   return (
-    <section aria-label={title} className={`border bg-white p-5 ${tone === 'warn' ? 'border-orange-200' : 'border-line'}`}>
+    <section aria-label={title} className={`rounded-2xl border bg-white p-5 ${tone === 'warn' ? 'border-orange-200' : 'border-line'}`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col"><h2 className="flex items-center gap-2.5 text-[17px] font-bold">{Icon && <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand-dark"><Icon size={16} /></span>}{title}</h2>{subtitle && <span className="text-[13px] text-muted">{subtitle}</span>}</div>
         {aside}
@@ -60,7 +60,7 @@ interface KpiProps { label: string; value: string; unit?: string; sub: string; i
 
 function Kpi({ label, value, unit, sub, icon: Icon, dark, valueClass, iconClass, subClass }: KpiProps) {
   return (
-    <div className={`flex items-start gap-3 border p-[18px] shadow-[0_1px_2px_rgba(11,18,32,0.04)] ${dark ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}>
+    <div className={`flex items-start gap-3 rounded-2xl border p-[18px] shadow-[0_1px_2px_rgba(11,18,32,0.04)] ${dark ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className={`text-[13px] font-medium ${dark ? 'text-slate-400' : 'text-muted'}`}>{label}</span>
         <span className={`truncate text-2xl font-extrabold tracking-tight tabular-nums ${valueClass ?? ''}`}>{value}{unit && <span className={`ml-1 text-xs font-semibold tracking-normal ${dark ? 'text-slate-400' : 'text-muted'}`}>{unit}</span>}</span>

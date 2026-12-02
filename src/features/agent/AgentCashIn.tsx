@@ -103,7 +103,7 @@ export default function AgentCashIn() {
       <PageHeader title="Cash-in" subtitle="Customer gives you cash, you move it from your float to their wallet." />
 
       {receipt ? (
-        <section aria-label="Receipt" className="flex max-w-xl flex-col gap-3 border border-line bg-white p-6">
+        <section aria-label="Receipt" className="flex max-w-xl flex-col gap-3 rounded-2xl border border-line bg-white p-6">
           <div className="flex items-center gap-2 text-[#16A34A]"><CheckCircle2 aria-hidden="true" size={24} /><h2 className="text-lg font-extrabold">Cash-in complete</h2></div>
           <dl className="flex flex-col gap-2 text-sm">
             {[['Reference', receipt.transactionReference], ['Date', formatDateTime(receipt.createdAt)], ['Customer', maskPhone(receipt.customer.phone)],
@@ -120,7 +120,7 @@ export default function AgentCashIn() {
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
 
-          <form ref={formRef} autoComplete="off" noValidate onSubmit={f.handleSubmit} className="flex flex-col gap-[18px] border border-line bg-white p-7">
+          <form ref={formRef} autoComplete="off" noValidate onSubmit={f.handleSubmit} className="flex flex-col gap-[18px] rounded-2xl border border-line bg-white p-7">
             <div className="flex flex-col gap-1.5"><label htmlFor="ci-phone" className="text-sm font-semibold">Customer phone <span aria-hidden="true" className="text-rose-600">*</span></label>
               <input id="ci-phone" name="phone" aria-required="true" aria-invalid={err('phone') ? true : undefined} aria-describedby="ci-phone-err" inputMode="tel" autoComplete="off"
                 value={f.values.phone} onChange={f.handleChange} onBlur={f.handleBlur} placeholder="0712 345 678" className={`${INPUT} ${err('phone') ? BAD : ''}`} />
@@ -161,14 +161,14 @@ export default function AgentCashIn() {
           </form>
 
           <aside className="flex flex-col gap-4">
-            <div className="flex flex-col bg-ink p-6 text-white">
+            <div className="flex flex-col rounded-2xl bg-ink p-6 text-white">
               <span className="mb-2 text-sm font-bold text-slate-400">Before you confirm</span>
               <div className="flex justify-between py-3 text-base"><span className="text-slate-300">Customer receives</span><b>{amountOk ? formatTzs(clean) : '—'}</b></div>
               <div className="flex justify-between border-t border-slate-800 py-3 text-base"><span className="text-slate-300">Your float after</span><b>{floatAfter ? formatTzs(floatAfter) : '—'}</b></div>
               <div className="flex justify-between border-t border-slate-800 py-3 text-base"><span className="text-slate-300">Your commission</span><b className="text-accent">On receipt</b></div>
               <div className="flex justify-between border-t border-slate-800 py-3 text-base"><span className="text-slate-300">Customer fee</span><b>On receipt</b></div>
             </div>
-            <div className="flex flex-col gap-2.5 border border-line bg-white p-5">
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-5">
               <span className="text-[15px] font-extrabold">Good practice</span>
               <span className="text-sm leading-relaxed text-slate-600">Count the cash before you confirm. Ask the customer to say their name. Never ask for their PIN: cash-in never needs it.</span>
             </div>

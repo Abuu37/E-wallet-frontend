@@ -71,7 +71,7 @@ export default function RolesPage() {
             const count = draftFor(r).length
             return (
               <button key={r.id} type="button" aria-pressed={on} onClick={() => setSelectedId(r.id)}
-                className={`flex min-w-40 flex-col gap-0.5 border px-4 py-3.5 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 ${on ? 'border-brand bg-brand text-white shadow-md' : 'border-line bg-white text-ink hover:bg-slate-50'}`}>
+                className={`flex min-w-40 flex-col gap-0.5 rounded-2xl border px-4 py-3.5 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 ${on ? 'border-brand bg-brand text-white shadow-md' : 'border-line bg-white text-ink hover:bg-slate-50'}`}>
                 <span className="text-[15px] font-extrabold">{r.name}{drafts[r.id] && diffs.some((d) => d.role.id === r.id) ? ' •' : ''}</span>
                 <span className={`text-[13px] ${on ? 'text-blue-100' : 'text-slate-600'}`}>{count} permissions · {r.userCount} {r.userCount === 1 ? 'user' : 'users'}</span>
               </button>

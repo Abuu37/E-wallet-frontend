@@ -24,7 +24,7 @@ export function LiveWithdrawals() {
   const secondsAgo = Math.max(0, Math.round((now - updatedAt) / 1000))
 
   return (
-    <section aria-label="Live withdrawals" className="flex flex-col gap-3 bg-ink px-6 py-5 text-white">
+    <section aria-label="Live withdrawals" className="flex flex-col gap-3 rounded-2xl bg-ink px-6 py-5 text-white">
       <div className="flex flex-wrap items-center gap-3">
         <span aria-hidden="true" className="h-2.5 w-2.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
         <h2 className="mr-auto text-base font-extrabold">Customer withdrawals · live</h2>

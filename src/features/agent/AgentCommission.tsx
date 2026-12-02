@@ -76,7 +76,7 @@ export default function AgentCommission() {
         { label: 'Transactions that paid', value: String(earning.length), sub: 'In your latest transactions', icon: Hash },
       ]} />
 
-      <section aria-label="Commission per day" className="border border-line bg-white p-5">
+      <section aria-label="Commission per day" className="rounded-2xl border border-line bg-white p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="flex items-center gap-2.5 text-[17px] font-bold"><span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand-dark"><ChartColumn size={16} /></span>Commission per day</h2><span className="text-[13px] text-muted">Last {days} days · {formatTzs(chartTotal)}</span></div>
           <div role="group" aria-label="Range" className="flex gap-0.5 rounded-full bg-slate-100 p-[3px]">

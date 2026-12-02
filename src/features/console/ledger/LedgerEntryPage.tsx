@@ -50,7 +50,7 @@ export default function LedgerEntryPage() {
             <div className="flex flex-col gap-0.5"><span className="text-[13px] font-semibold text-muted">Description</span><b className="text-[15px]">{e.description}</b></div>
           </section>
 
-          <TableCard title="Debit and credit lines" icon={BookOpen}>
+          <TableCard title="Debit and credit lines" icon={BookOpen} square>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">Account name</th><th className="font-semibold">Account type</th><th className="font-semibold">Account number</th><th className="text-right font-semibold">Debit (TZS)</th><th className="px-5 text-right font-semibold">Credit (TZS)</th></tr></thead>

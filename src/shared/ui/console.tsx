@@ -22,7 +22,7 @@ export function KpiRow({ items }: { items: Kpi[] }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {items.map(({ label, value, unit, sub, icon: Icon, tone }) => (
-        <div key={label} className={`flex items-start justify-between border bg-white p-5 ${tone === 'good' ? 'border-teal-200' : 'border-line'}`}>
+        <div key={label} className={`flex items-start justify-between rounded-2xl border bg-white p-5 ${tone === 'good' ? 'border-teal-200' : 'border-line'}`}>
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-[13px] font-semibold text-muted">{label}</span>
             <span className={`truncate text-xl font-extrabold tabular-nums ${tone === 'good' ? 'text-teal-700' : ''}`}>{value}{unit && <span className="ml-1 text-xs font-semibold text-muted">{unit}</span>}</span>
@@ -36,9 +36,9 @@ export function KpiRow({ items }: { items: Kpi[] }) {
 }
 
 /** Filter bar above a table. `active` shows the Clear button. */
-export function FilterBar({ label, active, onClear, children }: { label: string; active: boolean; onClear: () => void; children: ReactNode }) {
+export function FilterBar({ label, active, onClear, children, square }: { label: string; active: boolean; onClear: () => void; children: ReactNode; /** Sharp corners instead of rounded ones. */ square?: boolean }) {
   return (
-    <div role="search" aria-label={label} className="flex flex-wrap items-end gap-3 border border-line bg-white p-4">
+    <div role="search" aria-label={label} className={`flex flex-wrap items-end gap-3 ${square ? '' : 'rounded-2xl'} border border-line bg-white p-4`}>
       {children}
       {active && <Button variant="ghost" onClick={onClear}>Clear</Button>}
     </div>
@@ -72,9 +72,9 @@ export function TitleIcon({ icon: Icon }: { icon: LucideIcon }) {
   return <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand-dark"><Icon size={16} /></span>
 }
 
-export function TableCard({ title, icon, action, children }: { title: string; icon?: LucideIcon; action?: ReactNode; children: ReactNode }) {
+export function TableCard({ title, icon, action, children, square }: { title: string; icon?: LucideIcon; action?: ReactNode; children: ReactNode; /** Sharp corners instead of rounded ones. */ square?: boolean }) {
   return (
-    <section aria-label={title} className="border border-line bg-white">
+    <section aria-label={title} className={`${square ? '' : 'rounded-2xl'} border border-line bg-white`}>
       <div className="flex items-center justify-between p-5 pb-2">
         <h2 className="flex items-center gap-2.5 text-base font-extrabold">{icon && <TitleIcon icon={icon} />}{title}</h2>
         <div className="flex items-center gap-3">{action}</div>
