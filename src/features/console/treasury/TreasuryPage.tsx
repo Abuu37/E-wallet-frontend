@@ -1,4 +1,4 @@
-import { Activity, Building2, CalendarDays, CheckCircle2, Clock, Coins, FileText, Hash, History, Inbox, Info, Landmark, MapPin, MessageSquare, TrendingUp, UserRound, Wallet, XCircle, type LucideIcon } from 'lucide-react'
+import { Activity, Building2, CalendarDays, CheckCircle2, Clock, Coins, FileText, HandCoins, Hash, History, Inbox, Info, Landmark, MapPin, MessageSquare, Plus, TrendingUp, UserRound, Wallet, XCircle, type LucideIcon } from 'lucide-react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
 import { amountField, fieldError, optionalText, textField } from '../../../shared/lib/forms'
@@ -74,14 +74,14 @@ export default function TreasuryPage() {
           <p className="text-sm text-muted">Company balances, float requests and the commission pool.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-        {has('TREASURY_OPERATE') && <Button variant="secondary" onClick={() => setPayIn(true)}>Company pay-in</Button>}
-        {has('COMMISSION_MANAGE') && <Button onClick={() => setPanel({ kind: 'refill' })}>Refill commission pool</Button>}
+        {has('TREASURY_OPERATE') && <Button variant="secondary" onClick={() => setPayIn(true)}><Plus aria-hidden="true" size={16} /> Company pay-in</Button>}
+        {has('COMMISSION_MANAGE') && <Button onClick={() => setPanel({ kind: 'refill' })}><HandCoins aria-hidden="true" size={16} /> Fund commission pool</Button>}
         </div>
       </div>
 
       {balances.data && Number(amountOf(balances.data.commissionPoolBalance)) < POOL_LOW && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-          <span className="min-w-0 flex-1"><b>The commission pool is low.</b> It holds {formatTzs(balances.data.commissionPoolBalance)}. When it runs out, agents are still paid later: each commission is recorded as owed and paid after the next refill.</span>
+          <span className="min-w-0 flex-1"><b>The commission pool is low.</b> It holds {formatTzs(balances.data.commissionPoolBalance)}. When it runs out, agents are still paid later: each commission is recorded as owed and paid after the pool is next funded.</span>
         </div>
       )}
 
@@ -279,17 +279,17 @@ function RefillPanel({ balances, onClose, onDone }: { balances: TreasuryBalances
     setBusy(true); setError(null)
     try {
       await api('/treasury/commission/topup', { method: 'POST', body: { amount: normalizeAmount(v.amount), description: v.description.trim(), source: v.source }, idempotencyKey: attemptKey })
-      toast.success('Commission pool refilled', { description: source === 'COMPANY_FUNDING' ? 'The money moved from Company funding to the commission pool.' : 'The money moved from fee revenue to the commission pool.' })
+      toast.success('Commission pool funded', { description: source === 'COMPANY_FUNDING' ? 'The money moved from Company funding to the commission pool.' : 'The money moved from fee revenue to the commission pool.' })
       onDone()
     } catch (err) {
-      setError(reportError(err, 'Pool not refilled', 'Could not refill the commission pool.'))
+      setError(reportError(err, 'Pool not funded', 'Could not fund the commission pool.'))
     } finally { setBusy(false) }
   }
 
   return (
-    <Modal open icon={Coins} radius="small" width={480} title="Refill commission pool" subtitle="One finance staff member" onClose={onClose}
+    <Modal open icon={Coins} radius="small" width={480} title="Fund commission pool" subtitle="One finance staff member" onClose={onClose}
       footer={<div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
-        <Button block loading={busy} disabled={!valid} onClick={() => void f.submitForm()}>Refill pool {valid ? `with ${formatTzs(clean)}` : ''}</Button></div>}>
+        <Button block loading={busy} disabled={!valid} onClick={() => void f.submitForm()}>Fund pool {valid ? `with ${formatTzs(clean)}` : ''}</Button></div>}>
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-sm font-semibold">Take the money from
           <select name="source" value={source} onChange={f.handleChange} className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal">
