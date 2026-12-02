@@ -29,10 +29,12 @@ export default function LedgerPage() {
   return (
     <div className="flex flex-col gap-5 tabular-nums">
       <PageHeader title="Ledger" subtitle="A record of every money movement. Entries cannot be edited." />
-      <div role="tablist" aria-label="Ledger views" className="flex w-fit gap-1 rounded-full border border-line bg-white p-1">
+      <div role="tablist" aria-label="Ledger views" className="relative grid w-64 grid-cols-2 rounded-full border border-line bg-white p-1">
+        {/* The blue pill slides to the chosen tab. */}
+        <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-brand shadow-sm transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none ${tab === 'trial' ? 'translate-x-full' : 'translate-x-0'}`} />
         {([['journal', 'Journal'], ['trial', 'Trial balance']] as const).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={`rounded-full px-4 py-1.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${tab === k ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>
+            className={`relative z-10 rounded-full px-4 py-1.5 text-sm font-bold transition-colors duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${tab === k ? 'text-white' : 'text-slate-600 hover:text-ink'}`}>{label}</button>
         ))}
       </div>
       {tab === 'journal' ? <Journal /> : <Trial />}
