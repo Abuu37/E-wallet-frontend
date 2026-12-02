@@ -2594,6 +2594,104 @@
       ]
     },
     {
+      "name": "Statements",
+      "description": "Bank-style statements. The history of a wallet over a period, and the statement of a single transaction. Package statement.",
+      "item": [
+        {
+          "name": "My statement (history)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/statements/me?from=2026-11-01&to=2026-12-02&account=FLOAT",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statements",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-02"
+                },
+                {
+                  "key": "account",
+                  "value": "FLOAT"
+                }
+              ]
+            },
+            "description": "Needs TRANSACTION_VIEW_OWN. The caller own wallet over a period: openingBalance, totalIn, totalOut, closingBalance and lines (newest first) each with a running balance. from and to are optional dates (yyyy-MM-dd); to before from is a 400. A customer gets the main wallet. An agent picks account=FLOAT (default) or COMMISSION. The closing balance always equals the real wallet balance."
+          }
+        },
+        {
+          "name": "Statement of any account (staff)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/statements/accounts/:accountNumber?from=2026-11-01&to=2026-12-02",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statements",
+                "accounts",
+                ":accountNumber"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-02"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "accountNumber",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Needs TRANSACTION_VIEW_ALL. Same shape as My statement, for any wallet by account number (customer, agent float or commission, or a company wallet). An unknown account number is a 400."
+          }
+        },
+        {
+          "name": "Statement of one transaction",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/:referenceNo/statement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                ":referenceNo",
+                "statement"
+              ],
+              "variable": [
+                {
+                  "key": "referenceNo",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Needs TRANSACTION_VIEW_ALL or TRANSACTION_VIEW_DETAILS. The parties, amount, fee, commission and the ledger lines (DEBIT or CREDIT) the transaction posted; the lines are matched by time, so ledger is empty when none is found. Staff see full account numbers; customers and agents see only their own transactions and the last four digits. A reference that is not yours gets the same 400 as a missing one."
+          }
+        }
+      ]
+    },
+    {
       "name": "Dashboards",
       "item": [
         {
