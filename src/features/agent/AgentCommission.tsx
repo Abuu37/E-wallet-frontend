@@ -10,6 +10,7 @@ import { downloadCsv } from '../../shared/lib/csv'
 import { dayInDar, formatDate, formatDateTime, formatTime, lastDays, todayInDar } from '../../shared/lib/dates'
 import { amountOf, formatCompact, formatTzs, sumAmounts } from '../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../shared/ui/controls'
+import { MyStatementButton } from '../../shared/ui/MyStatementButton'
 import { DateField, ExportButton, FilterBar, KpiRow, PageHeader, SearchField, SelectField, TableCard } from '../../shared/ui/console'
 import { rowProps } from '../../shared/ui/rowProps'
 import { counterparty, typeLabel, useAgentTransactions, type AgentTx } from './agentTx'
@@ -66,7 +67,7 @@ export default function AgentCommission() {
 
   return (
     <div className="flex flex-col gap-5 tabular-nums">
-      <PageHeader title="Commission" subtitle="What you earn for every cash-in and withdrawal you serve." />
+      <PageHeader title="Commission" subtitle="What you earn for every cash-in and withdrawal you serve." action={<MyStatementButton account="COMMISSION" surface="Agent portal" />} />
 
       <KpiRow items={[
         { label: 'Commission wallet', value: formatTzs(o.wallets.commissionAccount.balance, { symbol: false }), unit: 'TZS', sub: 'Available balance', icon: Wallet },

@@ -214,7 +214,7 @@ function ReviewPanel({ request: r, canManage, onClose, onDone }: { request: Trea
   ]
 
   return (
-    <SidePanel open title={`${formatTzs(r.amount)}`} subtitle={`${r.requestRef} · ${TYPE_LABEL[r.requestType]}`} onClose={onClose}
+    <SidePanel open icon={Coins} title={`${formatTzs(r.amount)}`} subtitle={`${r.requestRef} · ${TYPE_LABEL[r.requestType]}`} onClose={onClose}
       footer={canDecide ? (
         <div className="flex flex-col gap-3">
           <ReasonBox id="tr-note" name="note" label="Decision note (required to reject)" required={false} rows={3} placeholder="e.g. Slip matched on CRDB statement, 09:41" value={nf.values.note} onChange={nf.handleChange} onBlur={nf.handleBlur} error={nf.errors.note} />

@@ -5,6 +5,7 @@ import { useApi } from '../../shared/api/useApi'
 import { formatDate, formatTime } from '../../shared/lib/dates'
 import { amountOf, formatTzs } from '../../shared/lib/money'
 import { ErrorState, LoadingState } from '../../shared/ui/controls'
+import { MyStatementButton } from '../../shared/ui/MyStatementButton'
 import { PageHeader, TableCard } from '../../shared/ui/console'
 import type { MyTransactionList } from '../customer/types'
 import type { AgentOverview } from './AgentHome'
@@ -63,7 +64,7 @@ export default function AgentFloat() {
 
   return (
     <div className="flex flex-col gap-5 tabular-nums">
-      <PageHeader title="Float" subtitle="Top up your float, or send money back to your bank." />
+      <PageHeader title="Float" subtitle="Top up your float, or send money back to your bank." action={<MyStatementButton account="FLOAT" surface="Agent portal" />} />
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <section aria-label="Float balance" className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-5">

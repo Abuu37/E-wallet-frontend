@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 interface SidePanelProps {
@@ -8,6 +8,8 @@ interface SidePanelProps {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  /** A coloured icon tile before the title, when there is no picture. */
+  icon?: LucideIcon
   /** A picture before the title, for example an avatar. */
   leading?: ReactNode
   /** A line under the title, for example a status badge. */
@@ -60,7 +62,7 @@ export function SidePanel(props: SidePanelProps) {
 
   if (!mounted) return null
   // While sliding out the owner may already have cleared its content, so show what was there a moment ago.
-  const { title, subtitle, children, footer, leading, meta } = open ? props : last.current
+  const { title, subtitle, children, footer, leading, meta, icon: Icon } = open ? props : last.current
   const leaving = exiting || closing
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -70,7 +72,7 @@ export function SidePanel(props: SidePanelProps) {
         className={`relative flex h-full w-full max-w-lg flex-col bg-white shadow-2xl outline-none motion-reduce:animate-none ${leaving ? 'pointer-events-none animate-[drawer-out_.26s_cubic-bezier(.4,0,1,1)_forwards]' : 'animate-[drawer-in_.34s_cubic-bezier(.22,1,.36,1)]'}`}>
         <header className="flex items-start justify-between gap-3 border-b border-line p-5">
           <div className="flex min-w-0 items-center gap-3.5">
-            {leading}
+            {leading ?? (Icon && <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-sm"><Icon aria-hidden="true" size={22} /></span>)}
             <div className="min-w-0">
               {subtitle && <p className="truncate text-xs font-semibold text-muted">{subtitle}</p>}
               <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>

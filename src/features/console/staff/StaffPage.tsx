@@ -1,4 +1,4 @@
-import { Ban, ShieldCheck, UserCog, UserX } from 'lucide-react'
+import { Ban, ShieldCheck, UserCog, UserPlus, UserX } from 'lucide-react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
 import { emailField, fieldError, optionalText, textField, tzPhoneField } from '../../../shared/lib/forms'
@@ -150,7 +150,7 @@ function AddPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void
   }
 
   return (
-    <SidePanel open title="Add staff member" onClose={onClose}>
+    <SidePanel open icon={UserPlus} title="Add staff member" onClose={onClose}>
       <form onSubmit={f.handleSubmit} noValidate className="flex flex-col gap-3.5">
         <div className="grid grid-cols-2 gap-3">
           <Field label="First name" required {...tx('firstName')} />
@@ -196,7 +196,7 @@ function EditPanel({ id, canEdit, onClose, onDone }: { id: string; canEdit: bool
   }
 
   return (
-    <SidePanel open title={d ? `${d.firstName} ${d.lastName}` : 'Staff member'} subtitle={d?.staffNo} onClose={onClose}>
+    <SidePanel open icon={UserCog} title={d ? `${d.firstName} ${d.lastName}` : 'Staff member'} subtitle={d?.staffNo} onClose={onClose}>
       {detail.loading ? <LoadingState /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : d && form && (
         <form onSubmit={ef.handleSubmit} noValidate className="flex flex-col gap-3.5">
           <StatusBadge status={d.status} />

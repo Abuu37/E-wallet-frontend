@@ -1,4 +1,4 @@
-import { ShieldCheck } from 'lucide-react'
+import { Landmark, ShieldCheck } from 'lucide-react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
 import { amountField, fieldError, textField } from '../../../shared/lib/forms'
@@ -113,7 +113,7 @@ export function OperationsSection({ payIn = false, onPayInClosed, visible = true
         </>
       )}
     </section>
-      <SidePanel open={Boolean(detail)} title={detail ? LABEL[detail.type] : ''} subtitle={detail?.opRef} onClose={() => setDetailId(null)}
+      <SidePanel open={Boolean(detail)} icon={Landmark} title={detail ? LABEL[detail.type] : ''} subtitle={detail?.opRef} onClose={() => setDetailId(null)}
         footer={detail && (detail.status === 'PENDING' ? (detail.askedByYou ? (
           <div className="flex flex-col gap-2"><p className="text-center text-xs text-muted">Waiting for a second staff member to approve it.</p>
             <Button block variant="secondary" onClick={() => setRejecting(detail)}>Withdraw request</Button></div>
