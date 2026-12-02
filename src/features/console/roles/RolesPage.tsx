@@ -1,4 +1,4 @@
-import { ClipboardCheck, Lock, ShieldCheck, Users } from 'lucide-react'
+import { ClipboardCheck, Lock, ShieldCheck, Store, UserRound, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
@@ -14,7 +14,8 @@ import { toast } from '../../../shared/ui/toast'
 
 interface RoleItem { id: string; name: string; description: string; permissionCount: number; userCount: number; permissions: string[]; editable: boolean }
 interface ModuleGroup { name: string; description: string; permissions: { name: string; description: string }[] }
-interface RolesResponse { roles: RoleItem[]; modules: ModuleGroup[] }
+interface FixedRole { name: string; description: string; userCount: number; permissions: { name: string; description: string }[] }
+interface RolesResponse { roles: RoleItem[]; modules: ModuleGroup[]; fixedRoles: FixedRole[] }
 
 export default function RolesPage() {
   const { session } = useSession()
@@ -95,6 +96,33 @@ export default function RolesPage() {
           })}
         </section>
       </div>
+
+      {state.data.fixedRoles.length > 0 && (
+        <section aria-label="Agent and customer access" className="flex flex-col gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-extrabold"><Lock aria-hidden="true" size={16} className="text-brand" /> Agent and customer access</h2>
+            <p className="text-sm text-muted">Set by the system and shown for information. It cannot be changed here.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {state.data.fixedRoles.map((r) => {
+              const Icon = r.name === 'AGENT' ? Store : UserRound
+              return (
+                <article key={r.name} aria-label={r.name} className="rounded-[18px] border border-line bg-white p-4">
+                  <header className="mb-2 flex items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Icon aria-hidden="true" size={19} /></span>
+                    <div className="flex min-w-0 flex-col"><b className="text-[15px]">{r.name === 'AGENT' ? 'Agent' : 'Customer'}</b><span className="text-xs text-muted">{r.permissions.length} permissions · {r.userCount} {r.userCount === 1 ? 'user' : 'users'}</span></div>
+                  </header>
+                  <ul className="flex flex-col divide-y divide-line text-[13.5px]">
+                    {r.permissions.map((p) => (
+                      <li key={p.name} title={p.name} className="flex items-center gap-2.5 py-2"><ShieldCheck aria-hidden="true" size={15} className="shrink-0 text-teal-600" />{p.description}</li>
+                    ))}
+                  </ul>
+                </article>
+              )
+            })}
+          </div>
+        </section>
+      )}
 
       {panel === 'save' && (
         <SavePanel diffs={diffs} drafts={drafts} onClose={() => setPanel(null)}
