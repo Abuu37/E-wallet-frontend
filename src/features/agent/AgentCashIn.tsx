@@ -1,4 +1,4 @@
-import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
+import { ArrowDownToLine, BadgeCheck, CheckCircle2, Eye, EyeOff, Phone, ReceiptText, ShieldCheck, WalletCards } from 'lucide-react'
 import { useFormik } from 'formik'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -14,6 +14,8 @@ import { Button, ErrorState, LoadingState } from '../../shared/ui/controls'
 import { FieldMsg } from '../../shared/ui/FieldMsg'
 import { toast } from '../../shared/ui/toast'
 import type { AgentOverview } from './AgentHome'
+
+const QUICK = ['10000', '20000', '50000', '100000']
 
 type Amount = number | string
 interface CashInResult {
@@ -104,7 +106,10 @@ export default function AgentCashIn() {
 
       {receipt ? (
         <section aria-label="Receipt" className="flex max-w-xl flex-col gap-3 rounded-2xl border border-line bg-white p-6">
-          <div className="flex items-center gap-2 text-[#16A34A]"><CheckCircle2 aria-hidden="true" size={24} /><h2 className="text-lg font-extrabold">Cash-in complete</h2></div>
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700"><CheckCircle2 aria-hidden="true" size={26} /></span>
+            <div className="flex flex-col"><h2 className="text-lg font-extrabold">Cash-in complete</h2><span className="text-sm text-muted">{formatTzs(receipt.amount)} sent to the customer's wallet</span></div>
+          </div>
           <dl className="flex flex-col gap-2 text-sm">
             {[['Reference', receipt.transactionReference], ['Date', formatDateTime(receipt.createdAt)], ['Customer', maskPhone(receipt.customer.phone)],
               ['Amount', formatTzs(receipt.amount)], ['Fee', formatTzs(receipt.fee)], ['Your commission', formatTzs(receipt.commission)],
@@ -121,25 +126,44 @@ export default function AgentCashIn() {
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
 
           <form ref={formRef} autoComplete="off" noValidate onSubmit={f.handleSubmit} className="flex flex-col gap-[18px] rounded-2xl border border-line bg-white p-7">
+            <div className="flex items-center gap-3 border-b border-line pb-4">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-brand"><ArrowDownToLine aria-hidden="true" size={21} /></span>
+              <div className="flex flex-col"><h2 className="text-base font-extrabold">Cash-in details</h2><span className="text-[13px] text-muted">Fill the customer, count the cash, then confirm with your PIN.</span></div>
+            </div>
             <div className="flex flex-col gap-1.5"><label htmlFor="ci-phone" className="text-sm font-semibold">Customer phone <span aria-hidden="true" className="text-rose-600">*</span></label>
-              <input id="ci-phone" name="phone" aria-required="true" aria-invalid={err('phone') ? true : undefined} aria-describedby="ci-phone-err" inputMode="tel" autoComplete="off"
-                value={f.values.phone} onChange={f.handleChange} onBlur={f.handleBlur} placeholder="0712 345 678" className={`${INPUT} ${err('phone') ? BAD : ''}`} />
+              <div className="relative">
+                <Phone aria-hidden="true" size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+                <input id="ci-phone" name="phone" aria-required="true" aria-invalid={err('phone') ? true : undefined} aria-describedby="ci-phone-err" inputMode="tel" autoComplete="off"
+                  value={f.values.phone} onChange={f.handleChange} onBlur={f.handleBlur} placeholder="0712 345 678" className={`${INPUT} w-full pl-11 ${err('phone') ? BAD : ''}`} />
+              </div>
               <FieldMsg id="ci-phone-err">{err('phone')}</FieldMsg>
             </div>
 
             <div className="flex flex-col gap-1.5"><label htmlFor="ci-acc" className="text-sm font-semibold">Customer wallet account number <span aria-hidden="true" className="text-rose-600">*</span></label>
-              <input id="ci-acc" name="account" aria-required="true" aria-invalid={err('account') ? true : undefined} aria-describedby="ci-acc-err" inputMode="numeric" autoComplete="off"
-                value={f.values.account} onChange={f.handleChange} onBlur={f.handleBlur} className={`${INPUT} ${err('account') ? BAD : ''}`} />
+              <div className="relative">
+                <WalletCards aria-hidden="true" size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+                <input id="ci-acc" name="account" aria-required="true" aria-invalid={err('account') ? true : undefined} aria-describedby="ci-acc-err" inputMode="numeric" autoComplete="off"
+                  value={f.values.account} onChange={f.handleChange} onBlur={f.handleBlur} placeholder="12-digit wallet number" className={`${INPUT} w-full pl-11 font-mono ${err('account') ? BAD : ''}`} />
+              </div>
               <FieldMsg id="ci-acc-err">{err('account')}</FieldMsg>
               <span className="text-[13px] text-slate-600">Ask the customer to show it in their app. Name lookup arrives with send money.</span>
             </div>
 
             <div className="flex flex-col gap-1.5"><label htmlFor="ci-amt" className="text-sm font-semibold">Cash received <span aria-hidden="true" className="text-rose-600">*</span></label>
-              <input id="ci-amt" name="amount" aria-required="true" aria-invalid={err('amount') ? true : undefined} aria-describedby="ci-amt-err" inputMode="decimal" autoComplete="off"
-                value={f.values.amount} onChange={f.handleChange} onBlur={f.handleBlur} placeholder="50,000"
-                className={`h-[60px] rounded-[14px] border-2 px-4 text-[28px] font-extrabold text-ink shadow-[0_0_0_4px_#DBEAFE] focus-visible:outline-none ${err('amount') ? BAD : 'border-brand'}`} />
+              <div className="relative">
+                <input id="ci-amt" name="amount" aria-required="true" aria-invalid={err('amount') ? true : undefined} aria-describedby="ci-amt-err" inputMode="decimal" autoComplete="off"
+                  value={f.values.amount} onChange={f.handleChange} onBlur={f.handleBlur} placeholder="50,000"
+                  className={`h-[60px] w-full rounded-[14px] border-2 pl-4 pr-16 text-[28px] font-extrabold text-ink shadow-[0_0_0_4px_#DBEAFE] focus-visible:outline-none ${err('amount') ? BAD : 'border-brand'}`} />
+                <span aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-muted">TZS</span>
+              </div>
               <FieldMsg id="ci-amt-err">{err('amount')}</FieldMsg>
-              <span className="text-[13px] text-slate-600">Minimum 1,000 TZS</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[13px] text-slate-600">Minimum 1,000 TZS</span>
+                {QUICK.map((q) => (
+                  <button key={q} type="button" onClick={() => void f.setFieldValue('amount', q)}
+                    className={`h-8 rounded-full border px-3 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${normalizeAmount(f.values.amount) === normalizeAmount(q) ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-brand hover:text-brand-dark'}`}>{formatTzs(q, { symbol: false })}</button>
+                ))}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-start gap-3">
@@ -155,22 +179,28 @@ export default function AgentCashIn() {
                 </div>
                 <FieldMsg id="ci-pin-err">{err('pin')}</FieldMsg>
               </div>
-              <div className="pt-[26px]"><Button type="submit" loading={busy} disabled={!f.isValid} className="h-[52px] rounded-[14px] px-8 text-[15px]">Confirm</Button></div>
+              <div className="pt-[26px]"><Button type="submit" loading={busy} disabled={!f.isValid} className="h-[52px] rounded-[14px] px-7 text-[15px]"><BadgeCheck aria-hidden="true" size={18} />Confirm</Button></div>
             </div>
             {error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
           </form>
 
           <aside className="flex flex-col gap-4">
-            <div className="flex flex-col rounded-2xl bg-ink p-6 text-white">
-              <span className="mb-2 text-sm font-bold text-slate-400">Before you confirm</span>
-              <div className="flex justify-between py-3 text-base"><span className="text-slate-300">Customer receives</span><b>{amountOk ? formatTzs(clean) : '—'}</b></div>
-              <div className="flex justify-between border-t border-slate-800 py-3 text-base"><span className="text-slate-300">Your float after</span><b>{floatAfter ? formatTzs(floatAfter) : '—'}</b></div>
-              <div className="flex justify-between border-t border-slate-800 py-3 text-base"><span className="text-slate-300">Your commission</span><b className="text-accent">On receipt</b></div>
-              <div className="flex justify-between border-t border-slate-800 py-3 text-base"><span className="text-slate-300">Customer fee</span><b>On receipt</b></div>
+            <div className="flex flex-col rounded-2xl bg-brand-dark p-6 text-white">
+              <span className="mb-2 flex items-center gap-2 text-base font-extrabold"><ReceiptText aria-hidden="true" size={18} />Before you confirm</span>
+              <dl>
+                <div className="flex justify-between py-3 text-[15px]"><dt className="text-blue-100">Customer receives</dt><dd className="text-lg font-extrabold">{amountOk ? formatTzs(clean) : '—'}</dd></div>
+                <div className="flex justify-between border-t border-blue-400/40 py-3 text-[15px]"><dt className="text-blue-100">Your float after</dt><dd className="font-bold">{floatAfter ? formatTzs(floatAfter) : '—'}</dd></div>
+                <div className="flex justify-between border-t border-blue-400/40 py-3 text-[15px]"><dt className="text-blue-100">Your commission</dt><dd className="font-bold">On receipt</dd></div>
+                <div className="flex justify-between border-t border-blue-400/40 py-3 text-[15px]"><dt className="text-blue-100">Customer fee</dt><dd className="font-bold">On receipt</dd></div>
+              </dl>
             </div>
-            <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-5">
-              <span className="text-[15px] font-extrabold">Good practice</span>
-              <span className="text-sm leading-relaxed text-slate-600">Count the cash before you confirm. Ask the customer to say their name. Never ask for their PIN: cash-in never needs it.</span>
+            <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
+              <span className="flex items-center gap-2 text-[15px] font-extrabold"><ShieldCheck aria-hidden="true" size={18} className="text-brand" />Good practice</span>
+              <ul className="flex flex-col gap-2 text-sm text-slate-600">
+                {['Count the cash before you confirm.', 'Ask the customer to say their name.', 'Never ask for their PIN: cash-in never needs it.'].map((t) => (
+                  <li key={t} className="flex items-start gap-2.5"><CheckCircle2 aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-teal-600" />{t}</li>
+                ))}
+              </ul>
             </div>
           </aside>
         </div>
