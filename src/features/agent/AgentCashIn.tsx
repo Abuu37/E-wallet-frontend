@@ -1,4 +1,4 @@
-import { ArrowDownToLine, BadgeCheck, CheckCircle2, Eye, EyeOff, Phone, ReceiptText, ShieldCheck, WalletCards } from 'lucide-react'
+import { ArrowDownToLine, BadgeCheck, Banknote, CheckCircle2, Coins, Droplet, Eye, EyeOff, Phone, Receipt, ReceiptText, ShieldCheck, WalletCards } from 'lucide-react'
 import { useFormik } from 'formik'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -185,13 +185,21 @@ export default function AgentCashIn() {
           </form>
 
           <aside className="flex flex-col gap-4">
-            <div className="flex flex-col rounded-2xl bg-brand-dark p-6 text-white">
-              <span className="mb-2 flex items-center gap-2 text-base font-extrabold"><ReceiptText aria-hidden="true" size={18} />Before you confirm</span>
+            <div className="flex flex-col rounded-2xl border border-line bg-white px-5 pb-2 pt-5">
+              <span className="mb-1 flex items-center gap-2 text-[15px] font-extrabold"><ReceiptText aria-hidden="true" size={18} className="text-brand" />Before you confirm</span>
               <dl>
-                <div className="flex justify-between py-3 text-[15px]"><dt className="text-blue-100">Customer receives</dt><dd className="text-lg font-extrabold">{amountOk ? formatTzs(clean) : '—'}</dd></div>
-                <div className="flex justify-between border-t border-blue-400/40 py-3 text-[15px]"><dt className="text-blue-100">Your float after</dt><dd className="font-bold">{floatAfter ? formatTzs(floatAfter) : '—'}</dd></div>
-                <div className="flex justify-between border-t border-blue-400/40 py-3 text-[15px]"><dt className="text-blue-100">Your commission</dt><dd className="font-bold">On receipt</dd></div>
-                <div className="flex justify-between border-t border-blue-400/40 py-3 text-[15px]"><dt className="text-blue-100">Customer fee</dt><dd className="font-bold">On receipt</dd></div>
+                {([
+                  [Banknote, 'Customer receives', amountOk ? formatTzs(clean) : '—', true],
+                  [Droplet, 'Your float after', floatAfter ? formatTzs(floatAfter) : '—', false],
+                  [Coins, 'Your commission', 'On receipt', false],
+                  [Receipt, 'Customer fee', 'On receipt', false],
+                ] as const).map(([Icon, label, value, big]) => (
+                  <div key={label} className="flex items-center gap-3 border-b border-line py-2.5 text-sm last:border-0">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand"><Icon aria-hidden="true" size={16} /></span>
+                    <dt className="text-muted">{label}</dt>
+                    <dd className={`ml-auto text-right font-bold ${big ? 'text-base' : ''}`}>{value}</dd>
+                  </div>
+                ))}
               </dl>
             </div>
             <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
