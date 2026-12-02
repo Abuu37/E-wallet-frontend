@@ -28,7 +28,7 @@ export default function LedgerPage() {
   const [tab, setTab] = useState<Tab>('journal')
   return (
     <div className="flex flex-col gap-5 tabular-nums">
-      <PageHeader title="Ledger" subtitle="The books of the platform. Every money movement is a balanced entry: debits equal credits. Entries are posted by the system and cannot be edited." />
+      <PageHeader title="Ledger" subtitle="A record of every money movement. Entries cannot be edited." />
       <div role="tablist" aria-label="Ledger views" className="flex w-fit gap-1 rounded-full border border-line bg-white p-1">
         {([['journal', 'Journal'], ['trial', 'Trial balance']] as const).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
