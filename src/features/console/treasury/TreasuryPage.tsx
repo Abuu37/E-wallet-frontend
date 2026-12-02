@@ -284,7 +284,7 @@ function RefillPanel({ balances, onClose, onDone }: { balances: TreasuryBalances
   }
 
   return (
-    <Modal open radius="small" width={480} title="Refill commission pool" subtitle="One finance staff member" onClose={onClose}
+    <Modal open icon={Coins} radius="small" width={480} title="Refill commission pool" subtitle="One finance staff member" onClose={onClose}
       footer={<div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
         <Button block loading={busy} disabled={!valid} onClick={() => void f.submitForm()}>Refill pool {valid ? `with ${formatTzs(clean)}` : ''}</Button></div>}>
       <div className="flex flex-col gap-4">

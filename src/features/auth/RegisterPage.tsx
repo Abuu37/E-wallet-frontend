@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react'
 import { useFormik } from 'formik'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -250,7 +251,7 @@ export default function RegisterPage() {
           </form>
         )}
 
-        <Modal open={confirmBack} radius="small" width={440} title="Go back and clear your details?" subtitle="Nothing is saved when you go back" onClose={() => setConfirmBack(false)}
+        <Modal open={confirmBack} icon={AlertTriangle} radius="small" width={440} title="Go back and clear your details?" subtitle="Nothing is saved when you go back" onClose={() => setConfirmBack(false)}
           footer={<><Button variant="secondary" onClick={() => setConfirmBack(false)}>Stay here</Button><Button variant="danger" onClick={clearAndGoBack}>Clear and go back</Button></>}>
           <p className="text-sm text-slate-600">Going back clears everything you filled in: your name, NIDA number, date of birth, email, address and the code. You will need to type them again.</p>
         </Modal>

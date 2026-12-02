@@ -94,7 +94,7 @@ export default function SettingsPage() {
             <span><b>Email alerts are on.</b><br />We email you about money in and out, withdrawals and security changes. SMS alerts come later.</span></div>
         </Card>
       </div>
-      <Modal open={Boolean(removing)} radius="small" width={420} title="Remove this bank?" onClose={() => setRemoving(null)}
+      <Modal open={Boolean(removing)} icon={Trash2} radius="small" width={420} title="Remove this bank?" onClose={() => setRemoving(null)}
         footer={<><Button variant="secondary" onClick={() => setRemoving(null)}>Keep it</Button><Button loading={busy} onClick={() => removing && void remove(removing)}>Remove</Button></>}>
         <p className="pb-2 text-sm text-slate-600">{removing ? bankName(removing) : ''} will be unlinked from WalletPesa. You can link it again any time.</p>
       </Modal>

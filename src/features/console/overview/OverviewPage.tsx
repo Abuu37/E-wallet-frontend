@@ -243,7 +243,7 @@ export default function OverviewPage() {
         )}
       </Card>
 
-      <Modal open={Boolean(detail)} title={detail ? `${formatTzs(detail.amount, { symbol: false })} TZS` : ''} subtitle={detail?.referenceNo} width={480} onClose={() => setDetail(null)}
+      <Modal open={Boolean(detail)} icon={Receipt} title={detail ? `${formatTzs(detail.amount, { symbol: false })} TZS` : ''} subtitle={detail?.referenceNo} width={480} onClose={() => setDetail(null)}
         footer={<Button block onClick={() => setDetail(null)}>Done</Button>}>
         {detail && (
           <div>

@@ -23,7 +23,7 @@ export function LogoutConfirm({ open, onClose }: { open: boolean; onClose: () =>
   }
 
   return (
-    <Modal open={open} radius="small" width={420} title="Log out" onClose={busy ? () => {} : onClose}
+    <Modal open={open} icon={LogOut} radius="small" width={420} title="Log out" onClose={busy ? () => {} : onClose}
       footer={<>
         <button type="button" onClick={onClose} disabled={busy} className={STAY}>Stay</button>
         <button type="button" onClick={() => void confirm()} disabled={busy}

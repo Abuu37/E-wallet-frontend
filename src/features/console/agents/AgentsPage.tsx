@@ -194,7 +194,7 @@ function OnboardDialog({ onClose, onDone }: { onClose: () => void; onDone: () =>
   const text = (k: keyof OnboardAgentValues) => ({ id: `ob-${k}`, name: k, value: f.values[k], onChange: f.handleChange, error: err(k) })
 
   return (
-    <Modal open title="Onboard agent" onClose={onClose}
+    <Modal open icon={Store} title="Onboard agent" onClose={onClose}
       subtitle="The agent is active as soon as you save. A one-time PIN is emailed to the owner."
       footer={<>
         <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>

@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Copy, Download, Search, Share2 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Copy, Download, Receipt as ReceiptIcon, Search, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../shared/api/client'
@@ -107,7 +107,7 @@ export default function TransactionsPage() {
         )}
       </section>
 
-      <Modal open={Boolean(open)} radius="small" width={480} title={r ? `${incoming ? '+' : '−'}${formatTzs(r.amount, { symbol: false })} TZS` : 'Receipt'} subtitle={r?.reference} onClose={() => setParams({})}
+      <Modal open={Boolean(open)} icon={ReceiptIcon} radius="small" width={480} title={r ? `${incoming ? '+' : '−'}${formatTzs(r.amount, { symbol: false })} TZS` : 'Receipt'} subtitle={r?.reference} onClose={() => setParams({})}
         footer={r ? <>
           <Button variant="secondary" onClick={() => void copy(r.reference)}><Copy aria-hidden="true" size={16} /> Copy reference</Button>
           <StatementButton reference={r.reference} surface="Customer app" />

@@ -1,4 +1,4 @@
-import { Landmark, ShieldCheck } from 'lucide-react'
+import { Landmark, ShieldCheck, XCircle } from 'lucide-react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
 import { amountField, fieldError, textField } from '../../../shared/lib/forms'
@@ -180,7 +180,7 @@ function NewOperation({ initialType, onClose, onDone }: { initialType: OpType; o
   }
 
   return (
-    <Modal open radius="small" width={480} title={type === 'ADJUSTMENT_PAY_IN' ? 'Company pay-in' : 'New request'} subtitle="Needs a second staff member" onClose={onClose}
+    <Modal open icon={Landmark} radius="small" width={480} title={type === 'ADJUSTMENT_PAY_IN' ? 'Company pay-in' : 'New request'} subtitle="Needs a second staff member" onClose={onClose}
       footer={<div className="flex flex-col gap-3">{error && <p role="alert" className="text-sm font-medium text-[#BE123C]">{error}</p>}
         <Button block loading={busy} disabled={!f.isValid} onClick={() => void f.submitForm()}>Send for approval</Button></div>}>
       <div className="flex flex-col gap-4">
@@ -214,7 +214,7 @@ function RejectDialog({ op, onClose, onDone }: { op: Operation; onClose: () => v
   }
 
   return (
-    <Modal open radius="small" width={440} title={own ? 'Withdraw this request?' : 'Reject this request?'} subtitle={op.opRef} onClose={onClose}
+    <Modal open icon={XCircle} radius="small" width={440} title={own ? 'Withdraw this request?' : 'Reject this request?'} subtitle={op.opRef} onClose={onClose}
       footer={<><Button variant="secondary" onClick={onClose}>Keep it</Button><Button variant="danger" loading={busy} disabled={!f.isValid} onClick={() => void f.submitForm()}>{own ? 'Withdraw' : 'Reject'}</Button></>}>
       <ReasonBox id="op-reject" name="reason" label="Why?" rows={3} maxLength={500} value={f.values.reason} onChange={f.handleChange} onBlur={f.handleBlur} error={fieldError(f, 'reason')} />
     </Modal>

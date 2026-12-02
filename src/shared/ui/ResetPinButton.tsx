@@ -27,7 +27,7 @@ export function ResetPinButton({ path, name }: { path: string; name: string }) {
   return (
     <>
       <Button type="button" variant="secondary" block onClick={() => setOpen(true)}><KeyRound aria-hidden="true" size={16} /> Reset PIN</Button>
-      <Modal open={open} radius="small" width={440} title="Reset PIN?" onClose={busy ? () => {} : () => setOpen(false)}
+      <Modal open={open} icon={KeyRound} radius="small" width={440} title="Reset PIN?" onClose={busy ? () => {} : () => setOpen(false)}
         footer={<>
           <Button type="button" variant="secondary" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
           <Button type="button" loading={busy} onClick={() => void reset()}>Reset PIN</Button>

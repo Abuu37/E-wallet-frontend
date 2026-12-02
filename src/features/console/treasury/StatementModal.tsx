@@ -1,3 +1,4 @@
+import { FileText } from 'lucide-react'
 import { useState } from 'react'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { SortHeader } from '../../../shared/ui/ColumnFilter'
@@ -45,7 +46,7 @@ export function StatementModal({ wallet, onClose }: { wallet: StatementWallet; o
   const dateInput = 'h-[38px] rounded-[10px] border border-line px-2.5 text-[13px] font-medium text-ink'
 
   return (
-    <Modal open radius="small" width={960} title={`${STATEMENT_TITLE[wallet]} statement`} subtitle={state.data ? `Account ${state.data.accountNumber} · every movement, with the balance after each one` : 'Every movement, with the balance after each one'} onClose={onClose}>
+    <Modal open icon={FileText} radius="small" width={960} title={`${STATEMENT_TITLE[wallet]} statement`} subtitle={state.data ? `Account ${state.data.accountNumber} · every movement, with the balance after each one` : 'Every movement, with the balance after each one'} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end gap-2.5">
           <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">From<input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={dateInput} /></label>
