@@ -35,7 +35,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
           const r = e.currentTarget.getBoundingClientRect()
           setPos(pos ? null : { top: r.bottom + 4, right: window.innerWidth - r.right })
         }}
-        className={`inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${pos ? 'bg-slate-100' : 'bg-white'}`}>
+        className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors hover:border-brand hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${pos ? 'border-brand bg-brand text-white' : 'border-line bg-white text-slate-600'}`}>
         <MoreVertical aria-hidden="true" size={16} />
       </button>
       {pos && (
