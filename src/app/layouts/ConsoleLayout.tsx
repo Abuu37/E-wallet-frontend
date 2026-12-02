@@ -47,7 +47,7 @@ export default function ConsoleLayout() {
 
   return (
     <div className="flex min-h-screen bg-surface text-ink">
-      <div className="hidden lg:block">{nav}</div>
+      <div className="sticky top-0 hidden h-screen shrink-0 self-start overflow-y-auto lg:block">{nav}</div>
       {menuOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} />

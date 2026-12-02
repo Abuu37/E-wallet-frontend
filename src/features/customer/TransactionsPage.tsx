@@ -8,6 +8,7 @@ import { formatTzs } from '../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../shared/ui/controls'
 import { Modal } from '../../shared/ui/Modal'
 import { DetailRow, StatusBadge } from '../../shared/ui/SidePanel'
+import { MyStatementButton } from '../../shared/ui/MyStatementButton'
 import { StatementButton } from '../../shared/ui/StatementButton'
 import { toast } from '../../shared/ui/toast'
 import { typeLabel, type MyTransactionList, type Receipt } from './types'
@@ -68,7 +69,8 @@ export default function TransactionsPage() {
 
   return (
     <div className="flex flex-col gap-5 tabular-nums">
-      <div><h1 className="text-[26px] font-extrabold tracking-tight">Transactions</h1><p className="text-sm text-muted">{total} {total === 1 ? 'transaction' : 'transactions'}</p></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-[26px] font-extrabold tracking-tight">Transactions</h1><p className="text-sm text-muted">{total} {total === 1 ? 'transaction' : 'transactions'}</p></div>
+        <MyStatementButton from={from} to={to} surface="Customer app" /></div>
 
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-line bg-white p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1.4fr_1fr_1fr_auto]">
         <label className="relative"><span className="sr-only">Search</span><Search aria-hidden="true" size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
