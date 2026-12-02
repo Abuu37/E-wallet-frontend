@@ -1,4 +1,4 @@
-import { Banknote, Lock, UserCheck, Users } from 'lucide-react'
+import { Activity, ArrowLeftRight, BadgeCheck, Banknote, Cake, CalendarDays, Hash, IdCard, Lock, Mail, Phone, UserCheck, UserRound, Users, WalletCards } from 'lucide-react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
 import { textField } from '../../../shared/lib/forms'
@@ -23,7 +23,7 @@ import { Button, EmptyState, ErrorState, LoadingState } from '../../../shared/ui
 import { Avatar, BalanceBlock, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, TableCard } from '../../../shared/ui/console'
 import { rowProps } from '../../../shared/ui/rowProps'
 import { AccountStatementSection } from '../../../shared/ui/AccountStatementSection'
-import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
+import { DetailCard, DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { reportError, toast } from '../../../shared/ui/toast'
 
 interface CustomerRow {
@@ -177,28 +177,31 @@ function CustomerPanel({ id, canUpdate, onClose, onChanged }: { id: string; canU
       {detail.loading ? <LoadingState compact /> : detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : c && (
         <>
           <BalanceBlock label="Wallet balance" value={formatTzs(c.wallet?.availableBalance)} note={c.wallet ? `Account ${c.wallet.accountNumber}` : undefined} />
-          <h3 className="mb-1 text-sm font-extrabold">Customer details</h3>
-          <DetailRow label="Customer ID">{c.username}</DetailRow>
-          <DetailRow label="Status"><StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /></DetailRow>
-          <DetailRow label="Account number"><span className="font-mono">{c.wallet?.accountNumber ?? '—'}</span></DetailRow>
-          <DetailRow label="Phone">{formatPhone(c.phoneNumber)}</DetailRow>
-          <DetailRow label="Email"><span className="break-all">{c.email}</span></DetailRow>
-          <DetailRow label="NIDA">{formatNida(c.nida)}</DetailRow>
-          <DetailRow label="Identity check">{KYC_LABEL[c.kycStatus] ?? '—'} (Plaid Sandbox)</DetailRow>
-          <DetailRow label="Date of birth">{formatDate(c.dateOfBirth)}</DetailRow>
-          <DetailRow label="Registered">{formatDateTime(c.createdAt)}</DetailRow>
+          <DetailCard title="Customer details" icon={UserRound}>
+            <DetailRow icon={Hash} label="Customer ID">{c.username}</DetailRow>
+            <DetailRow icon={Activity} label="Status"><StatusBadge status={c.status === 'SUSPENDED' ? 'LOCKED' : c.status} label={STATUS_LABEL[c.status]} /></DetailRow>
+            <DetailRow icon={WalletCards} label="Account number"><span className="font-mono">{c.wallet?.accountNumber ?? '—'}</span></DetailRow>
+            <DetailRow icon={Phone} label="Phone">{formatPhone(c.phoneNumber)}</DetailRow>
+            <DetailRow icon={Mail} label="Email"><span className="break-all">{c.email}</span></DetailRow>
+            <DetailRow icon={IdCard} label="NIDA">{formatNida(c.nida)}</DetailRow>
+            <DetailRow icon={BadgeCheck} label="Identity check">{KYC_LABEL[c.kycStatus] ?? '—'} (Plaid Sandbox)</DetailRow>
+            <DetailRow icon={Cake} label="Date of birth">{formatDate(c.dateOfBirth)}</DetailRow>
+            <DetailRow icon={CalendarDays} label="Registered">{formatDateTime(c.createdAt)}</DetailRow>
+          </DetailCard>
           {c.wallet && <AccountStatementSection accounts={[{ label: 'Wallet', accountNumber: c.wallet.accountNumber }]} surface="Staff console" />}
-          <h3 className="mb-1 mt-5 text-sm font-extrabold">Recent transactions</h3>
-          {c.transactions.length === 0 ? <p className="text-sm text-muted">No transactions yet.</p> : (
-            <ul className="divide-y divide-line text-sm">
-              {c.transactions.slice(0, 10).map((t) => (
-                <li key={t.reference} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className="flex flex-col"><b>{t.type}</b><span className="text-xs text-muted">{formatDateTime(t.createdAt)}</span></span>
-                  <b className={`tabular-nums ${t.direction === 'IN' || t.direction === 'CREDIT' ? 'text-[#16A34A]' : 'text-[#E11D48]'}`}>{formatTzs(t.amount, { symbol: false })}</b>
-                </li>
-              ))}
-            </ul>
-          )}
+          <section aria-label="Recent transactions" className="mt-4 rounded-2xl border border-line bg-white px-4 pb-1.5 pt-4">
+            <h3 className="mb-1 flex items-center gap-2 text-sm font-extrabold"><ArrowLeftRight aria-hidden="true" size={16} className="text-brand" /> Recent transactions</h3>
+            {c.transactions.length === 0 ? <p className="pb-2.5 text-sm text-muted">No transactions yet.</p> : (
+              <ul className="divide-y divide-line text-sm">
+                {c.transactions.slice(0, 10).map((t) => (
+                  <li key={t.reference} className="flex items-center justify-between gap-3 py-2.5">
+                    <span className="flex flex-col"><b>{t.type}</b><span className="text-xs text-muted">{formatDateTime(t.createdAt)}</span></span>
+                    <b className={`tabular-nums ${t.direction === 'IN' || t.direction === 'CREDIT' ? 'text-[#16A34A]' : 'text-[#E11D48]'}`}>{formatTzs(t.amount, { symbol: false })}</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
           <p className="mt-4 text-xs text-muted">The reason is required and is recorded in the audit log with your name.</p>
         </>
       )}

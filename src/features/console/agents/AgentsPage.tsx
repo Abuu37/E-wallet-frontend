@@ -1,4 +1,4 @@
-import { Banknote, Store, UserCheck, UserX } from 'lucide-react'
+import { Activity, Banknote, Coins, Hash, Mail, MapPin, Phone, Receipt, Store, UserCheck, UserX, WalletCards } from 'lucide-react'
 import { fieldError } from '../../../shared/lib/forms'
 import * as yup from 'yup'
 import { textField } from '../../../shared/lib/forms'
@@ -25,7 +25,7 @@ import { rowProps } from '../../../shared/ui/rowProps'
 import { Modal } from '../../../shared/ui/Modal'
 import { ResetPinButton } from '../../../shared/ui/ResetPinButton'
 import { AccountStatementSection } from '../../../shared/ui/AccountStatementSection'
-import { DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
+import { DetailCard, DetailRow, SidePanel, StatusBadge } from '../../../shared/ui/SidePanel'
 import { reportError, toast } from '../../../shared/ui/toast'
 import { formatTin, onboardAgentSchema, type OnboardAgentValues } from './onboardSchema'
 
@@ -266,15 +266,17 @@ function StatusPanel({ agent, canUpdate, onClose, onDone }: { agent: AgentRow; c
         <Button block variant={next === 'ACTIVE' ? 'primary' : 'danger'} loading={busy} disabled={!rf.isValid || next === agent.status} onClick={() => void rf.submitForm()}>
           {next === 'ACTIVE' ? 'Reactivate agent' : next === 'SUSPENDED' ? 'Suspend agent' : 'Deactivate agent'}</Button></div> : undefined}>
       <BalanceBlock label="Float balance" value={formatTzs(agent.floatAccount?.balance)} note={agent.floatAccount ? `Account ${agent.floatAccount.accountNumber}` : undefined} />
-      <DetailRow label="Agent ID">{agent.agentNumber}</DetailRow>
-      <DetailRow label="Status"><StatusBadge status={agent.status} /></DetailRow>
-      <DetailRow label="Phone">{formatPhone(agent.phone)}</DetailRow>
-      <DetailRow label="Email">{detail.data?.email ?? '—'}</DetailRow>
-      <DetailRow label="Location">{[agent.districtName, agent.regionName].filter(Boolean).join(', ') || '—'}</DetailRow>
-      <DetailRow label="Till number"><span className="font-mono">{detail.data?.tillNumber ?? '—'}</span></DetailRow>
-      <DetailRow label="Float account">{agent.floatAccount?.accountNumber ?? '—'}</DetailRow>
-      <DetailRow label="Float balance">{formatTzs(agent.floatAccount?.balance)}</DetailRow>
-      <DetailRow label="Commission balance">{formatTzs(agent.commissionAccount?.balance)}</DetailRow>
+      <DetailCard title="Agent details" icon={Store}>
+        <DetailRow icon={Hash} label="Agent ID">{agent.agentNumber}</DetailRow>
+        <DetailRow icon={Activity} label="Status"><StatusBadge status={agent.status} /></DetailRow>
+        <DetailRow icon={Phone} label="Phone">{formatPhone(agent.phone)}</DetailRow>
+        <DetailRow icon={Mail} label="Email"><span className="break-all">{detail.data?.email ?? '—'}</span></DetailRow>
+        <DetailRow icon={MapPin} label="Location">{[agent.districtName, agent.regionName].filter(Boolean).join(', ') || '—'}</DetailRow>
+        <DetailRow icon={Receipt} label="Till number"><span className="font-mono">{detail.data?.tillNumber ?? '—'}</span></DetailRow>
+        <DetailRow icon={WalletCards} label="Float account"><span className="font-mono">{agent.floatAccount?.accountNumber ?? '—'}</span></DetailRow>
+        <DetailRow icon={Banknote} label="Float balance">{formatTzs(agent.floatAccount?.balance)}</DetailRow>
+        <DetailRow icon={Coins} label="Commission balance">{formatTzs(agent.commissionAccount?.balance)}</DetailRow>
+      </DetailCard>
       <AccountStatementSection surface="Staff console" accounts={[
         ...(agent.floatAccount ? [{ label: 'Float', accountNumber: agent.floatAccount.accountNumber }] : []),
         ...(agent.commissionAccount ? [{ label: 'Commission', accountNumber: agent.commissionAccount.accountNumber }] : []),

@@ -90,12 +90,32 @@ export function SidePanel(props: SidePanelProps) {
   )
 }
 
-export function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+/** One label and value. With an icon it gets a small tile in front, like the rows of the transaction drawer. */
+export function DetailRow({ label, children, icon: Icon }: { label: string; children: ReactNode; icon?: LucideIcon }) {
+  if (!Icon) {
+    return (
+      <div className="flex items-start justify-between gap-4 border-b border-line py-2.5 text-sm last:border-0">
+        <span className="text-muted">{label}</span>
+        <b className="text-right">{children}</b>
+      </div>
+    )
+  }
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-line py-2.5 text-sm last:border-0">
+    <div className="flex items-center gap-3 border-b border-line py-2.5 text-sm last:border-0">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand"><Icon aria-hidden="true" size={16} /></span>
       <span className="text-muted">{label}</span>
-      <b className="text-right">{children}</b>
+      <b className="ml-auto min-w-0 text-right">{children}</b>
     </div>
+  )
+}
+
+/** A titled card that groups detail rows inside a drawer. */
+export function DetailCard({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="mb-4 rounded-2xl border border-line bg-white px-4 pb-1.5 pt-4">
+      <h3 className="mb-1 flex items-center gap-2 text-sm font-extrabold"><Icon aria-hidden="true" size={16} className="text-brand" /> {title}</h3>
+      {children}
+    </section>
   )
 }
 
