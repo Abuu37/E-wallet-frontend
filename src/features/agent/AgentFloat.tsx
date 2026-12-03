@@ -1,4 +1,4 @@
-import { Coins, Droplet, History, Landmark } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, Coins, Droplet, FileText, History, Landmark, Send, type LucideIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
@@ -14,9 +14,15 @@ import { AgentBankMove } from './AgentBankMove'
 import { AgentRequestFloat } from './AgentRequestFloat'
 
 type Tab = 'bank' | 'request' | 'send'
-const TABS: [Tab, string][] = [['bank', 'From bank'], ['request', 'Request float'], ['send', 'Send to bank']]
+const TABS: [Tab, string, LucideIcon][] = [['bank', 'From bank', Landmark], ['request', 'Request float', FileText], ['send', 'Send to bank', Send]]
 const HEALTH_TONE: Record<string, string> = { HEALTHY: 'bg-teal-50 text-teal-800', LOW: 'bg-amber-50 text-amber-800', CRITICAL: 'bg-rose-50 text-rose-800' }
 const BADGE: Record<string, string> = { Credited: 'bg-teal-100 text-teal-800', Sent: 'bg-blue-100 text-brand-dark', Done: 'bg-teal-100 text-teal-800', Waiting: 'bg-amber-100 text-amber-800', Rejected: 'bg-red-100 text-red-700', Returned: 'bg-red-100 text-red-700' }
+
+/** A colour and an icon per kind of movement: money in is teal, money out is blue, a request is amber. */
+function MovementIcon({ title }: { title: string }) {
+  const [Icon, tone] = title.startsWith('Top-up') ? [ArrowDownToLine, 'bg-teal-50 text-teal-700'] : title.startsWith('Float request') ? [FileText, 'bg-amber-50 text-amber-700'] : [ArrowUpFromLine, 'bg-blue-50 text-brand']
+  return <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon size={18} /></span>
+}
 
 interface Movement { id: string; title: string; detail: string; amount: number | string; badge: string; at: string }
 
@@ -95,10 +101,15 @@ export default function AgentFloat() {
         </section>
       </div>
 
-      <div role="tablist" aria-label="Float actions" className="flex gap-0.5 rounded-full bg-slate-100 p-[3px] sm:w-fit">
-        {TABS.map(([id, label]) => (
+      <div role="tablist" aria-label="Float actions" className="relative grid w-full grid-cols-3 rounded-full border border-line bg-white p-1 sm:w-[34rem]">
+        {/* The blue pill slides to the chosen action. */}
+        <span aria-hidden="true" style={{ transform: `translateX(${TABS.findIndex(([id]) => id === tab) * 100}%)` }}
+          className="absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] rounded-full bg-brand shadow-sm transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none" />
+        {TABS.map(([id, label, Icon]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={`h-9 flex-1 rounded-full px-5 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:flex-none ${tab === id ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink'}`}>{label}</button>
+            className={`relative z-10 inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-[13px] font-bold transition-colors duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${tab === id ? 'text-white' : 'text-slate-600 hover:text-ink'}`}>
+            <Icon aria-hidden="true" size={16} />{label}
+          </button>
         ))}
       </div>
 
@@ -114,6 +125,7 @@ export default function AgentFloat() {
           <ul className="px-5 pb-2">
             {movements.map((m, i) => (
               <li key={m.id} className={`flex items-center gap-3 py-3 ${i > 0 ? 'border-t border-slate-100' : ''}`}>
+                <MovementIcon title={m.title} />
                 <span className="flex min-w-0 flex-1 flex-col"><b className="text-[15px]">{m.title}</b><span className="truncate text-[13px] text-slate-600">{formatDate(m.at)} {formatTime(m.at)} · {m.detail}</span></span>
                 <b className="text-[15px]">{formatTzs(m.amount, { symbol: false })}</b>
                 <span className={`w-[78px] rounded-full px-2.5 py-1 text-center text-xs font-bold ${BADGE[m.badge] ?? 'bg-slate-100 text-slate-700'}`}>{m.badge}</span>

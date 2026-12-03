@@ -1,4 +1,4 @@
-import { Check, Loader2, Plus, ShieldAlert } from 'lucide-react'
+import { ArrowDownToLine, Check, Loader2, Plus, Send, ShieldAlert } from 'lucide-react'
 import { useFormik } from 'formik'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as yup from 'yup'
@@ -132,6 +132,11 @@ export function AgentBankMove({ kind, floatBalance, commissionBalance, summary, 
         </div>
       ) : (
         <>
+          <div className="flex items-center gap-3 border-b border-line pb-4">
+            <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${kind === 'topup' ? 'bg-teal-50 text-teal-700' : 'bg-blue-50 text-brand'}`}>{kind === 'topup' ? <ArrowDownToLine aria-hidden="true" size={21} /> : <Send aria-hidden="true" size={21} />}</span>
+            <div className="flex flex-col"><h2 className="text-base font-extrabold">{kind === 'topup' ? 'Top up from your bank' : 'Send to your bank'}</h2>
+              <span className="text-[13px] text-muted">{kind === 'topup' ? 'Money moves from your linked bank into your float straight away.' : 'Choose float or commission, then the bank to send it to.'}</span></div>
+          </div>
           {kind === 'send' && (
             <div role="radiogroup" aria-label="Send from" className="grid grid-cols-2 gap-1 rounded-[14px] bg-slate-100 p-1">
               {([['float', 'Float', floatBalance], ['commission', 'Commission', commissionBalance]] as const).map(([v, label, bal]) => (

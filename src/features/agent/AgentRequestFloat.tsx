@@ -1,4 +1,4 @@
-import { Copy, FileImage, Upload, X } from 'lucide-react'
+import { BadgeCheck, Copy, FileImage, FileText, Landmark, Upload, X, Zap } from 'lucide-react'
 import { useFormik } from 'formik'
 import { useRef, useState } from 'react'
 import * as yup from 'yup'
@@ -83,7 +83,7 @@ export function AgentRequestFloat({ prefillAmount, openRequest, onSent }: { pref
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
       <div className="flex flex-col gap-5">
         <section aria-label="Step 1: pay into the escrow account" className="flex flex-col gap-2 rounded-[22px] border border-line bg-white p-6">
-          <h2 className="text-lg font-extrabold"><span className="mr-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand text-sm text-white">1</span>Pay into the escrow account</h2>
+          <h2 className="flex items-center gap-3 text-lg font-extrabold"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-brand"><Landmark aria-hidden="true" size={19} /></span>Pay into the escrow account</h2>
           <p className="text-sm text-slate-600">Deposit at the bank or send from any bank. Write your agent ID as the reference so we can find it.</p>
           {escrow.data ? <div className="mt-1">
             <Detail label="Bank" value={escrow.data.bankName} />
@@ -94,7 +94,7 @@ export function AgentRequestFloat({ prefillAmount, openRequest, onSent }: { pref
         </section>
 
         <form onSubmit={f.handleSubmit} noValidate className="flex flex-col gap-[18px] rounded-[22px] border border-line bg-white p-6">
-          <h2 className="text-lg font-extrabold"><span className="mr-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand text-sm text-white">2</span>Send us the slip</h2>
+          <h2 className="flex items-center gap-3 text-lg font-extrabold"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-brand"><FileText aria-hidden="true" size={19} /></span>Send us the slip</h2>
           {openRequest && <p role="status" className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">You already have a request waiting. You can send another once it is checked.</p>}
           <div className="flex flex-col gap-1.5"><label htmlFor="rf-amt" className="text-sm font-semibold">Amount you deposited (TZS) <span aria-hidden="true" className="text-rose-600">*</span></label>
             <input id="rf-amt" name="amount" inputMode="decimal" value={f.values.amount} onChange={f.handleChange} onBlur={f.handleBlur} placeholder="500,000" aria-required="true" aria-invalid={err('amount') ? true : undefined} aria-describedby="rf-amt-err" className={`${FIELD} h-14 text-2xl font-extrabold ${err('amount') ? 'border-[#E11D48]' : ''}`} />
@@ -136,8 +136,13 @@ export function AgentRequestFloat({ prefillAmount, openRequest, onSent }: { pref
         ) : (
           <section aria-label="How it works" className="rounded-[22px] border border-line bg-white p-6 text-sm text-slate-600">
             <h2 className="mb-2 text-lg font-extrabold text-ink">How it works</h2>
-            <ol className="ml-4 list-decimal space-y-1.5"><li>Pay into the escrow account with your agent ID as the reference.</li><li>Send the slip number and a photo of the slip.</li><li>A staff member checks the escrow statement and adds your float.</li></ol>
-            <p className="mt-3">Want it instantly? Use <b>From bank</b> and top up straight from your linked business bank.</p>
+            <ol className="flex flex-col gap-3">
+              {([[Landmark, 'Pay into the escrow account with your agent ID as the reference.'], [Upload, 'Send the slip number and a photo of the slip.'], [BadgeCheck, 'A staff member checks the escrow statement and adds your float.']] as const).map(([Icon, text], i) => (
+                <li key={text} className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand"><Icon aria-hidden="true" size={17} /></span>
+                  <span className="pt-1"><b className="mr-1 text-ink">Step {i + 1}.</b>{text}</span></li>
+              ))}
+            </ol>
+            <p className="mt-4 flex items-start gap-2.5 rounded-xl bg-blue-50 px-3.5 py-3 text-brand-dark"><Zap aria-hidden="true" size={17} className="mt-0.5 shrink-0" /><span>Want it instantly? Use <b>From bank</b> and top up straight from your linked business bank.</span></p>
           </section>
         )}
       </aside>
