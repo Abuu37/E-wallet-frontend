@@ -60,13 +60,13 @@ interface KpiProps { label: string; value: string; unit?: string; sub: string; i
 
 function Kpi({ label, value, unit, sub, icon: Icon, dark, valueClass, iconClass, subClass }: KpiProps) {
   return (
-    <div className={`flex items-start gap-3 rounded-2xl border p-[18px] shadow-[0_1px_2px_rgba(11,18,32,0.04)] ${dark ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}>
+    <div className={`flex items-start gap-3 rounded-2xl border p-5 ${dark ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className={`text-[13px] font-medium ${dark ? 'text-slate-400' : 'text-muted'}`}>{label}</span>
-        <span className={`truncate text-2xl font-extrabold tracking-tight tabular-nums ${valueClass ?? ''}`}>{value}{unit && <span className={`ml-1 text-xs font-semibold tracking-normal ${dark ? 'text-slate-400' : 'text-muted'}`}>{unit}</span>}</span>
+        <span className={`text-[13px] font-semibold ${dark ? 'text-slate-400' : 'text-muted'}`}>{label}</span>
+        <span className={`truncate text-xl font-extrabold tabular-nums ${valueClass ?? ''}`}>{value}{unit && <span className={`ml-1 text-xs font-semibold tracking-normal ${dark ? 'text-slate-400' : 'text-muted'}`}>{unit}</span>}</span>
         <span className={`text-xs font-medium ${subClass ?? (dark ? 'text-slate-400' : 'text-muted')}`}>{sub}</span>
       </div>
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconClass ?? 'bg-blue-50 text-brand'}`}><Icon aria-hidden size={21} /></span>
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconClass ?? 'bg-blue-50 text-brand'}`}><Icon aria-hidden size={21} /></span>
     </div>
   )
 }

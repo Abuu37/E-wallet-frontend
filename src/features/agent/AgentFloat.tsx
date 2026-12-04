@@ -6,7 +6,7 @@ import { formatDate, formatTime } from '../../shared/lib/dates'
 import { amountOf, formatTzs } from '../../shared/lib/money'
 import { ErrorState, LoadingState } from '../../shared/ui/controls'
 import { MyStatementButton } from '../../shared/ui/MyStatementButton'
-import { PageHeader, TableCard } from '../../shared/ui/console'
+import { KpiRow, PageHeader, TableCard } from '../../shared/ui/console'
 import type { MyTransactionList } from '../customer/types'
 import type { AgentOverview } from './AgentHome'
 import type { FloatBankSummary, FloatRequestRow } from './agentApi'
@@ -74,34 +74,12 @@ export default function AgentFloat() {
     <div className="flex flex-col gap-5 tabular-nums">
       <PageHeader title="Float" subtitle="Top up your float, or send money back to your bank." action={<MyStatementButton account="FLOAT" surface="Agent portal" />} />
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <section aria-label="Float balance" className="flex min-h-[176px] flex-col rounded-2xl border border-line bg-white p-5">
-          <div className="flex items-start justify-between gap-3">
-            <span className="flex flex-wrap items-center gap-2 pt-1 text-sm font-semibold text-muted">Float balance
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${HEALTH_TONE[d.wallets.floatAccount.floatHealth] ?? 'bg-slate-100 text-slate-700'}`}>{d.wallets.floatAccount.floatHealth}</span></span>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Droplet aria-hidden="true" size={22} /></span>
-          </div>
-          <span className="mt-3 truncate text-4xl font-extrabold tracking-tight">{formatTzs(floatBalance, { symbol: false })} <span className="text-sm font-semibold text-muted">TZS</span></span>
-          <span className="mt-auto border-t border-slate-100 pt-3 text-[13px] text-muted">Alert below 100,000 TZS</span>
-        </section>
-        <section aria-label="Bank top-ups today" className="flex min-h-[176px] flex-col rounded-2xl border border-line bg-white p-5">
-          <div className="flex items-start justify-between gap-3">
-            <span className="pt-1 text-sm font-semibold text-muted">Bank top-ups today</span>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Landmark aria-hidden="true" size={22} /></span>
-          </div>
-          <span className="mt-3 truncate text-4xl font-extrabold tracking-tight">{formatTzs(used, { symbol: false })} <span className="text-sm font-semibold text-muted">TZS</span></span>
-          <div className="mt-3"><div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Daily bank top-up limit used" className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></div></div>
-          <span className="mt-auto border-t border-slate-100 pt-3 text-[13px] text-muted">{formatTzs(left, { symbol: false })} left of {formatTzs(cap, { symbol: false })} a day</span>
-        </section>
-        <section aria-label="Commission wallet" className="flex min-h-[176px] flex-col rounded-2xl border border-line bg-white p-5">
-          <div className="flex items-start justify-between gap-3">
-            <span className="pt-1 text-sm font-semibold text-muted">Commission wallet</span>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Coins aria-hidden="true" size={22} /></span>
-          </div>
-          <span className="mt-3 truncate text-4xl font-extrabold tracking-tight text-teal-700">{formatTzs(commissionBalance, { symbol: false })} <span className="text-sm font-semibold text-muted">TZS</span></span>
-          <span className="mt-auto border-t border-slate-100 pt-3 text-[13px] text-muted">Send it to your bank from the Send to bank tab</span>
-        </section>
-      </div>
+      <KpiRow columns={3} items={[
+        { label: 'Float balance', value: formatTzs(floatBalance, { symbol: false }), unit: 'TZS', sub: 'Alert below 100,000 TZS', icon: Droplet,
+          badge: <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${HEALTH_TONE[d.wallets.floatAccount.floatHealth] ?? 'bg-slate-100 text-slate-700'}`}>{d.wallets.floatAccount.floatHealth}</span> },
+        { label: 'Bank top-ups today', value: formatTzs(used, { symbol: false }), unit: 'TZS', bar: pct, sub: `${formatTzs(left, { symbol: false })} left of ${formatTzs(cap, { symbol: false })} a day`, icon: Landmark },
+        { label: 'Commission wallet', value: formatTzs(commissionBalance, { symbol: false }), unit: 'TZS', sub: 'Send it to your bank from the Send to bank tab', icon: Coins, valueClass: 'text-teal-700' },
+      ]} />
 
       <div role="tablist" aria-label="Float actions" className="relative grid w-full grid-cols-3 rounded-full border border-line bg-white p-1 sm:w-[34rem]">
         {/* The blue pill slides to the chosen action. */}

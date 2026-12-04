@@ -16,16 +16,17 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   )
 }
 
-export interface Kpi { label: string; value: string; unit?: string; sub?: string; icon: LucideIcon; tone?: 'warn' | 'good' }
+export interface Kpi { label: string; value: string; unit?: string; sub?: string; icon: LucideIcon; tone?: 'warn' | 'good'; /** A small pill beside the label, e.g. a health status. */ badge?: ReactNode; /** Share used, 0 to 100: shows a thin progress bar under the number. */ bar?: number; /** Colour of the number. */ valueClass?: string }
 
-export function KpiRow({ items }: { items: Kpi[] }) {
+export function KpiRow({ items, columns = 4 }: { items: Kpi[]; /** Cards per row on a wide screen. */ columns?: 3 | 4 }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {items.map(({ label, value, unit, sub, icon: Icon, tone }) => (
+    <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${columns === 3 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
+      {items.map(({ label, value, unit, sub, icon: Icon, tone, badge, bar, valueClass }) => (
         <div key={label} className={`flex items-start justify-between rounded-2xl border bg-white p-5 ${tone === 'good' ? 'border-teal-200' : 'border-line'}`}>
-          <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-[13px] font-semibold text-muted">{label}</span>
-            <span className={`truncate text-xl font-extrabold tabular-nums ${tone === 'good' ? 'text-teal-700' : ''}`}>{value}{unit && <span className="ml-1 text-xs font-semibold text-muted">{unit}</span>}</span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-muted">{label}{badge}</span>
+            <span className={`truncate text-xl font-extrabold tabular-nums ${valueClass ?? (tone === 'good' ? 'text-teal-700' : '')}`}>{value}{unit && <span className="ml-1 text-xs font-semibold text-muted">{unit}</span>}</span>
+            {bar !== undefined && <div role="progressbar" aria-valuenow={bar} aria-valuemin={0} aria-valuemax={100} aria-label={`${label} used`} className="my-0.5 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${bar}%` }} /></div>}
             {sub && <span className={`text-xs ${tone === 'warn' ? 'font-bold text-[#E11D48]' : tone === 'good' ? 'font-semibold text-teal-700' : 'text-muted'}`}>{sub}</span>}
           </div>
           <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone === 'good' ? 'bg-teal-50 text-teal-700' : tone === 'warn' ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-brand'}`}><Icon aria-hidden="true" size={21} /></span>
