@@ -6,10 +6,14 @@ import { Outlet } from 'react-router-dom'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
 import { useSession } from '../../shared/auth/context'
+import { formatDateTime } from '../../shared/lib/dates'
+import { formatTzs } from '../../shared/lib/money'
+import { useReadIds } from '../../shared/lib/readIds'
 import { LogoutConfirm } from '../../shared/ui/LogoutConfirm'
+import type { FloatRequestRow } from '../../features/agent/agentApi'
 import { PageIn } from './PageIn'
 import { SideNav, type SideNavItem } from './SideNav'
-import { TopBar } from './TopBar'
+import { TopBar, type NotificationItem } from './TopBar'
 
 /** Order and labels follow the design. Withdrawals appear in Transactions once customer withdrawals exist. */
 interface NavItem extends SideNavItem { anyOf: string[] }
@@ -30,6 +34,23 @@ export default function AgentLayout() {
   const [logoutOpen, setLogoutOpen] = useState(false)
   const identity = useApi<Identity>((signal) => api('/agent/dashboard/overview', { signal }), [])
   const till = useApi<{ tillNumber?: string }>((signal) => api('/agents/profile', { signal }), []).data?.tillNumber
+  // The bell: the agent's own float requests once a staff member has decided them (refreshed every 30 s).
+  const canSeeRequests = has('REQUEST_FLOAT')
+  const requests = useApi<{ requests: FloatRequestRow[] } | null>(
+    (signal) => canSeeRequests ? api('/agent/float/requests', { query: { size: 10 }, signal }) : Promise.resolve(null), [canSeeRequests], 30_000)
+  const notifications: NotificationItem[] = (requests.data?.requests ?? [])
+    .filter((r) => r.status !== 'PENDING')
+    .map((r) => ({
+      id: `float:${r.requestId}:${r.status}`,
+      title: r.status === 'APPROVED' ? 'Float request approved' : 'Float request rejected',
+      body: r.status === 'APPROVED'
+        ? `${formatTzs(r.amount)} was added to your float · ${r.requestRef}`
+        : `${r.requestRef}${r.decisionNote ? ` · ${r.decisionNote}` : ''}`,
+      when: formatDateTime(r.decidedAt ?? r.createdAt),
+      href: '/agent/float',
+      tone: r.status === 'APPROVED' ? 'in' : 'info',
+    }))
+  const [readIds, markRead] = useReadIds('wp.agent.readNotifications')
   const [copied, setCopied] = useState(false)
   async function copyTill() {
     if (!till) return
@@ -59,7 +80,7 @@ export default function AgentLayout() {
             {copied ? <Check aria-hidden="true" size={13} /> : <Store aria-hidden="true" size={13} />} Till <span className="font-mono tracking-wide">{till}</span>
           </button>
         ) : undefined} roleLine={`Agent · ${business}${code ? ` · ${code}` : ''}`} name={business} initials={initials}
-          settingsTo="/agent/settings" menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)}
+          settingsTo="/agent/settings" notifications={notifications} readIds={readIds} onMarkRead={markRead} menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)}
           onSignOut={() => setLogoutOpen(true)} />
         <main id="main" className="data-tables flex-1 px-4 py-6 lg:px-8"><ButtonSizeContext.Provider value="sm"><PageIn><Outlet /></PageIn></ButtonSizeContext.Provider></main>
       </div>

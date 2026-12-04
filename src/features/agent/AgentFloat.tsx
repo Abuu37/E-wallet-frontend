@@ -32,7 +32,7 @@ export default function AgentFloat() {
   const [prefill, setPrefill] = useState('')
   const overview = useApi<AgentOverview>((signal) => api('/agent/dashboard/overview', { signal }), [], 30_000)
   const summary = useApi<FloatBankSummary>((signal) => api('/agent/float/bank-summary', { signal }), [])
-  const requests = useApi<{ requests: FloatRequestRow[] }>((signal) => api('/treasury/requests', { query: { size: 50 }, signal }), [], 15_000)
+  const requests = useApi<{ requests: FloatRequestRow[] }>((signal) => api('/agent/float/requests', { query: { size: 50 }, signal }), [], 15_000)
   const moves = useApi<MyTransactionList>((signal) => api('/transactions/me', { query: { size: 30 }, signal }), [], 30_000)
 
   const { reload: reloadOverview } = overview

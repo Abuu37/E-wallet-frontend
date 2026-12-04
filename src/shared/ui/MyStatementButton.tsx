@@ -18,7 +18,7 @@ export function MyStatementButton({ from, to, surface, account, choose }: { from
       toast.success('Statement saved', { description: `statement-${s.accountNumber}.pdf` })
     } catch { toast.error('Could not create the statement', { description: 'Please try again.' }) } finally { setBusy(false) }
   }
-  const button = <Button variant="secondary" loading={busy} disabled={bad} onClick={() => void run()}><FileText aria-hidden="true" size={16} /> Statement (PDF)</Button>
+  const button = <Button loading={busy} disabled={bad} onClick={() => void run()}><FileText aria-hidden="true" size={16} /> Statement (PDF)</Button>
   if (!choose) return button
   return (
     <span className="flex items-center gap-2">

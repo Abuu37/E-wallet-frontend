@@ -1,4 +1,4 @@
-import { BadgeCheck, Copy, FileImage, FileText, Landmark, Upload, X, Zap } from 'lucide-react'
+import { BadgeCheck, Copy, FileImage, FileText, Hourglass, Landmark, Upload, X, Zap } from 'lucide-react'
 import { useFormik } from 'formik'
 import { useRef, useState } from 'react'
 import * as yup from 'yup'
@@ -24,11 +24,11 @@ const schema = yup.object({
 const FIELD = 'rounded-[14px] border border-slate-300 px-4 text-ink focus-visible:border-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200'
 
 function Step({ title, sub, state }: { title: string; sub: string; state: 'done' | 'now' | 'todo' }) {
-  const dot = state === 'done' ? 'bg-accent' : state === 'now' ? 'bg-brand' : 'border-2 border-slate-600'
+  const dot = state === 'done' ? 'bg-accent' : state === 'now' ? 'bg-brand' : 'border-2 border-slate-300 bg-white'
   return (
     <li className="flex gap-3.5">
-      <span className="flex flex-col items-center"><span aria-hidden="true" className={`mt-[3px] h-3.5 w-3.5 rounded-full ${dot}`} /><span aria-hidden="true" className={`min-h-[22px] w-0.5 flex-1 ${state === 'done' ? 'bg-accent' : 'bg-slate-700'}`} /></span>
-      <span className="flex flex-col pb-3"><span className={`text-[15px] font-bold ${state === 'todo' ? 'text-slate-400' : 'text-white'}`}>{title}</span><span className="text-[13px] text-slate-400">{sub}</span></span>
+      <span className="flex flex-col items-center"><span aria-hidden="true" className={`mt-[3px] h-3.5 w-3.5 rounded-full ${dot}`} /><span aria-hidden="true" className={`min-h-[22px] w-0.5 flex-1 ${state === 'done' ? 'bg-accent' : 'bg-slate-200'}`} /></span>
+      <span className="flex flex-col pb-3"><span className={`text-[15px] font-bold ${state === 'todo' ? 'text-slate-400' : 'text-ink'}`}>{title}</span><span className="text-[13px] text-slate-600">{sub}</span></span>
     </li>
   )
 }
@@ -65,7 +65,7 @@ export function AgentRequestFloat({ prefillAmount, openRequest, onSent }: { pref
         const form = new FormData()
         form.set('amount', normalizeAmount(v.amount)); form.set('depositReference', v.slipNo.trim()); form.set('slip', v.file)
         await api('/agent/float/requests', { method: 'POST', idempotencyKey: attemptKey.current, body: form })
-        toast.success('Float request sent', { description: 'A staff member will check the escrow statement. We email you when it is decided.' })
+        toast.success('Float request sent successfully')
         attemptKey.current = newIdempotencyKey()
         resetForm({ values: { amount: '', slipNo: '', file: null } })
         if (picker.current) picker.current.value = ''
@@ -123,10 +123,12 @@ export function AgentRequestFloat({ prefillAmount, openRequest, onSent }: { pref
 
       <aside className="flex flex-col gap-4">
         {openRequest ? (
-          <section aria-label="Open request" className="flex flex-col gap-4 rounded-2xl bg-ink p-6 text-white">
-            <div className="flex items-center justify-between"><span className="font-mono text-[13px] text-slate-400">{openRequest.requestRef}</span>
-              <span className="rounded-full bg-[#1E3A8A] px-2.5 py-1 text-xs font-bold text-blue-100">Waiting</span></div>
-            <span className="text-[32px] font-extrabold tracking-tight">{formatTzs(openRequest.amount)}</span>
+          <section aria-label="Open request" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+            <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
+              <h2 className="flex items-center gap-3 text-base font-extrabold"><span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-brand"><Hourglass size={19} /></span>Request progress</h2>
+              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">Waiting</span></div>
+            <div className="flex flex-col gap-1"><span className="font-mono text-[13px] text-muted">{openRequest.requestRef}</span>
+              <span className="text-3xl font-extrabold tracking-tight text-ink">{formatTzs(openRequest.amount)}</span></div>
             <ol className="m-0 flex list-none flex-col p-0">
               <Step title="Sent" sub={`${formatDateTime(openRequest.createdAt)} · slip ${openRequest.externalReference ?? ''}`} state="done" />
               <Step title="Staff check the escrow statement" sub="One WalletPesa staff member matches your deposit" state="now" />
