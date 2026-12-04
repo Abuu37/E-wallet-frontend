@@ -189,7 +189,7 @@ export default function OverviewPage() {
               <>
                 <div role="img" aria-label={mixTotal === 0 ? 'No volume in this period' : `Cash-in ${formatTzs(b.cashIn.volume)}, withdrawal ${formatTzs(b.cashOut.volume)}`} className="relative mx-auto my-2 h-[190px] w-[190px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <PieChart><Pie data={mixTotal === 0 ? [{ name: 'No data', value: 1, color: '#E2E8F0' }] : mix} dataKey="value" innerRadius={57} outerRadius={83} stroke="none" isAnimationActive={mixTotal > 0}>{(mixTotal === 0 ? [{ name: 'No data', color: '#E2E8F0' }] : mix).map((m) => <Cell key={m.name} fill={m.color} />)}</Pie></PieChart>
+                    <PieChart><Pie data={mixTotal === 0 ? [{ name: 'No data', value: 1, color: '#E2E8F0' }] : mix} dataKey="value" innerRadius={57} outerRadius={83} stroke="none">{(mixTotal === 0 ? [{ name: 'No data', color: '#E2E8F0' }] : mix).map((m) => <Cell key={m.name} fill={m.color} />)}</Pie></PieChart>
                   </ResponsiveContainer>
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">{mixTotal === 0 ? <b className="text-sm font-semibold text-muted">No data</b> : <><span className="text-[11px] text-muted">Total</span><b className="text-lg tracking-tight">{formatCompact(mixTotal)}</b></>}</div>
                 </div>
