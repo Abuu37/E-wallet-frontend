@@ -55,7 +55,7 @@ export default function SignInPage() {
       bullets: ['See the fee before you enter your PIN', 'Withdraw cash at any WalletPesa agent', 'Your PIN never leaves your hands: not agents, not staff'],
       note: { title: 'Agents and staff sign in here too', text: 'Same phone number and PIN. We open your account, agent portal or staff console for you.' },
     }}>
-      <form onSubmit={f.handleSubmit} noValidate className="mx-auto flex w-full max-w-[420px] flex-col gap-5">
+      <form onSubmit={f.handleSubmit} noValidate className="mx-auto flex w-full max-w-[460px] flex-col gap-5">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[30px] font-extrabold tracking-tight">Welcome back</h1>
           <p className="text-[15px] text-slate-600">Sign in with your phone number and PIN.</p>

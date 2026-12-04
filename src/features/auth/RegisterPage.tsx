@@ -169,7 +169,7 @@ export default function RegisterPage() {
   const codeField = bind(codeForm, 'code')
 
   return (
-    <AuthShell cta="register" side={side} wide={step === 'details'}>
+    <AuthShell cta="register" side={side}>
       <div className={`mx-auto flex w-full flex-col gap-5 ${step === 'details' ? 'max-w-[680px]' : 'max-w-[460px]'}`}>
         <Stepper current={idx} />
         <div className="flex items-center justify-between">

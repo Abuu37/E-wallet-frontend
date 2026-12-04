@@ -40,7 +40,7 @@ function Showcase({ slides }: { slides: Slide[] }) {
   }, [paused, slides.length])
   return (
     <aside aria-label="About WalletPesa" aria-roledescription="carousel" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
-      className="relative hidden min-h-[560px] overflow-hidden bg-ink text-white md:block">
+      className="relative hidden min-h-[620px] overflow-hidden bg-ink text-white md:block">
       {slides.map((sl, i) => (
         <img key={sl.image} src={sl.image} alt="" aria-hidden="true" loading={i === 0 ? 'eager' : 'lazy'}
           className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1400ms] ease-out motion-reduce:transition-none ${i === at ? 'scale-100 opacity-100' : 'scale-110 opacity-0'}`} />
@@ -88,7 +88,7 @@ export interface AuthSide {
  * The web auth frame from the design (W05–W10): public header, blue dotted backdrop, and a card with a dark
  * information panel (hidden on small screens) beside the form.
  */
-export function AuthShell({ cta, side, children, wide = false }: { cta: 'login' | 'register'; side: AuthSide; children: ReactNode; wide?: boolean }) {
+export function AuthShell({ cta, side, children }: { cta: 'login' | 'register'; side: AuthSide; children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
       <header className="sticky top-0 z-10 border-b border-line bg-white/95 backdrop-blur">
@@ -105,9 +105,9 @@ export function AuthShell({ cta, side, children, wide = false }: { cta: 'login' 
       </header>
 
       <main className="flex flex-1 items-center justify-center bg-[radial-gradient(rgba(255,255,255,0.09)_1px,transparent_1px),linear-gradient(160deg,#2563EB,#1D4ED8)] bg-[length:22px_22px,auto] px-4 py-6 sm:py-10">
-        <div className={`grid w-full grid-cols-1 overflow-hidden rounded-3xl bg-white shadow-[0_40px_80px_-30px_rgba(11,18,32,0.55)] ${wide ? 'max-w-[1240px] md:grid-cols-[5fr_7fr]' : 'max-w-[1080px] md:grid-cols-2'}`}>
+        <div className="grid w-full max-w-[1240px] grid-cols-1 overflow-hidden rounded-3xl bg-white shadow-[0_40px_80px_-30px_rgba(11,18,32,0.55)] md:grid-cols-[5fr_7fr]">
           <Showcase slides={slidesFor(cta, side)} />
-          <section className="box-border flex min-h-[560px] flex-col justify-center bg-[radial-gradient(circle_at_88%_0%,rgba(37,99,235,0.16),transparent_42%)] bg-white p-5 sm:p-8">
+          <section className="box-border flex min-h-[620px] flex-col justify-center bg-[radial-gradient(circle_at_88%_0%,rgba(37,99,235,0.16),transparent_42%)] bg-white p-5 sm:p-8">
             <div className="rounded-3xl border border-white bg-white/90 p-6 shadow-[0_24px_60px_-28px_rgba(30,64,175,0.45)] ring-1 ring-slate-100 sm:p-9">{children}</div>
           </section>
         </div>
