@@ -185,18 +185,18 @@ export default function OverviewPage() {
         <div className="flex min-w-0 flex-col gap-4">
           <Card title="Mix by type" subtitle={span(d.transactionMetrics.periodStart, d.transactionMetrics.periodEnd)} aside={
             <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-blue-50 text-brand"><ChartPie aria-hidden="true" size={17} /></span>}>
-            {mixTotal === 0 ? <EmptyState title="No volume to chart" /> : (
+            {(
               <>
-                <div role="img" aria-label={`Cash-in ${formatTzs(b.cashIn.volume)}, withdrawal ${formatTzs(b.cashOut.volume)}`} className="relative mx-auto my-2 h-[190px] w-[190px]">
+                <div role="img" aria-label={mixTotal === 0 ? 'No volume in this period' : `Cash-in ${formatTzs(b.cashIn.volume)}, withdrawal ${formatTzs(b.cashOut.volume)}`} className="relative mx-auto my-2 h-[190px] w-[190px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <PieChart><Pie data={mix} dataKey="value" innerRadius={57} outerRadius={83} stroke="none">{mix.map((m) => <Cell key={m.name} fill={m.color} />)}</Pie></PieChart>
+                    <PieChart><Pie data={mixTotal === 0 ? [{ name: 'No data', value: 1, color: '#E2E8F0' }] : mix} dataKey="value" innerRadius={57} outerRadius={83} stroke="none" isAnimationActive={mixTotal > 0}>{(mixTotal === 0 ? [{ name: 'No data', color: '#E2E8F0' }] : mix).map((m) => <Cell key={m.name} fill={m.color} />)}</Pie></PieChart>
                   </ResponsiveContainer>
-                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="text-[11px] text-muted">Total</span><b className="text-lg tracking-tight">{formatCompact(mixTotal)}</b></div>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">{mixTotal === 0 ? <b className="text-sm font-semibold text-muted">No data</b> : <><span className="text-[11px] text-muted">Total</span><b className="text-lg tracking-tight">{formatCompact(mixTotal)}</b></>}</div>
                 </div>
                 <ul className="mt-2 flex flex-col text-[13px]">
                   {mix.map((m) => (
                     <li key={m.name} className="flex items-center gap-2.5 border-t border-slate-100 py-2.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px]" style={{ background: m.color }} />
-                      <span className="flex-1">{m.name}</span><b className="tabular-nums">{formatCompact(m.value)}</b><span className="w-10 text-right text-muted">{Math.round((m.value / mixTotal) * 100)}%</span></li>
+                      <span className="flex-1">{m.name}</span><b className="tabular-nums">{formatCompact(m.value)}</b><span className="w-10 text-right text-muted">{mixTotal === 0 ? 0 : Math.round((m.value / mixTotal) * 100)}%</span></li>
                   ))}
                   <li className="flex items-center gap-2.5 border-t border-slate-100 py-2.5 text-muted"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px] bg-brand" /><span className="flex-1">Transfers</span><span>Coming soon</span></li>
                 </ul>
