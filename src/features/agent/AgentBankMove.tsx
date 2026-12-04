@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Check, Loader2, Plus, Send, ShieldAlert } from 'lucide-react'
+import { ArrowDownToLine, Check, KeyRound, Loader2, Plus, Send, ShieldAlert } from 'lucide-react'
 import { useFormik } from 'formik'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as yup from 'yup'
@@ -7,6 +7,7 @@ import { useApi } from '../../shared/api/useApi'
 import { pinField } from '../../shared/lib/forms'
 import { amountOf, formatTzs, normalizeAmount } from '../../shared/lib/money'
 import { Button } from '../../shared/ui/controls'
+import { Modal } from '../../shared/ui/Modal'
 import { PinPad } from '../../shared/ui/PinPad'
 import { toast } from '../../shared/ui/toast'
 import { BankCard, NameCheck } from '../customer/banks'
@@ -123,7 +124,7 @@ export function AgentBankMove({ kind, floatBalance, commissionBalance, summary, 
     <section className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-6">
       {linker.launcher}
 
-      {step === 'form' && (list.length === 0 ? (
+      {(step === 'form' || step === 'confirm') && (list.length === 0 ? (
         <div className="flex flex-col items-start gap-4">
           <div><h2 className="text-xl font-extrabold">Link your business bank</h2>
             <p className="mt-1 text-sm text-slate-600">You sign in to your bank in Plaid&apos;s secure window. The account must be in your business name.</p></div>
@@ -171,19 +172,21 @@ export function AgentBankMove({ kind, floatBalance, commissionBalance, summary, 
         </>
       ))}
 
-      {step === 'confirm' && bank && (
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col items-center gap-1 text-center"><span className="text-sm text-muted">{kind === 'topup' ? 'You are adding to your float' : `You are sending from your ${source === 'float' ? 'float' : 'commission'}`}</span>
-            <b className="text-4xl font-extrabold tracking-tight">{formatTzs(amountNum, { symbol: false })} <span className="text-base font-semibold text-muted">TZS</span></b>
-            <span className="text-sm">{kind === 'topup' ? 'from' : 'to'} <b>{bankName(bank)}</b></span><NameCheck check={bank.nameCheck} /></div>
-          <p className="-mb-2 text-center text-sm font-semibold">Enter your PIN to approve <span aria-hidden="true" className="text-rose-600">*</span></p>
-          <PinPad value={pin} onChange={setPin} label="Enter your PIN to approve" />
-          <div className="flex flex-col gap-2.5 sm:flex-row">
-            <Button variant="secondary" block onClick={() => setStep('form')}>Back</Button>
-            <Button block disabled={Boolean(f.errors.pin)} onClick={() => void confirm()}>Approve</Button>
+      {bank && (
+        <Modal open={step === 'confirm'} icon={KeyRound} radius="small" width={420} title="Enter your PIN" subtitle={kind === 'topup' ? 'Approve the top-up to your float' : 'Approve sending the money to your bank'} onClose={() => setStep('form')}>
+          <div className="flex flex-col gap-5 pb-3">
+            <div className="flex flex-col items-center gap-1 text-center"><span className="text-sm text-muted">{kind === 'topup' ? 'You are adding to your float' : `You are sending from your ${source === 'float' ? 'float' : 'commission'}`}</span>
+              <b className="text-4xl font-extrabold tracking-tight">{formatTzs(amountNum, { symbol: false })} <span className="text-base font-semibold text-muted">TZS</span></b>
+              <span className="text-sm">{kind === 'topup' ? 'from' : 'to'} <b>{bankName(bank)}</b></span><NameCheck check={bank.nameCheck} /></div>
+            <p className="-mb-2 text-center text-sm font-semibold">Enter your PIN to approve <span aria-hidden="true" className="text-rose-600">*</span></p>
+            <PinPad value={pin} onChange={setPin} label="Enter your PIN to approve" />
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <Button variant="secondary" block onClick={() => setStep('form')}>Back</Button>
+              <Button block disabled={Boolean(f.errors.pin)} onClick={() => void confirm()}>Approve</Button>
+            </div>
+            <p className="text-center text-xs text-muted">{DEMO_LABEL}: the matching line appears on the Sandbox bank.</p>
           </div>
-          <p className="text-center text-xs text-muted">{DEMO_LABEL}: the matching line appears on the Sandbox bank.</p>
-        </div>
+        </Modal>
       )}
 
       {step === 'processing' && (
