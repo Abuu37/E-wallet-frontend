@@ -24,7 +24,7 @@ function MovementIcon({ title }: { title: string }) {
   return <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon size={18} /></span>
 }
 
-interface Movement { id: string; title: string; detail: string; amount: number | string; badge: string; at: string }
+interface Movement { id: string; title: string; detail: string; amount: number | string; badge: string; at: string; /** Money into the float (+), out of it (−), or neither while a request waits. */ sign: '+' | '−' | '' }
 
 /** Float (A03, A03b, A03c): top up from your bank, request float with a slip, or send money back to your bank. */
 export default function AgentFloat() {
@@ -49,10 +49,12 @@ export default function AgentFloat() {
       id: t.referenceNo, at: t.createdAt, amount: t.amount, detail: `${t.counterpartyName} · ${t.referenceNo}`,
       title: t.type === 'FLOAT_BANK_TOPUP' ? 'Top-up from bank' : t.type === 'FLOAT_BANK_WITHDRAWAL' ? 'Float sent to bank' : 'Commission sent to bank',
       badge: t.type === 'FLOAT_BANK_TOPUP' ? 'Credited' : t.status === 'PENDING' ? 'Waiting' : t.status === 'FAILED' ? 'Returned' : 'Sent',
+      sign: t.type === 'FLOAT_BANK_TOPUP' ? '+' : '−',
     }))
     const fromRequests: Movement[] = all.filter((r) => r.requestType === 'TOPUP').map((r) => ({
       id: r.requestId, at: r.decidedAt ?? r.createdAt, amount: r.amount, title: 'Float request', detail: `${r.requestRef}${r.status === 'REJECTED' && r.decisionNote ? ` · ${r.decisionNote}` : ''}`,
       badge: r.status === 'PENDING' ? 'Waiting' : r.status === 'APPROVED' ? 'Credited' : 'Rejected',
+      sign: r.status === 'APPROVED' ? '+' : '',
     }))
     return [...fromBank, ...fromRequests].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10)
   }, [moves.data, all])
@@ -73,31 +75,31 @@ export default function AgentFloat() {
       <PageHeader title="Float" subtitle="Top up your float, or send money back to your bank." action={<MyStatementButton account="FLOAT" surface="Agent portal" />} />
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <section aria-label="Float balance" className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-5">
-          <div className="flex min-w-0 flex-col gap-1">
-            <span className="flex items-center gap-2 text-[13px] font-semibold text-muted">Float balance
+        <section aria-label="Float balance" className="flex min-h-[176px] flex-col rounded-2xl border border-line bg-white p-5">
+          <div className="flex items-start justify-between gap-3">
+            <span className="flex flex-wrap items-center gap-2 pt-1 text-sm font-semibold text-muted">Float balance
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${HEALTH_TONE[d.wallets.floatAccount.floatHealth] ?? 'bg-slate-100 text-slate-700'}`}>{d.wallets.floatAccount.floatHealth}</span></span>
-            <span className="truncate text-xl font-extrabold">{formatTzs(floatBalance, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
-            <span className="text-xs text-muted">Alert below 100,000 TZS</span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Droplet aria-hidden="true" size={22} /></span>
           </div>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Droplet aria-hidden="true" size={21} /></span>
+          <span className="mt-3 truncate text-4xl font-extrabold tracking-tight">{formatTzs(floatBalance, { symbol: false })} <span className="text-sm font-semibold text-muted">TZS</span></span>
+          <span className="mt-auto border-t border-slate-100 pt-3 text-[13px] text-muted">Alert below 100,000 TZS</span>
         </section>
-        <section aria-label="Bank top-ups today" className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-5">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="text-[13px] font-semibold text-muted">Bank top-ups today</span>
-            <span className="truncate text-xl font-extrabold">{formatTzs(used, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
-            <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Daily bank top-up limit used" className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></div>
-            <span className="text-xs text-muted">{formatTzs(left, { symbol: false })} left of {formatTzs(cap, { symbol: false })} a day</span>
+        <section aria-label="Bank top-ups today" className="flex min-h-[176px] flex-col rounded-2xl border border-line bg-white p-5">
+          <div className="flex items-start justify-between gap-3">
+            <span className="pt-1 text-sm font-semibold text-muted">Bank top-ups today</span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Landmark aria-hidden="true" size={22} /></span>
           </div>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Landmark aria-hidden="true" size={21} /></span>
+          <span className="mt-3 truncate text-4xl font-extrabold tracking-tight">{formatTzs(used, { symbol: false })} <span className="text-sm font-semibold text-muted">TZS</span></span>
+          <div className="mt-3"><div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Daily bank top-up limit used" className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></div></div>
+          <span className="mt-auto border-t border-slate-100 pt-3 text-[13px] text-muted">{formatTzs(left, { symbol: false })} left of {formatTzs(cap, { symbol: false })} a day</span>
         </section>
-        <section aria-label="Commission wallet" className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-5">
-          <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-[13px] font-semibold text-muted">Commission wallet</span>
-            <span className="truncate text-xl font-extrabold text-teal-700">{formatTzs(commissionBalance, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></span>
-            <span className="text-xs text-muted">Send it to your bank from the Send to bank tab</span>
+        <section aria-label="Commission wallet" className="flex min-h-[176px] flex-col rounded-2xl border border-line bg-white p-5">
+          <div className="flex items-start justify-between gap-3">
+            <span className="pt-1 text-sm font-semibold text-muted">Commission wallet</span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Coins aria-hidden="true" size={22} /></span>
           </div>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Coins aria-hidden="true" size={21} /></span>
+          <span className="mt-3 truncate text-4xl font-extrabold tracking-tight text-teal-700">{formatTzs(commissionBalance, { symbol: false })} <span className="text-sm font-semibold text-muted">TZS</span></span>
+          <span className="mt-auto border-t border-slate-100 pt-3 text-[13px] text-muted">Send it to your bank from the Send to bank tab</span>
         </section>
       </div>
 
@@ -122,16 +124,22 @@ export default function AgentFloat() {
 
       <TableCard title="Recent float movements" icon={History}>
         {movements.length === 0 ? <p className="px-5 py-4 text-sm text-muted">No float movements yet. Top-ups, requests and payouts to your bank show here.</p> : (
-          <ul className="px-5 pb-2">
-            {movements.map((m, i) => (
-              <li key={m.id} className={`flex items-center gap-3 py-3 ${i > 0 ? 'border-t border-slate-100' : ''}`}>
-                <MovementIcon title={m.title} />
-                <span className="flex min-w-0 flex-1 flex-col"><b className="text-[15px]">{m.title}</b><span className="truncate text-[13px] text-slate-600">{formatDate(m.at)} {formatTime(m.at)} · {m.detail}</span></span>
-                <b className="text-[15px]">{formatTzs(m.amount, { symbol: false })}</b>
-                <span className={`w-[78px] rounded-full px-2.5 py-1 text-center text-xs font-bold ${BADGE[m.badge] ?? 'bg-slate-100 text-slate-700'}`}>{m.badge}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-sm">
+              <thead><tr className="text-xs text-muted"><th className="px-5 py-2 font-semibold">Movement</th><th className="font-semibold">Reference</th><th className="font-semibold">Date</th><th className="text-right font-semibold">Amount (TZS)</th><th className="px-5 text-right font-semibold">Status</th></tr></thead>
+              <tbody className="[&>tr]:border-t [&>tr]:border-slate-100 [&>tr]:transition-colors [&>tr:hover]:bg-blue-50/40">
+                {movements.map((m) => (
+                  <tr key={m.id}>
+                    <td className="px-5 py-3"><span className="flex items-center gap-3"><MovementIcon title={m.title} /><b className="text-[15px]">{m.title}</b></span></td>
+                    <td className="max-w-[260px] py-3 pr-3"><span className="block truncate font-mono text-xs text-slate-600" title={m.detail}>{m.detail}</span></td>
+                    <td className="py-3 text-xs">{formatDate(m.at)}<br /><span className="text-muted">{formatTime(m.at)}</span></td>
+                    <td className={`py-3 text-right text-[15px] font-bold ${m.sign === '+' ? 'text-teal-700' : m.sign === '−' ? 'text-rose-600' : 'text-slate-500'}`}>{m.sign}{formatTzs(m.amount, { symbol: false })}</td>
+                    <td className="px-5 py-3 text-right"><span className={`inline-block min-w-[78px] rounded-full px-2.5 py-1 text-center text-xs font-bold ${BADGE[m.badge] ?? 'bg-slate-100 text-slate-700'}`}>{m.badge}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </TableCard>
     </div>
