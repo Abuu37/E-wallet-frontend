@@ -1,9 +1,9 @@
-import { ArrowDownLeft, ArrowUpRight, Copy, Download, Receipt as ReceiptIcon, Search, Share2 } from 'lucide-react'
+import { Activity, ArrowDownLeft, ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, Banknote, CalendarDays, Copy, Download, Hash, KeyRound, Landmark, Receipt as ReceiptIcon, Search, Send, Share2, Tag, UserRound, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
-import { formatDate, formatDateTime, formatTime } from '../../shared/lib/dates'
+import { dayInDar, formatDate, formatDateTime, formatTime, lastDays } from '../../shared/lib/dates'
 import { formatTzs } from '../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../shared/ui/controls'
 import { Modal } from '../../shared/ui/Modal'
@@ -11,10 +11,30 @@ import { DetailRow, StatusBadge } from '../../shared/ui/SidePanel'
 import { MyStatementButton } from '../../shared/ui/MyStatementButton'
 import { StatementButton } from '../../shared/ui/StatementButton'
 import { toast } from '../../shared/ui/toast'
-import { typeLabel, type MyTransactionList, type Receipt } from './types'
+import { typeLabel, type MyTransaction, type MyTransactionList, type Receipt } from './types'
 
 const SIZE = 15
 const TYPES: [string, string][] = [['', 'All types'], ['TRANSFER', 'Money sent and received'], ['CASH_IN', 'Cash-in at agent'], ['CASH_OUT', 'Withdrawals at agents'], ['BANK_TOPUP', 'Added from my bank'], ['BANK_WITHDRAWAL', 'Withdrawals to my bank']]
+
+/** The icon and colour of a row: money in is teal, money out is blue, and the icon says what kind it was. */
+function kindOf(t: { type: string; direction?: string | null }): { Icon: LucideIcon; tone: string } {
+  const incoming = t.direction === 'IN'
+  const Icon = t.type === 'TRANSFER' ? (incoming ? ArrowDownLeft : Send) : t.type === 'CASH_IN' ? ArrowDownToLine : t.type === 'CASH_OUT' ? ArrowUpFromLine : t.type.startsWith('BANK_') ? Landmark : incoming ? ArrowDownLeft : ArrowUpRight
+  return { Icon, tone: incoming ? 'bg-teal-50 text-teal-700' : 'bg-blue-50 text-brand' }
+}
+
+/** Rows of one day under a heading: Today, Yesterday, then the date. */
+function byDay(items: MyTransaction[]): { label: string; rows: MyTransaction[] }[] {
+  const [yesterday, today] = lastDays(2)
+  const groups: { key: string; label: string; rows: MyTransaction[] }[] = []
+  for (const t of items) {
+    const key = dayInDar(t.createdAt)
+    let g = groups[groups.length - 1]
+    if (!g || g.key !== key) { g = { key, label: key === today ? 'Today' : key === yesterday ? 'Yesterday' : formatDate(t.createdAt), rows: [] }; groups.push(g) }
+    g.rows.push(t)
+  }
+  return groups
+}
 
 /** Transactions (W23) with filters, search and paging, and the receipt (W24). */
 export default function TransactionsPage() {
@@ -85,19 +105,28 @@ export default function TransactionsPage() {
         {list.loading && !list.data ? <LoadingState /> : list.error && !list.data ? <ErrorState error={list.error} onRetry={list.reload} />
           : (list.data?.items.length ?? 0) === 0 ? <EmptyState title={filtering ? 'Nothing matches these filters' : 'No transactions yet'} description={filtering ? 'Try other dates or clear the filters.' : 'Cash in at an agent or send money to get started.'} />
             : (
-              <ul>
-                {list.data!.items.map((t) => (
-                  <li key={t.referenceNo} className="border-t border-slate-100 first:border-0">
-                    <button type="button" onClick={() => setParams({ ref: t.referenceNo })} className="flex w-full items-center gap-3.5 rounded-xl px-3 py-3 text-left hover:bg-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
-                      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${t.direction === 'IN' ? 'bg-teal-100 text-teal-700' : 'bg-slate-100 text-ink'}`}>
-                        {t.direction === 'IN' ? <ArrowDownLeft aria-hidden="true" size={18} /> : <ArrowUpRight aria-hidden="true" size={18} />}</span>
-                      <span className="flex min-w-0 flex-1 flex-col"><b className="truncate text-[15px]">{typeLabel(t)}{t.counterpartyName ? ` · ${t.counterpartyName}` : ''}</b>
-                        <span className="text-[13px] text-slate-600">{formatDate(t.createdAt)} {formatTime(t.createdAt)} · <span className="font-mono text-xs">{t.referenceNo}</span></span></span>
-                      <span className="flex flex-col items-end"><b className={`text-base ${t.direction === 'IN' ? 'text-teal-700' : 'text-ink'}`}>{t.direction === 'IN' ? '+' : '−'}{formatTzs(t.amount, { symbol: false })}</b><StatusBadge status={t.status} label={t.status.charAt(0) + t.status.slice(1).toLowerCase()} /></span>
-                    </button>
-                  </li>
+              <div className="flex flex-col gap-1">
+                {byDay(list.data!.items).map((g) => (
+                  <section key={g.label} aria-label={g.label}>
+                    <h2 className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-wider text-muted">{g.label}</h2>
+                    <ul>
+                      {g.rows.map((t) => {
+                        const { Icon, tone } = kindOf(t)
+                        return (
+                          <li key={t.referenceNo} className="border-t border-slate-100 first:border-0">
+                            <button type="button" onClick={() => setParams({ ref: t.referenceNo })} className="flex w-full items-center gap-3.5 rounded-xl px-3 py-3 text-left transition-colors hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
+                              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon aria-hidden="true" size={19} /></span>
+                              <span className="flex min-w-0 flex-1 flex-col"><b className="truncate text-[15px]">{typeLabel(t)}{t.counterpartyName ? ` · ${t.counterpartyName}` : ''}</b>
+                                <span className="text-[13px] text-slate-600">{formatTime(t.createdAt)} · <span className="font-mono text-xs">{t.referenceNo}</span></span></span>
+                              <span className="flex flex-col items-end gap-1"><b className={`text-base ${t.direction === 'IN' ? 'text-teal-700' : 'text-ink'}`}>{t.direction === 'IN' ? '+' : '−'}{formatTzs(t.amount, { symbol: false })}</b><StatusBadge status={t.status} label={t.status.charAt(0) + t.status.slice(1).toLowerCase()} /></span>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
+              </div>
             )}
         {total > SIZE && (
           <div className="flex items-center justify-between border-t border-slate-100 px-3 pt-3 text-sm">
@@ -116,13 +145,14 @@ export default function TransactionsPage() {
         </> : undefined}>
         {receipt.loading && !r ? <LoadingState /> : receipt.error && !r ? <ErrorState error={receipt.error} onRetry={receipt.reload} /> : r && (
           <div className="pb-2">
-            <DetailRow label="Type">{typeLabel({ type: r.type, direction: r.direction ?? 'OUT' })}</DetailRow>
-            <DetailRow label={incoming ? 'From' : 'To'}>{r.counterpartyName}{r.counterpartyPhone ? ` · ${r.counterpartyPhone}` : ''}</DetailRow>
-            <DetailRow label="Amount">{formatTzs(r.amount, { symbol: false })} TZS</DetailRow>
-            <DetailRow label="Fee">{formatTzs(r.fee, { symbol: false })} TZS</DetailRow>
-            <DetailRow label="Status"><StatusBadge status={r.status} label={r.status.charAt(0) + r.status.slice(1).toLowerCase()} /></DetailRow>
-            <DetailRow label="Date">{formatDateTime(r.createdAt)}</DetailRow>
-            {r.matchCode && <DetailRow label="Withdrawal code">{r.matchCode}</DetailRow>}
+            <DetailRow icon={Tag} label="Type">{typeLabel({ type: r.type, direction: r.direction ?? 'OUT' })}</DetailRow>
+            <DetailRow icon={UserRound} label={incoming ? 'From' : 'To'}>{r.counterpartyName}{r.counterpartyPhone ? ` · ${r.counterpartyPhone}` : ''}</DetailRow>
+            <DetailRow icon={Banknote} label="Amount">{formatTzs(r.amount, { symbol: false })} TZS</DetailRow>
+            <DetailRow icon={ReceiptIcon} label="Fee">{formatTzs(r.fee, { symbol: false })} TZS</DetailRow>
+            <DetailRow icon={Activity} label="Status"><StatusBadge status={r.status} label={r.status.charAt(0) + r.status.slice(1).toLowerCase()} /></DetailRow>
+            <DetailRow icon={CalendarDays} label="Date">{formatDateTime(r.createdAt)}</DetailRow>
+            <DetailRow icon={Hash} label="Reference"><span className="font-mono text-xs">{r.reference}</span></DetailRow>
+            {r.matchCode && <DetailRow icon={KeyRound} label="Withdrawal code"><span className="font-mono text-base tracking-widest">{r.matchCode}</span></DetailRow>}
             {r.type.startsWith('BANK_') && <p className="mt-3 rounded-xl bg-slate-100 px-3 py-2 text-center text-xs font-bold text-slate-700">Demo: Plaid Sandbox</p>}
           </div>
         )}

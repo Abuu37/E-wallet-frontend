@@ -99,7 +99,7 @@ export function Modal(props: ModalProps) {
           </button>
         </header>
         <div className="px-6 pb-2 pt-4">{children}</div>
-        {footer && <footer className={`sticky bottom-0 flex justify-end gap-2.5 ${radius === 'small' ? 'rounded-b-lg' : 'rounded-b-[20px]'} border-t border-line bg-white px-6 py-4`}>{footer}</footer>}
+        {footer && <footer className={`sticky bottom-0 flex flex-wrap justify-end gap-2.5 ${radius === 'small' ? 'rounded-b-lg' : 'rounded-b-[20px]'} border-t border-line bg-white px-6 py-4`}>{footer}</footer>}
       </div>
     </div>
   )
