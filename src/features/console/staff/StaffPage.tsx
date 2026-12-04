@@ -27,7 +27,7 @@ interface StaffRow { staffId: string; staffNo: string; firstName: string; middle
 interface StaffDetail extends StaffRow { userId: string; createdAt: string; updatedAt: string }
 
 /** Only admins and staff exist in the back office. Only an admin can create or promote an admin. */
-const ROLE_OPTIONS: [string, string][] = [['STAFF', 'Staff: sees what the admin has ticked'], ['ADMIN', 'Admin: controls the whole app']]
+const ROLE_OPTIONS: [string, string][] = [['STAFF', 'STAFF'], ['ADMIN', 'ADMIN']]
 
 const STATUS_OPTIONS: [string, string][] = [['ACTIVE', 'Active'], ['SUSPENDED', 'Suspended'], ['DISABLED', 'Disabled']]
 
