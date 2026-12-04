@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Loader2, ShieldAlert, UserCheck, UserX } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Banknote, Check, Hash, Loader2, Receipt, Send, ShieldAlert, ShieldCheck, UserRound, UserX, Wallet as WalletIcon, type LucideIcon } from 'lucide-react'
 import { useFormik } from 'formik'
 import * as yup from 'yup'
 import { fieldError, pinField, tzPhoneField } from '../../shared/lib/forms'
@@ -9,6 +9,7 @@ import { useApi } from '../../shared/api/useApi'
 import { amountOf, formatTzs, normalizeAmount } from '../../shared/lib/money'
 import { groupedTz, isTzMobile, toE164Tz } from '../../shared/lib/phone'
 import { Button } from '../../shared/ui/controls'
+import { Avatar } from '../../shared/ui/console'
 import { PinPad } from '../../shared/ui/PinPad'
 import { toast } from '../../shared/ui/toast'
 import { PhoneField } from '../auth/authFields'
@@ -17,6 +18,58 @@ import type { Beneficiary, KycInfo, Lookup, Quote, TransferResult, Wallet } from
 type Step = 'who' | 'amount' | 'confirm' | 'processing' | 'done' | 'failed'
 const CHIPS = ['5000', '10000', '20000', '50000']
 const MIN = 1000
+
+const STEPS: [Step, string, LucideIcon][] = [['who', 'Who', UserRound], ['amount', 'Amount', Banknote], ['confirm', 'Confirm', ShieldCheck]]
+
+/** The three steps: finished ones are blue with a tick, the current one is a blue ring. */
+function StepBar({ step }: { step: Step }) {
+  const at = STEPS.findIndex(([id]) => id === step)
+  return (
+    <ol aria-label="Progress" className="flex items-center">
+      {STEPS.map(([id, label, Icon], i) => (
+        <li key={id} aria-current={i === at ? 'step' : undefined} className={`flex items-center ${i < STEPS.length - 1 ? 'flex-1' : ''}`}>
+          <span className="flex items-center gap-2">
+            <span className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-colors duration-300 ${i < at ? 'border-brand bg-brand text-white' : i === at ? 'border-brand bg-blue-50 text-brand' : 'border-slate-200 bg-white text-slate-400'}`}>
+              {i < at ? <Check aria-hidden="true" size={16} strokeWidth={3} /> : <Icon aria-hidden="true" size={16} />}</span>
+            <span className={`text-sm font-bold ${i <= at ? 'text-ink' : 'text-slate-400'}`}>{label}</span>
+          </span>
+          {i < STEPS.length - 1 && <span aria-hidden="true" className={`mx-3 h-0.5 flex-1 rounded-full transition-colors duration-300 ${i < at ? 'bg-brand' : 'bg-slate-200'}`} />}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** The title row of a card: an icon tile, a title and one line that says what to do. */
+function CardHead({ icon: Icon, title, sub }: { icon: LucideIcon; title: string; sub: string }) {
+  return (
+    <div className="flex items-center gap-3 border-b border-line pb-4">
+      <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-brand"><Icon size={21} /></span>
+      <div className="flex flex-col"><h2 className="text-base font-extrabold">{title}</h2><span className="text-[13px] text-muted">{sub}</span></div>
+    </div>
+  )
+}
+
+/** The person who will get the money. */
+function Recipient({ name, phone }: { name: string; phone: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-teal-200 bg-teal-50/50 px-4 py-3">
+      <Avatar name={name} size={42} />
+      <span className="flex min-w-0 flex-1 flex-col"><b className="truncate text-[15px]">{name}</b><span className="text-[13px] text-slate-600">{groupedTz(phone)}</span></span>
+      <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-teal-100 px-2.5 py-1 text-xs font-bold text-teal-800"><BadgeCheck aria-hidden="true" size={14} />On WalletPesa</span>
+    </div>
+  )
+}
+
+/** One line of a summary: an icon, what it is, and the value. */
+function Line({ icon: Icon, label, strong, children }: { icon: LucideIcon; label: string; strong?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+      <dt className={`flex items-center gap-2.5 ${strong ? 'font-semibold text-ink' : 'text-muted'}`}><span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-brand"><Icon size={14} /></span>{label}</dt>
+      <dd className={strong ? 'font-extrabold' : 'font-bold'}>{children}</dd>
+    </div>
+  )
+}
 
 /** Send money wallet to wallet (W17–W22): who, how much with the fee, your PIN, then the result. */
 export default function SendMoneyPage() {
@@ -129,18 +182,23 @@ export default function SendMoneyPage() {
       {step !== 'done' && step !== 'failed' && step !== 'processing' && (
         <div className="flex items-center gap-3">
           {step !== 'who' && <button type="button" aria-label="Back" onClick={() => setStep(step === 'confirm' ? 'amount' : 'who')} className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white hover:bg-slate-50"><ArrowLeft aria-hidden="true" size={18} /></button>}
-          <div><h1 className="text-[26px] font-extrabold tracking-tight">Send money</h1><p className="text-sm text-muted">To another WalletPesa wallet · {step === 'who' ? 'Step 1 of 3' : step === 'amount' ? 'Step 2 of 3' : 'Step 3 of 3'}</p></div>
+          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-white"><Send size={22} /></span>
+          <div><h1 className="text-[26px] font-extrabold tracking-tight">Send money</h1><p className="text-sm text-muted">To another WalletPesa wallet, instantly</p></div>
         </div>
+      )}
+      {step !== 'done' && step !== 'failed' && step !== 'processing' && (
+        <div className="rounded-2xl border border-line bg-white px-5 py-4"><StepBar step={step} /></div>
       )}
 
       {step === 'who' && (
-        <section className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-6">
+        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+          <CardHead icon={UserRound} title="Who are you sending to?" sub="Pick a saved contact or type their phone number." />
           {(saved.data?.length ?? 0) > 0 && (
             <div className="flex flex-col gap-2">
               <span className="text-sm font-semibold">Saved contacts</span>
               <div className="flex flex-wrap gap-2">
                 {saved.data!.slice(0, 6).map((b) => (
-                  <button key={b.phone} type="button" onClick={() => onPhone(b.phone.replace('+255', '0'))} className="rounded-full border border-line px-3.5 py-2 text-sm font-semibold hover:border-brand hover:bg-blue-50 hover:text-brand">{b.name}</button>
+                  <button key={b.phone} type="button" onClick={() => onPhone(b.phone.replace('+255', '0'))} className="flex items-center gap-2 rounded-full border border-line py-1.5 pl-1.5 pr-3.5 text-sm font-semibold transition-colors hover:border-brand hover:bg-blue-50 hover:text-brand"><Avatar name={b.name} size={26} />{b.name}</button>
                 ))}
               </div>
             </div>
@@ -148,7 +206,7 @@ export default function SendMoneyPage() {
           <PhoneField id="send-phone" value={phone} onChange={onPhone} error={fieldError(f, 'phone')} hint="The number your friend registered WalletPesa with." />
           {looking && <p className="flex items-center gap-2 text-sm text-muted"><Loader2 aria-hidden="true" className="animate-spin" size={16} /> Looking up {groupedTz(phone)}…</p>}
           {lookup?.found && lookup.canReceive && (
-            <div role="status" className="flex items-center gap-3 rounded-xl bg-green-50 px-4 py-3 text-green-800"><UserCheck aria-hidden="true" size={20} /><span><b>{lookup.name}</b><br /><span className="text-xs">Registered on WalletPesa · {groupedTz(phone)}</span></span></div>
+            <div role="status"><Recipient name={lookup.name} phone={phone} /></div>
           )}
           {lookup?.found && !lookup.canReceive && (
             <div role="alert" className="flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-amber-900"><ShieldAlert aria-hidden="true" size={20} /><span><b>{lookup.name}</b> cannot receive money right now.</span></div>
@@ -162,8 +220,9 @@ export default function SendMoneyPage() {
       )}
 
       {step === 'amount' && (
-        <section className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-6">
-          <div className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3"><UserCheck aria-hidden="true" size={18} className="text-green-700" /><span className="text-sm"><b>{lookup?.name}</b> · {groupedTz(phone)}</span></div>
+        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+          <CardHead icon={Banknote} title="How much?" sub="The fee is shown before you confirm." />
+          <Recipient name={lookup?.name ?? ''} phone={phone} />
           <div className="flex flex-col gap-1.5">
             <label htmlFor="send-amount" className="text-sm font-semibold">Amount (TZS) <span aria-hidden="true" className="text-rose-600">*</span></label>
             <input id="send-amount" name="amount" aria-required="true" onBlur={() => void f.setFieldTouched('amount', true)} inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => onAmount(e.target.value)} placeholder="0" aria-invalid={amountError ? true : undefined} aria-describedby="send-amount-note"
@@ -174,22 +233,23 @@ export default function SendMoneyPage() {
             </p>
             {amountError && !verified && /limit/.test(amountError) && <Link to="/app/verify" className="text-sm font-semibold text-brand-dark">Verify your identity to raise your limits</Link>}
           </div>
-          <dl className="flex flex-col gap-2 rounded-xl border border-line px-4 py-3 text-sm">
-            <div className="flex justify-between"><dt className="text-muted">Fee</dt><dd className="font-bold">{quote ? `${formatTzs(quote.fee, { symbol: false })} TZS` : '—'}</dd></div>
-            <div className="flex justify-between border-t border-line pt-2"><dt className="font-semibold">Total from your wallet</dt><dd className="font-extrabold">{quote ? `${formatTzs(total, { symbol: false })} TZS` : '—'}</dd></div>
+          <dl className="flex flex-col divide-y divide-slate-100 rounded-2xl border border-line px-4 py-3 text-sm">
+            <Line icon={Receipt} label="Fee">{quote ? `${formatTzs(quote.fee, { symbol: false })} TZS` : '—'}</Line>
+            <Line icon={WalletIcon} label="Total from your wallet" strong>{quote ? `${formatTzs(total, { symbol: false })} TZS` : '—'}</Line>
           </dl>
           <Button block disabled={!canContinue} onClick={() => { attemptKey.current = newIdempotencyKey(); setPin(''); setStep('confirm') }}>Continue</Button>
         </section>
       )}
 
       {step === 'confirm' && quote && (
-        <section className="flex flex-col gap-5 rounded-[22px] border border-line bg-white p-6">
+        <section className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
+          <CardHead icon={ShieldCheck} title="Confirm with your PIN" sub="Check the details, then approve." />
           <div className="flex flex-col items-center gap-1 text-center"><span className="text-sm text-muted">You are sending</span><b className="text-4xl font-extrabold tracking-tight">{formatTzs(amountNum, { symbol: false })} <span className="text-base font-semibold text-muted">TZS</span></b>
             <span className="text-sm">to <b>{lookup?.name}</b> · {groupedTz(phone)}</span></div>
-          <dl className="flex flex-col gap-2 rounded-xl bg-surface px-4 py-3 text-sm">
-            <div className="flex justify-between"><dt className="text-muted">Fee</dt><dd className="font-bold">{formatTzs(quote.fee, { symbol: false })} TZS</dd></div>
-            <div className="flex justify-between"><dt className="text-muted">Total</dt><dd className="font-bold">{formatTzs(total, { symbol: false })} TZS</dd></div>
-            <div className="flex justify-between"><dt className="text-muted">Balance after</dt><dd className="font-bold">{formatTzs(balance - total, { symbol: false })} TZS</dd></div>
+          <dl className="flex flex-col divide-y divide-slate-100 rounded-2xl border border-line px-4 py-3 text-sm">
+            <Line icon={Receipt} label="Fee">{formatTzs(quote.fee, { symbol: false })} TZS</Line>
+            <Line icon={Banknote} label="Total">{formatTzs(total, { symbol: false })} TZS</Line>
+            <Line icon={WalletIcon} label="Balance after">{formatTzs(balance - total, { symbol: false })} TZS</Line>
           </dl>
           <p className="-mb-2 text-center text-sm font-semibold">Enter your PIN to confirm <span aria-hidden="true" className="text-rose-600">*</span></p>
           <PinPad value={pin} onChange={setPin} label="Enter your PIN to confirm" />
@@ -199,7 +259,7 @@ export default function SendMoneyPage() {
       )}
 
       {step === 'processing' && (
-        <section role="status" aria-live="polite" className="flex flex-col items-center gap-4 rounded-[22px] border border-line bg-white p-12 text-center">
+        <section role="status" aria-live="polite" className="flex flex-col items-center gap-4 rounded-2xl border border-line bg-white p-12 text-center">
           <Loader2 aria-hidden="true" className="animate-spin text-brand" size={44} />
           <h1 className="text-2xl font-extrabold">Sending {formatTzs(total, { symbol: false })} TZS…</h1>
           <p className="text-sm text-muted">Hold on, this takes a second. Please do not close this page.</p>
@@ -207,13 +267,13 @@ export default function SendMoneyPage() {
       )}
 
       {step === 'done' && result && (
-        <section className="flex flex-col gap-5 rounded-[22px] border border-line bg-white p-7">
-          <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-green-100 text-green-700"><Check size={30} strokeWidth={3} /></span>
+        <section className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-7">
+          <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-teal-100 text-teal-700 ring-8 ring-teal-50"><Check size={30} strokeWidth={3} /></span>
           <div><h1 className="text-[26px] font-extrabold tracking-tight">{formatTzs(result.amount, { symbol: false })} TZS sent</h1><p className="text-sm text-slate-600">to {result.recipientName} · {result.recipientPhone}</p></div>
-          <dl className="flex flex-col gap-2 rounded-xl bg-surface px-4 py-3 text-sm">
-            <div className="flex justify-between"><dt className="text-muted">Fee</dt><dd className="font-bold">{formatTzs(result.fee, { symbol: false })} TZS</dd></div>
-            <div className="flex justify-between"><dt className="text-muted">New balance</dt><dd className="font-bold">{formatTzs(result.newBalance, { symbol: false })} TZS</dd></div>
-            <div className="flex justify-between"><dt className="text-muted">Reference</dt><dd className="font-mono text-xs font-bold">{result.referenceNo}</dd></div>
+          <dl className="flex flex-col divide-y divide-slate-100 rounded-2xl border border-line px-4 py-3 text-sm">
+            <Line icon={Receipt} label="Fee">{formatTzs(result.fee, { symbol: false })} TZS</Line>
+            <Line icon={WalletIcon} label="New balance">{formatTzs(result.newBalance, { symbol: false })} TZS</Line>
+            <Line icon={Hash} label="Reference"><span className="font-mono text-xs">{result.referenceNo}</span></Line>
           </dl>
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <Button block onClick={() => navigate('/app')}>Done</Button>
@@ -224,7 +284,7 @@ export default function SendMoneyPage() {
       )}
 
       {step === 'failed' && (
-        <section className="flex flex-col gap-5 rounded-[22px] border border-line bg-white p-7">
+        <section className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-7">
           <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-rose-100 text-rose-700"><ShieldAlert size={28} /></span>
           <div><h1 className="text-[26px] font-extrabold tracking-tight">Payment did not go through</h1><p className="text-sm text-slate-600">Your money is safe. Nothing left your wallet.</p></div>
           <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">{failure}</p>
