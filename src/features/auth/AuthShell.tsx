@@ -105,10 +105,10 @@ export function AuthShell({ cta, side, children }: { cta: 'login' | 'register'; 
       </header>
 
       <main className="flex flex-1 items-center justify-center bg-[radial-gradient(rgba(255,255,255,0.09)_1px,transparent_1px),linear-gradient(160deg,#2563EB,#1D4ED8)] bg-[length:22px_22px,auto] px-4 py-6 sm:py-10">
-        <div className="grid w-full max-w-[1240px] grid-cols-1 overflow-hidden rounded-3xl bg-white shadow-[0_40px_80px_-30px_rgba(11,18,32,0.55)] md:grid-cols-[5fr_7fr]">
+        <div className="grid w-full max-w-[1320px] grid-cols-1 overflow-hidden rounded-3xl bg-white shadow-[0_40px_80px_-30px_rgba(11,18,32,0.55)] md:grid-cols-2">
           <Showcase slides={slidesFor(cta, side)} />
-          <section className="box-border flex min-h-[620px] flex-col justify-center bg-[radial-gradient(circle_at_88%_0%,rgba(37,99,235,0.16),transparent_42%)] bg-white p-5 sm:p-8">
-            <div className="rounded-3xl border border-white bg-white/90 p-6 shadow-[0_24px_60px_-28px_rgba(30,64,175,0.45)] ring-1 ring-slate-100 sm:p-9">{children}</div>
+          <section className="box-border flex min-h-[620px] flex-col justify-center bg-[radial-gradient(circle_at_88%_0%,rgba(37,99,235,0.16),transparent_42%)] bg-white p-5 sm:p-6">
+            <div className="rounded-3xl border border-white bg-white/90 p-6 shadow-[0_24px_60px_-28px_rgba(30,64,175,0.45)] ring-1 ring-slate-100 sm:p-8">{children}</div>
           </section>
         </div>
       </main>
