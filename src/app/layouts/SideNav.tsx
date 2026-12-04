@@ -36,7 +36,7 @@ export function SideNav({ surface, items, who, onNavigate, collapsible = false }
         ) : (
           <>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-brand font-extrabold text-white">W</span>
-            <span className="flex min-w-0 flex-1 flex-col"><span className="text-base font-extrabold">WalletPesa</span><span className="text-xs font-semibold text-muted">{surface}</span></span>
+            <span className="min-w-0 flex-1 text-lg font-extrabold">WalletPesa</span>
           </>
         )}
       </div>
@@ -48,7 +48,7 @@ export function SideNav({ surface, items, who, onNavigate, collapsible = false }
             className={({ isActive }) => `relative flex h-11 items-center rounded-xl text-sm ${collapsed ? 'justify-center' : 'gap-3 px-3'} font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${isActive ? 'text-white' : 'text-slate-600 hover:bg-blue-50 hover:text-brand-dark'}`}>
             <Icon aria-hidden="true" size={18} />
             {!collapsed && <span className="flex-1">{label}</span>}
-            {badge && (collapsed ? <span aria-hidden="true" className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#C2410C]" /> : <span className="rounded-full bg-[#C2410C] px-2 py-0.5 text-xs font-extrabold">{badge}</span>)}
+            {badge && (collapsed ? <span aria-hidden="true" className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-rose-600 ring-2 ring-white" /> : <span className="flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-extrabold text-white">{badge}</span>)}
           </NavLink>
         ))}
       </div>

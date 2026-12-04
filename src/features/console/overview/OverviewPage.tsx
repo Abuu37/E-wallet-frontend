@@ -60,11 +60,11 @@ interface KpiProps { label: string; value: string; unit?: string; sub: string; i
 
 function Kpi({ label, value, unit, sub, icon: Icon, dark, valueClass, iconClass, subClass }: KpiProps) {
   return (
-    <div className={`flex items-start gap-3 rounded-2xl border p-5 ${dark ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}>
+    <div className={`flex items-start gap-3 rounded-2xl border p-5 ${dark ? 'border-brand bg-brand text-white' : 'border-line bg-white'}`}>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className={`text-[13px] font-semibold ${dark ? 'text-slate-400' : 'text-muted'}`}>{label}</span>
-        <span className={`truncate text-xl font-extrabold tabular-nums ${valueClass ?? ''}`}>{value}{unit && <span className={`ml-1 text-xs font-semibold tracking-normal ${dark ? 'text-slate-400' : 'text-muted'}`}>{unit}</span>}</span>
-        <span className={`text-xs font-medium ${subClass ?? (dark ? 'text-slate-400' : 'text-muted')}`}>{sub}</span>
+        <span className={`text-[13px] font-semibold ${dark ? 'text-blue-100' : 'text-muted'}`}>{label}</span>
+        <span className={`truncate text-xl font-extrabold tabular-nums ${valueClass ?? ''}`}>{value}{unit && <span className={`ml-1 text-xs font-semibold tracking-normal ${dark ? 'text-blue-100' : 'text-muted'}`}>{unit}</span>}</span>
+        <span className={`text-xs font-medium ${subClass ?? (dark ? 'text-blue-100' : 'text-muted')}`}>{sub}</span>
       </div>
       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconClass ?? 'bg-blue-50 text-brand'}`}><Icon aria-hidden size={21} /></span>
     </div>
@@ -117,7 +117,7 @@ export default function OverviewPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-        <Kpi dark label="Escrow bank" value={formatCompact(d.liquidityCards.escrowBankBalance)} unit="TZS" sub="Ledger escrow wallet · backs all e-money" icon={Landmark} iconClass="bg-white/10 text-white" />
+        <Kpi dark label="Escrow bank" value={formatCompact(d.liquidityCards.escrowBankBalance)} unit="TZS" sub="Ledger escrow wallet · backs all e-money" icon={Landmark} iconClass="bg-white/20 text-white" />
         <Kpi label="Commission pool" value={formatCompact(d.liquidityCards.commissionPoolBalance)} unit="TZS" sub={Number(amountOf(d.liquidityCards.commissionPoolBalance)) < 100_000 ? 'Pool is low: fund it from revenue' : 'Pays agents their commission'} icon={Building2} iconClass={Number(amountOf(d.liquidityCards.commissionPoolBalance)) < 100_000 ? 'bg-orange-50 text-orange-700' : 'bg-slate-100 text-slate-600'} subClass={Number(amountOf(d.liquidityCards.commissionPoolBalance)) < 100_000 ? 'font-bold text-orange-700' : undefined} />
         <Kpi label="Transactions" value={d.transactionMetrics.totalCount.toLocaleString('en-US')} sub={`Completed ${rangeLabel}`} icon={Receipt} subClass="text-green-600" />
         <Kpi label="Fee revenue" value={formatCompact(d.liquidityCards.companyRevenueBalance)} unit="TZS" sub="Fees collected to date" icon={TrendingUp} iconClass="bg-green-50 text-green-600" subClass="text-green-600" />
