@@ -1,6 +1,9 @@
-import { Check, CreditCard } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { CreditCard } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import imgCards from '../../assets/imgs/payment-img1.jpg'
+import imgPeople from '../../assets/imgs/image 2.avif'
+import imgWallet from '../../assets/imgs/ewallet.webp'
 
 const NAV: [string, string][] = [['/', 'Home'], ['/services', 'Services'], ['/fees', 'Fees'], ['/faq', 'FAQ'], ['/contact', 'Contact']]
 
@@ -10,6 +13,63 @@ function Logo({ light }: { light?: boolean }) {
       <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-brand"><CreditCard aria-hidden="true" size={18} className="text-white" /></span>
       <span className={`text-lg font-extrabold tracking-tight ${light ? 'text-white' : 'text-ink'}`}>WalletPesa</span>
     </span>
+  )
+}
+
+interface Slide { image: string; badge: string; title: string; body: string }
+
+const SLIDE_MS = 5500
+
+/** Three photos that slide by: the page's own message first, then two things that are true on every page. */
+function slidesFor(cta: 'login' | 'register', side: AuthSide): Slide[] {
+  return [
+    { image: imgCards, badge: cta === 'register' ? 'Get started in minutes' : 'Welcome back', title: side.title, body: side.body },
+    { image: imgPeople, badge: 'Cash where you need it', title: 'Withdraw at any WalletPesa agent.', body: 'Find an agent near you, give them their till number and approve with your own PIN.' },
+    { image: imgWallet, badge: 'Your money is protected', title: 'Every wallet is backed 1:1.', body: 'Money is held in the escrow account, fees are shown before you confirm, and every payment has a receipt.' },
+  ]
+}
+
+/** The photo panel: slides fade into each other every few seconds, stop while you point at them, and the dots jump to one. */
+function Showcase({ slides }: { slides: Slide[] }) {
+  const [at, setAt] = useState(0)
+  const [paused, setPaused] = useState(false)
+  useEffect(() => {
+    if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = window.setInterval(() => setAt((i) => (i + 1) % slides.length), SLIDE_MS)
+    return () => window.clearInterval(t)
+  }, [paused, slides.length])
+  return (
+    <aside aria-label="About WalletPesa" aria-roledescription="carousel" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
+      className="relative hidden min-h-[560px] overflow-hidden bg-ink text-white md:block">
+      {slides.map((sl, i) => (
+        <img key={sl.image} src={sl.image} alt="" aria-hidden="true" loading={i === 0 ? 'eager' : 'lazy'}
+          className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1400ms] ease-out motion-reduce:transition-none ${i === at ? 'scale-100 opacity-100' : 'scale-110 opacity-0'}`} />
+      ))}
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0B1220]/90 via-[#0B1220]/35 to-[#0B1220]/55" />
+      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[length:22px_22px]" />
+
+      <div className="absolute left-9 top-9"><Logo light /></div>
+
+      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-5 p-9">
+        <div className="relative h-[196px]">
+          {slides.map((sl, i) => (
+            <div key={sl.title} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`} aria-hidden={i !== at}
+              className={`absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none ${i === at ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}>
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold backdrop-blur"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-teal-300" />{sl.badge}</span>
+              <h2 className="max-w-[400px] text-[34px] font-extrabold leading-[1.1] tracking-tight">{sl.title}</h2>
+              <p className="max-w-[400px] text-[15px] leading-relaxed text-slate-200">{sl.body}</p>
+            </div>
+          ))}
+        </div>
+        <div role="tablist" aria-label="Choose a slide" className="flex items-center gap-2">
+          {slides.map((sl, i) => (
+            <button key={sl.title} type="button" role="tab" aria-selected={i === at} aria-label={`Show slide ${i + 1}`} onClick={() => setAt(i)}
+              className={`h-1.5 rounded-full transition-all duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${i === at ? 'w-7 bg-white' : 'w-1.5 bg-white/45 hover:bg-white/80'}`} />
+          ))}
+        </div>
+        <span className="text-xs text-slate-300">© {new Date().getFullYear()} WalletPesa</span>
+      </div>
+    </aside>
   )
 }
 
@@ -46,37 +106,10 @@ export function AuthShell({ cta, side, children, wide = false }: { cta: 'login' 
 
       <main className="flex flex-1 items-center justify-center bg-[radial-gradient(rgba(255,255,255,0.09)_1px,transparent_1px),linear-gradient(160deg,#2563EB,#1D4ED8)] bg-[length:22px_22px,auto] px-4 py-6 sm:py-10">
         <div className={`grid w-full grid-cols-1 overflow-hidden rounded-3xl bg-white shadow-[0_40px_80px_-30px_rgba(11,18,32,0.55)] ${wide ? 'max-w-[1240px] md:grid-cols-[5fr_7fr]' : 'max-w-[1080px] md:grid-cols-2'}`}>
-          <aside aria-label="About WalletPesa" className="hidden flex-col gap-6 bg-ink bg-[radial-gradient(rgba(255,255,255,0.09)_1px,transparent_1px)] bg-[length:22px_22px] p-9 text-white md:flex">
-            <Logo light />
-            <div className="flex flex-col gap-2.5">
-              <h2 className="max-w-[380px] text-[30px] font-extrabold leading-[1.15] tracking-tight">{side.title}</h2>
-              <p className="max-w-[380px] text-[15px] leading-relaxed text-slate-300">{side.body}</p>
-            </div>
-            {side.bullets && (
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                {side.bullets.map((b) => <li key={b} className="flex items-start gap-2.5 text-sm leading-normal text-slate-200"><Check aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-green-300" /><span>{b}</span></li>)}
-              </ul>
-            )}
-            {side.steps && (
-              <ol aria-label="Registration steps" className="m-0 flex list-none flex-col gap-1 p-0">
-                {side.steps.map((s) => (
-                  <li key={s.label} aria-current={s.state === 'current' ? 'step' : undefined}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${s.state === 'current' ? 'bg-white/10' : ''} ${s.state === 'todo' ? 'text-slate-400' : 'text-white'}`}>
-                    <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[13px] font-bold ${s.state === 'done' ? 'border-green-600 bg-green-600' : s.state === 'current' ? 'border-brand bg-brand' : 'border-white/25'}`}>
-                      {s.state === 'done' ? '✓' : s.number}
-                    </span>
-                    <span className="flex flex-col"><b className="text-sm">{s.label}</b><span className="text-xs text-slate-300">{s.sub}</span></span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {side.note && (
-              <div className="mt-auto flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-white/5 p-4 text-[13px] leading-normal text-slate-300">
-                <b className="text-[13px] text-white">{side.note.title}</b>{side.note.text}
-              </div>
-            )}
-          </aside>
-          <section className="box-border flex min-h-[560px] flex-col justify-center p-6 sm:p-12">{children}</section>
+          <Showcase slides={slidesFor(cta, side)} />
+          <section className="box-border flex min-h-[560px] flex-col justify-center bg-[radial-gradient(circle_at_88%_0%,rgba(37,99,235,0.16),transparent_42%)] bg-white p-5 sm:p-8">
+            <div className="rounded-3xl border border-white bg-white/90 p-6 shadow-[0_24px_60px_-28px_rgba(30,64,175,0.45)] ring-1 ring-slate-100 sm:p-9">{children}</div>
+          </section>
         </div>
       </main>
     </div>
