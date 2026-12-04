@@ -51,8 +51,6 @@ function Showcase({ slides }: { slides: Slide[] }) {
       ))}
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0B1220]/90 via-[#0B1220]/30 to-[#0B1220]/50" />
 
-      <div className="absolute left-9 top-9"><Logo light /></div>
-
       <div className="absolute inset-x-0 bottom-0 flex flex-col gap-5 p-9">
         <div className="relative h-[196px] overflow-hidden">
           {slides.map((sl, i) => (
@@ -64,14 +62,10 @@ function Showcase({ slides }: { slides: Slide[] }) {
             </div>
           ))}
         </div>
-        <div role="tablist" aria-label="Choose a slide" className="flex items-center gap-2.5">
+        <div role="tablist" aria-label="Choose a slide" className="flex items-center gap-2">
           {slides.map((sl, i) => (
             <button key={sl.title} type="button" role="tab" aria-selected={i === pos.at} aria-label={`Show slide ${i + 1}`} onClick={() => go(i)}
-              className="group relative h-6 w-16 focus-visible:outline-none">
-              <span className="absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 overflow-hidden rounded-full bg-white/35 transition-colors group-hover:bg-white/55 group-focus-visible:ring-2 group-focus-visible:ring-white">
-                {i === pos.at && <span key={pos.at} className="absolute inset-0 origin-left rounded-full bg-white" style={{ animation: `slide-fill ${SLIDE_MS}ms linear forwards`, animationPlayState: paused ? 'paused' : 'running' }} />}
-              </span>
-            </button>
+              className={`h-2 rounded-full transition-all duration-500 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${i === pos.at ? 'w-14 bg-blue-500 shadow-[0_0_0_4px_rgba(59,130,246,0.25)]' : 'w-8 bg-white/30 hover:bg-white/55'}`} />
           ))}
         </div>
         <span className="text-xs text-slate-300">© {new Date().getFullYear()} WalletPesa</span>
