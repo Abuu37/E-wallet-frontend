@@ -194,17 +194,17 @@ function EntryPanel({ entry: e, onClose }: { entry: Entry; onClose: () => void }
   return (
     <Modal open radius="small" width={560} title={actionLabel(e.action)} onClose={onClose}
       leading={<span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone}`}><ActionIcon aria-hidden="true" size={22} /></span>}>
-      <div className="mb-4 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 p-5 text-white">
+      <div className="mb-4 rounded-2xl border border-line bg-white p-5">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-100">Done by</span>
-          <span className="rounded-md bg-white/15 px-2 py-0.5 font-mono text-[11px]">{e.id.slice(0, 8)}</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-muted">Done by</span>
+          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">{e.id.slice(0, 8)}</span>
         </div>
         <div className="mt-3 flex items-center gap-3">
           <Avatar name={e.actorName} size={44} />
-          <div className="flex min-w-0 flex-col"><b className="truncate text-lg leading-tight">{e.actorName}</b>
-            <span className="flex items-center gap-1.5 text-[13px] text-blue-100"><CalendarDays aria-hidden="true" size={13} />{formatDateTime(e.createdAt)}</span></div>
+          <div className="flex min-w-0 flex-1 flex-col"><b className="truncate text-base leading-tight">{e.actorName}</b>
+            <span className="flex items-center gap-1.5 text-[13px] text-muted"><CalendarDays aria-hidden="true" size={13} />{formatDateTime(e.createdAt)}</span></div>
+          <ModuleBadge module={e.module} />
         </div>
-        <div className="mt-4"><ModuleBadge module={e.module} /></div>
       </div>
 
       <DetailCard title="Entry details" icon={ScrollText}>
