@@ -1,4 +1,4 @@
-import { ChartColumn, Coins, Hash, TrendingUp, Wallet } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, ChartColumn, Coins, Hash, TrendingUp, Wallet } from 'lucide-react'
 import { sortRows, useSort } from '../../shared/lib/sorting'
 import { SortHeader } from '../../shared/ui/ColumnFilter'
 import { useMemo, useState } from 'react'
@@ -11,7 +11,7 @@ import { dayInDar, formatDate, formatDateTime, formatTime, lastDays, todayInDar 
 import { amountOf, formatCompact, formatTzs, sumAmounts } from '../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../shared/ui/controls'
 import { MyStatementButton } from '../../shared/ui/MyStatementButton'
-import { DateField, ExportButton, FilterBar, KpiRow, PageHeader, SearchField, SelectField, TableCard } from '../../shared/ui/console'
+import { DateField, ExportButton, FilterBar, KpiRow, PageHeader, PersonCell, SearchField, SelectField, TableCard } from '../../shared/ui/console'
 import { rowProps } from '../../shared/ui/rowProps'
 import { counterparty, typeLabel, useAgentTransactions, type AgentTx } from './agentTx'
 import { TransactionPanel } from './AgentTransactions'
@@ -79,21 +79,23 @@ export default function AgentCommission() {
       <section aria-label="Commission per day" className="rounded-2xl border border-line bg-white p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="flex items-center gap-2.5 text-[17px] font-bold"><span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand-dark"><ChartColumn size={16} /></span>Commission per day</h2><span className="text-[13px] text-muted">Last {days} days · {formatTzs(chartTotal)}</span></div>
-          <div role="group" aria-label="Range" className="flex gap-0.5 rounded-full bg-slate-100 p-[3px]">
+          <div role="group" aria-label="Range" className="relative grid w-60 grid-cols-3 rounded-full border border-line bg-white p-1">
+            <span aria-hidden="true" style={{ transform: `translateX(${Math.max(0, RANGES.indexOf(days)) * 100}%)` }}
+              className="absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] rounded-full bg-brand shadow-sm transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none" />
             {RANGES.map((r) => (
               <button key={r} type="button" aria-pressed={days === r} onClick={() => setDays(r)}
-                className={`h-[34px] rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${days === r ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink'}`}>{r} days</button>
+                className={`relative z-10 h-8 rounded-full text-[13px] font-bold transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${days === r ? 'text-white' : 'text-slate-600 hover:text-ink'}`}>{r} days</button>
             ))}
           </div>
         </div>
-        <div role="img" aria-label={`Bar chart of commission per day for the last ${days} days`} className="h-56">
+        <div role="img" aria-label={`Bar chart of commission per day for the last ${days} days`} className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chart}>
               <CartesianGrid vertical={false} stroke="#E2E8F0" />
               <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
               <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={formatCompact} width={40} domain={[0, (max: number) => Math.max(max, 1000)]} />
               <Tooltip labelFormatter={(_, p) => p?.[0]?.payload?.day ?? ''} formatter={(v) => [formatTzs(String(v)), 'Commission']} cursor={<SlimCursor />} />
-              <Bar dataKey="commission" fill="#14B8A6" radius={[5, 5, 0, 0]} />
+              <Bar dataKey="commission" fill="#2563EB" radius={[5, 5, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -116,10 +118,10 @@ export default function AgentCommission() {
                     <tr key={t.reference} {...rowProps(() => setOpenRef(t.reference), `Open transaction ${t.reference}`)}>
                       <td className="px-5 py-3 text-muted">{page * PAGE + i + 1}</td>
                       <td className="font-mono text-xs">{t.reference}</td>
-                      <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${t.type === 'CASH_IN' ? 'bg-teal-100 text-teal-800' : 'bg-slate-100'}`}>{typeLabel(t.type)}</span></td>
-                      <td>{counterparty(t, own).name}</td>
+                      <td><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${t.type === 'CASH_IN' ? 'bg-teal-50 text-teal-800' : 'bg-blue-50 text-brand-dark'}`}>{t.type === 'CASH_IN' ? <ArrowDownToLine aria-hidden="true" size={13} /> : <ArrowUpFromLine aria-hidden="true" size={13} />}{typeLabel(t.type)}</span></td>
+                      <td><PersonCell name={counterparty(t, own).name} sub={counterparty(t, own).account} /></td>
                       <td className="text-right">{formatTzs(t.amount, { symbol: false })}</td>
-                      <td className="text-right font-bold text-teal-700">+{formatTzs(t.commission, { symbol: false })}</td>
+                      <td className="text-right"><span className="rounded-full bg-blue-50 px-2.5 py-1 font-bold text-brand-dark">+{formatTzs(t.commission, { symbol: false })}</span></td>
                       <td className="px-5 text-xs">{formatDate(t.createdAt)}<br /><span className="text-muted">{formatTime(t.createdAt)}</span></td>
                     </tr>
                   ))}
