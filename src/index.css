@@ -339,3 +339,26 @@ input:-webkit-autofill:active {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+
+/* Auth pages: a brighter dotted backdrop. A blue glow drifts across it from right to left and lights the dots it passes. */
+.auth-backdrop {
+  position: relative; isolation: isolate; overflow: hidden;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.34) 1.6px, transparent 1.8px), linear-gradient(160deg, #2563EB, #1D4ED8);
+  background-size: 24px 24px, auto;
+}
+.auth-backdrop::before, .auth-backdrop::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.auth-backdrop::before {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.95) 2px, transparent 2.2px); background-size: 24px 24px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 50%, transparent); mask-image: linear-gradient(90deg, transparent, #000 50%, transparent);
+  -webkit-mask-size: 46% 100%; mask-size: 46% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  animation: auth-beam-mask 8s linear infinite;
+}
+.auth-backdrop::after {
+  background-image: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.55) 50%, transparent);
+  background-size: 46% 100%; background-repeat: no-repeat; filter: blur(34px);
+  animation: auth-beam-glow 8s linear infinite;
+}
+@keyframes auth-beam-mask { from { -webkit-mask-position: 170% 0; mask-position: 170% 0; } to { -webkit-mask-position: -70% 0; mask-position: -70% 0; } }
+@keyframes auth-beam-glow { from { background-position: 170% 0; } to { background-position: -70% 0; } }
+@keyframes slide-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .auth-backdrop::before, .auth-backdrop::after { animation: none; } }

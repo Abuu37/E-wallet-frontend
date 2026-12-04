@@ -29,42 +29,49 @@ function slidesFor(cta: 'login' | 'register', side: AuthSide): Slide[] {
   ]
 }
 
-/** The photo panel: slides fade into each other every few seconds, stop while you point at them, and the dots jump to one. */
+/** The photo panel: each slide pushes the last one out to the left, they stop while you point at them, and the bars jump to one. */
 function Showcase({ slides }: { slides: Slide[] }) {
-  const [at, setAt] = useState(0)
+  const [pos, setPos] = useState({ at: 0, prev: -1 })
   const [paused, setPaused] = useState(false)
+  const go = (i: number) => setPos((p) => (p.at === i ? p : { at: i, prev: p.at }))
   useEffect(() => {
     if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const t = window.setInterval(() => setAt((i) => (i + 1) % slides.length), SLIDE_MS)
-    return () => window.clearInterval(t)
-  }, [paused, slides.length])
+    const t = window.setTimeout(() => setPos((p) => ({ at: (p.at + 1) % slides.length, prev: p.at })), SLIDE_MS)
+    return () => window.clearTimeout(t)
+  }, [paused, pos.at, slides.length])
+  // The slide on show sits at 0, the one that just left is parked to the left, everything else waits on the right.
+  const place = (i: number) => (i === pos.at ? 'translate-x-0' : i === pos.prev ? '-translate-x-full' : 'translate-x-full')
+  const moving = (i: number) => (i === pos.at || i === pos.prev ? 'transition-transform duration-[900ms] ease-[cubic-bezier(.65,0,.35,1)]' : '')
   return (
     <aside aria-label="About WalletPesa" aria-roledescription="carousel" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
-      className="relative hidden min-h-[620px] md:min-h-[clamp(620px,calc(100vh-230px),800px)] overflow-hidden bg-ink text-white md:block">
+      className="relative hidden min-h-[620px] overflow-hidden bg-ink text-white md:block md:min-h-[clamp(620px,calc(100vh-230px),800px)]">
       {slides.map((sl, i) => (
         <img key={sl.image} src={sl.image} alt="" aria-hidden="true" loading={i === 0 ? 'eager' : 'lazy'}
-          className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1400ms] ease-out motion-reduce:transition-none ${i === at ? 'scale-100 opacity-100' : 'scale-110 opacity-0'}`} />
+          className={`absolute inset-0 h-full w-full object-cover motion-reduce:transition-none ${place(i)} ${moving(i)}`} />
       ))}
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0B1220]/90 via-[#0B1220]/35 to-[#0B1220]/55" />
-      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[length:22px_22px]" />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0B1220]/90 via-[#0B1220]/30 to-[#0B1220]/50" />
 
       <div className="absolute left-9 top-9"><Logo light /></div>
 
       <div className="absolute inset-x-0 bottom-0 flex flex-col gap-5 p-9">
-        <div className="relative h-[196px]">
+        <div className="relative h-[196px] overflow-hidden">
           {slides.map((sl, i) => (
-            <div key={sl.title} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`} aria-hidden={i !== at}
-              className={`absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none ${i === at ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}>
+            <div key={sl.title} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`} aria-hidden={i !== pos.at}
+              className={`absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 motion-reduce:transition-none ${place(i)} ${moving(i)} ${i === pos.at ? 'opacity-100' : 'opacity-0'}`}>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold backdrop-blur"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-teal-300" />{sl.badge}</span>
-              <h2 className="max-w-[400px] text-[34px] font-extrabold leading-[1.1] tracking-tight">{sl.title}</h2>
-              <p className="max-w-[400px] text-[15px] leading-relaxed text-slate-200">{sl.body}</p>
+              <h2 className="max-w-[460px] text-[34px] font-extrabold leading-[1.1] tracking-tight">{sl.title}</h2>
+              <p className="max-w-[460px] text-[15px] leading-relaxed text-slate-200">{sl.body}</p>
             </div>
           ))}
         </div>
-        <div role="tablist" aria-label="Choose a slide" className="flex items-center gap-2">
+        <div role="tablist" aria-label="Choose a slide" className="flex items-center gap-2.5">
           {slides.map((sl, i) => (
-            <button key={sl.title} type="button" role="tab" aria-selected={i === at} aria-label={`Show slide ${i + 1}`} onClick={() => setAt(i)}
-              className={`h-1.5 rounded-full transition-all duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${i === at ? 'w-7 bg-white' : 'w-1.5 bg-white/45 hover:bg-white/80'}`} />
+            <button key={sl.title} type="button" role="tab" aria-selected={i === pos.at} aria-label={`Show slide ${i + 1}`} onClick={() => go(i)}
+              className="group relative h-6 w-16 focus-visible:outline-none">
+              <span className="absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 overflow-hidden rounded-full bg-white/35 transition-colors group-hover:bg-white/55 group-focus-visible:ring-2 group-focus-visible:ring-white">
+                {i === pos.at && <span key={pos.at} className="absolute inset-0 origin-left rounded-full bg-white" style={{ animation: `slide-fill ${SLIDE_MS}ms linear forwards`, animationPlayState: paused ? 'paused' : 'running' }} />}
+              </span>
+            </button>
           ))}
         </div>
         <span className="text-xs text-slate-300">© {new Date().getFullYear()} WalletPesa</span>
@@ -104,7 +111,7 @@ export function AuthShell({ cta, side, children, wide = false }: { cta: 'login' 
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center bg-[radial-gradient(rgba(255,255,255,0.09)_1px,transparent_1px),linear-gradient(160deg,#2563EB,#1D4ED8)] bg-[length:22px_22px,auto] px-4 py-6 sm:px-8 sm:py-10">
+      <main className="auth-backdrop flex flex-1 items-center justify-center px-4 py-6 sm:px-8 sm:py-10">
         <div className="grid w-full max-w-[1760px] grid-cols-1 overflow-hidden rounded-3xl bg-white shadow-[0_40px_80px_-30px_rgba(11,18,32,0.55)] md:grid-cols-2">
           <Showcase slides={slidesFor(cta, side)} />
           <section className="box-border flex min-h-[620px] md:min-h-[clamp(620px,calc(100vh-230px),800px)] flex-col justify-center bg-[radial-gradient(circle_at_88%_0%,rgba(37,99,235,0.16),transparent_42%)] bg-white p-5 sm:p-6">
