@@ -32,7 +32,7 @@ interface CashInResult {
 
 const schema = yup.object({
   phone: tzPhoneField('the customer’s phone'),
-  account: textField('The wallet account number', 6, 20).matches(/^\d+$/, 'The account number is digits only'),
+  account: textField('The customer account number', 6, 20).matches(/^\d+$/, 'The account number is digits only'),
   amount: amountField({ min: '1000.00', label: 'the cash received' }),
   pin: pinField('your agent PIN'),
 })
@@ -139,11 +139,11 @@ export default function AgentCashIn() {
               <FieldMsg id="ci-phone-err">{err('phone')}</FieldMsg>
             </div>
 
-            <div className="flex flex-col gap-1.5"><label htmlFor="ci-acc" className="text-sm font-semibold">Customer wallet account number <span aria-hidden="true" className="text-rose-600">*</span></label>
+            <div className="flex flex-col gap-1.5"><label htmlFor="ci-acc" className="text-sm font-semibold">Customer account number <span aria-hidden="true" className="text-rose-600">*</span></label>
               <div className="relative">
                 <WalletCards aria-hidden="true" size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
                 <input id="ci-acc" name="account" aria-required="true" aria-invalid={err('account') ? true : undefined} aria-describedby="ci-acc-err" inputMode="numeric" autoComplete="off"
-                  value={f.values.account} onChange={f.handleChange} onBlur={f.handleBlur} placeholder="12-digit wallet number" className={`${INPUT} w-full pl-11 font-mono ${err('account') ? BAD : ''}`} />
+                  value={f.values.account} onChange={f.handleChange} onBlur={f.handleBlur} placeholder="e.g. 037646681127" className={`${INPUT} w-full pl-11 font-mono ${err('account') ? BAD : ''}`} />
               </div>
               <FieldMsg id="ci-acc-err">{err('account')}</FieldMsg>
               <span className="text-[13px] text-slate-600">Ask the customer to show it in their app. Name lookup arrives with send money.</span>

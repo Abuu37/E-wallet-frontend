@@ -1,4 +1,4 @@
-import { PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react'
+import { PanelLeftOpen, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, matchPath, useLocation } from 'react-router-dom'
 
@@ -37,10 +37,6 @@ export function SideNav({ surface, items, who, onNavigate, collapsible = false }
           <>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-brand font-extrabold">W</span>
             <span className="flex min-w-0 flex-1 flex-col"><span className="text-base font-extrabold">WalletPesa</span><span className="text-xs font-semibold text-slate-400">{surface}</span></span>
-            {collapsible && (
-              <button type="button" onClick={toggle} aria-label="Collapse the menu" aria-expanded title="Collapse the menu"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-[#111A2E] hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-400"><PanelLeftClose aria-hidden="true" size={17} /></button>
-            )}
           </>
         )}
       </div>
@@ -56,9 +52,9 @@ export function SideNav({ surface, items, who, onNavigate, collapsible = false }
           </NavLink>
         ))}
       </div>
-      <div className={`flex items-center ${collapsed ? 'justify-center' : 'gap-3 rounded-2xl border border-white/5 bg-[#111A2E] p-3'}`} title={collapsed ? who.email ?? who.name : undefined}>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-[13px] font-extrabold text-blue-100 ring-2 ring-blue-400/30">{who.initials}</span>
-        {!collapsed && <span className="min-w-0 flex-1 break-all text-[13px] font-semibold text-slate-200">{who.email ?? who.name}</span>}
+      <div className={`flex items-center ${collapsed ? 'justify-center' : 'gap-2.5 rounded-2xl border border-white/5 bg-[#111A2E] p-2.5'}`} title={collapsed ? who.email ?? who.name : undefined}>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-xs font-extrabold text-blue-100 ring-2 ring-blue-400/30">{who.initials}</span>
+        {!collapsed && <span className="min-w-0 flex-1 break-all text-xs font-semibold text-slate-200">{who.email ?? who.name}</span>}
       </div>
     </nav>
   )
