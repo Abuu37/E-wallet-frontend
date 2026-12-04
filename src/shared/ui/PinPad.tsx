@@ -37,10 +37,10 @@ export function PinPad({ value, onChange, label, length = 4, disabled, tone = 'l
         {Array.from({ length }, (_, i) => (
           <span
             key={i}
-            className={`h-[18px] w-[18px] rounded-full border-2 ${
+            className={`h-[18px] w-[18px] rounded-full border-2 transition-all duration-150 ${
               i < value.length
-                ? dark ? 'border-white bg-white' : 'border-ink bg-ink'
-                : dark ? 'border-slate-600 bg-transparent' : 'border-slate-400 bg-transparent'
+                ? dark ? 'scale-110 border-white bg-white' : 'scale-110 border-brand bg-brand'
+                : dark ? 'border-slate-600 bg-transparent' : 'border-blue-300 bg-transparent'
             }`}
           />
         ))}
