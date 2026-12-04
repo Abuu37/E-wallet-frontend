@@ -1,4 +1,4 @@
-import { Copy, MapPin, Search } from 'lucide-react'
+import { Copy, MapPin, Search, Store } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../shared/api/client'
@@ -40,13 +40,14 @@ export default function FindAgentPage() {
             {agents.data!.map((a) => (
               <li key={a.tillNumber} className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0"><b className="block truncate text-lg">{a.name}</b><span className="flex items-center gap-1 text-sm text-slate-600"><MapPin aria-hidden="true" size={14} /> {a.district}, {a.region}</span></div>
+                  <div className="flex min-w-0 items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand"><Store aria-hidden="true" size={20} /></span>
+                    <div className="min-w-0"><b className="block truncate text-lg">{a.name}</b><span className="flex items-center gap-1 text-sm text-slate-600"><MapPin aria-hidden="true" size={14} /> {a.district}, {a.region}</span></div></div>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${a.open ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600'}`}>{a.open ? 'Open' : 'Closed'}</span>
                 </div>
                 <div className="flex items-center justify-between rounded-xl bg-surface px-4 py-2.5"><span className="text-sm text-muted">Till number</span><b className="text-lg tracking-wide tabular-nums">{groupTill(a.tillNumber)}</b></div>
                 <div className="flex gap-2.5">
                   <Button block onClick={() => navigate(`/app/withdraw?till=${a.tillNumber}`)}>Withdraw here</Button>
-                  <Button variant="secondary" aria-label={`Copy till ${groupTill(a.tillNumber)}`} onClick={() => void copy(a.tillNumber)}><Copy aria-hidden="true" size={16} /> Copy till</Button>
+                  <Button variant="secondary" className="whitespace-nowrap" aria-label={`Copy till ${groupTill(a.tillNumber)}`} onClick={() => void copy(a.tillNumber)}><Copy aria-hidden="true" size={16} /> Copy</Button>
                 </div>
               </li>
             ))}

@@ -1,10 +1,9 @@
-import { ArrowDownLeft, ArrowUpRight, Landmark, MapPin, Send, ShieldCheck } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Gauge, History, Landmark, MapPin, Send, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
 import { formatDate, formatTime } from '../../shared/lib/dates'
 import { amountOf, formatTzs } from '../../shared/lib/money'
-import { maskPhone } from '../../shared/lib/phone'
 import { EmptyState, ErrorState, LoadingState } from '../../shared/ui/controls'
 import { typeLabel, type KycInfo, type MyTransactionList, type Profile, type Wallet } from './types'
 
@@ -35,7 +34,7 @@ export default function CustomerHome() {
         <section aria-label="Main wallet" className="relative flex flex-col gap-5 overflow-hidden rounded-[28px] bg-ink p-7 text-white shadow-[0_18px_40px_rgba(37,99,235,0.25)]">
           <span aria-hidden="true" className="absolute -right-10 -top-16 h-56 w-56 rounded-full bg-brand opacity-20" />
           <div className="relative flex items-center justify-between text-sm font-bold text-slate-400">
-            <span>Main wallet · {profile.data ? maskPhone(profile.data.phoneNumber) : '—'}</span>
+            <span>Main wallet · {wallet.data?.accountNumber ?? '—'}</span>
             {kyc.data && <Link to="/app/verify" className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-ink no-underline">{verified ? 'Verified' : 'Basic · verify'}</Link>}
           </div>
           <span className="relative text-5xl font-extrabold leading-none tracking-tight sm:text-[56px]">{whole} <span className="text-[17px] font-semibold tracking-normal text-slate-400">TZS</span></span>
@@ -47,7 +46,7 @@ export default function CustomerHome() {
         </section>
 
         <section aria-label="Daily limit" className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5">
-          <h2 className="text-lg font-extrabold">Daily limit</h2>
+          <h2 className="flex items-center gap-2.5 text-lg font-extrabold"><span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-brand"><Gauge size={18} /></span>Daily limit</h2>
           {kyc.data ? (
             <>
               <div className="flex items-baseline justify-between text-sm"><span className="text-muted">Used today</span><b>{formatTzs(used, { symbol: false })} of {formatTzs(daily, { symbol: false })} TZS</b></div>
@@ -66,7 +65,7 @@ export default function CustomerHome() {
       </div>
 
       <section aria-label="Recent activity" className="rounded-[22px] border border-line bg-white p-5">
-        <div className="mb-1 flex items-baseline justify-between"><h2 className="text-lg font-extrabold">Recent transactions</h2>{items.length > 0 && <Link to="/app/transactions" className="text-sm font-semibold text-brand-dark no-underline hover:underline">See all</Link>}</div>
+        <div className="mb-1 flex items-baseline justify-between"><h2 className="flex items-center gap-2.5 text-lg font-extrabold"><span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-brand"><History size={18} /></span>Recent transactions</h2>{items.length > 0 && <Link to="/app/transactions" className="text-sm font-semibold text-brand-dark no-underline hover:underline">See all</Link>}</div>
         {recent.error && !recent.data ? <ErrorState error={recent.error} onRetry={recent.reload} />
           : items.length === 0 ? (
             <EmptyState title="Your wallet is ready" description="Nothing here yet. Add money by cashing in at an agent, then send to anyone with a WalletPesa number."
