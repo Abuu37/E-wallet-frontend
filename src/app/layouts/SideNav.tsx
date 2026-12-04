@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import { Mail, type LucideIcon } from 'lucide-react'
 import { NavLink, matchPath, useLocation } from 'react-router-dom'
 
 export interface SideNavItem { to: string; label: string; icon: LucideIcon; end?: boolean; badge?: string }
@@ -7,8 +7,8 @@ interface SideNavProps {
   /** "Staff console" or "Agent portal". */
   surface: string
   items: SideNavItem[]
-  /** Signed-in identity shown at the bottom (already masked). */
-  who: { initials: string; name: string; role: string }
+  /** Signed-in identity shown at the bottom: the name, a subtitle (role or code) and the full email. */
+  who: { initials: string; name: string; role?: string; email?: string }
   onNavigate?: () => void
 }
 
@@ -34,9 +34,13 @@ export function SideNav({ surface, items, who, onNavigate }: SideNavProps) {
           </NavLink>
         ))}
       </div>
-      <div className="flex items-center gap-3 rounded-2xl bg-[#111A2E] p-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1E3A8A] text-[13px] font-extrabold text-blue-100">{who.initials}</span>
-        <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-bold">{who.name}</span><span className="text-xs text-slate-400">{who.role}</span></span>
+      <div className="flex items-center gap-3 rounded-2xl border border-white/5 bg-[#111A2E] p-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-sm font-extrabold text-blue-100 ring-2 ring-blue-400/30">{who.initials}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-sm font-bold" title={who.name}>{who.name}</span>
+          {who.role && <span className="truncate text-xs font-semibold text-blue-300">{who.role}</span>}
+          {who.email && <span className="flex items-center gap-1.5 text-xs text-slate-400" title={who.email}><Mail aria-hidden="true" size={12} className="shrink-0" /><span className="truncate">{who.email}</span></span>}
+        </span>
       </div>
     </nav>
   )

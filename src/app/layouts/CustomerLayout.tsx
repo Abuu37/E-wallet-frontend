@@ -4,7 +4,6 @@ import { Outlet } from 'react-router-dom'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
 import { useSession } from '../../shared/auth/context'
-import { maskEmail } from '../../shared/lib/phone'
 import { LogoutConfirm } from '../../shared/ui/LogoutConfirm'
 import { formatDate, formatTime } from '../../shared/lib/dates'
 import { formatTzs } from '../../shared/lib/money'
@@ -52,7 +51,7 @@ export default function CustomerLayout() {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || 'W'
 
   const nav = <SideNav surface="Customer" items={ITEMS} onNavigate={() => setMenuOpen(false)}
-    who={{ initials, name, role: maskEmail(session?.email) }} />
+    who={{ initials, name, email: session?.email }} />
 
   return (
     <div className="flex min-h-screen bg-surface text-ink">

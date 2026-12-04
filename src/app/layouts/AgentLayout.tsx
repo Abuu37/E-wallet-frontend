@@ -6,7 +6,6 @@ import { Outlet } from 'react-router-dom'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
 import { useSession } from '../../shared/auth/context'
-import { maskEmail } from '../../shared/lib/phone'
 import { LogoutConfirm } from '../../shared/ui/LogoutConfirm'
 import { PageIn } from './PageIn'
 import { SideNav, type SideNavItem } from './SideNav'
@@ -42,7 +41,7 @@ export default function AgentLayout() {
   const initials = business.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || 'A'
 
   const nav = <SideNav surface="Agent portal" items={ITEMS.filter((i) => i.anyOf.some((p) => has(p)))} onNavigate={() => setMenuOpen(false)}
-    who={{ initials, name: business, role: code ?? maskEmail(session?.email) }} />
+    who={{ initials, name: business, role: code, email: session?.email }} />
 
   return (
     <div className="flex min-h-screen bg-surface text-ink">

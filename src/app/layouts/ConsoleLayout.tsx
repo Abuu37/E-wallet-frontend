@@ -5,7 +5,6 @@ import { Outlet } from 'react-router-dom'
 import { api } from '../../shared/api/client'
 import { useApi } from '../../shared/api/useApi'
 import { useSession } from '../../shared/auth/context'
-import { maskEmail } from '../../shared/lib/phone'
 import { LogoutConfirm } from '../../shared/ui/LogoutConfirm'
 import { PageIn } from './PageIn'
 import { SideNav, type SideNavItem } from './SideNav'
@@ -44,7 +43,7 @@ export default function ConsoleLayout() {
 
   const nav = (
     <SideNav surface="Staff console" items={items} onNavigate={() => setMenuOpen(false)}
-      who={{ initials, name, role: me.data?.jobTitle ?? maskEmail(session?.email) }} />
+      who={{ initials, name, role: me.data?.jobTitle, email: session?.email }} />
   )
 
   return (
