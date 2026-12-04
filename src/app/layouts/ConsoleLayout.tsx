@@ -41,18 +41,18 @@ export default function ConsoleLayout() {
   const name = me.data?.fullName ?? 'Staff'
   const initials = me.data ? name.split(/s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() : (session?.email ?? 'S').slice(0, 2).toUpperCase()
 
-  const nav = (
-    <SideNav surface="Staff console" items={items} onNavigate={() => setMenuOpen(false)}
+  const nav = (collapsible: boolean) => (
+    <SideNav collapsible={collapsible} surface="Staff console" items={items} onNavigate={() => setMenuOpen(false)}
       who={{ initials, name, role: me.data?.jobTitle, email: session?.email }} />
   )
 
   return (
     <div className="flex min-h-screen bg-surface text-ink">
-      <div className="sticky top-0 hidden h-screen shrink-0 self-start overflow-y-auto lg:block">{nav}</div>
+      <div className="sticky top-0 hidden h-screen shrink-0 self-start overflow-y-auto lg:block">{nav(true)}</div>
       {menuOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} />
-          <div className="relative h-full w-64">{nav}</div>
+          <div className="relative h-full w-64">{nav(false)}</div>
         </div>
       )}
 
