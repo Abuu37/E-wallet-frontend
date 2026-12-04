@@ -34,19 +34,11 @@ const SERVER_FIELD: Record<string, keyof RegisterValues> = { phone: 'phone', fir
 /** Three dots joined by lines: finished steps are filled, the current one is a ring with a dot, the rest are grey. */
 function Stepper({ current }: { current: number }) {
   return (
-    <ol aria-label="Registration progress" className="m-0 flex list-none items-center p-0">
-      {STEP_LABELS.map(([, label], i) => {
-        const state = i < current ? 'done' : i === current ? 'current' : 'todo'
-        return (
-          <li key={label} aria-current={state === 'current' ? 'step' : undefined} className={`flex items-center ${i < STEP_LABELS.length - 1 ? 'flex-1' : ''}`}>
-            <span role="img" aria-label={`${label}: ${state === 'done' ? 'finished' : state === 'current' ? 'now' : 'next'}`}
-              className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-300 ${state === 'done' ? 'border-brand bg-brand' : state === 'current' ? 'border-brand bg-white shadow-[0_0_0_4px_rgba(37,99,235,0.15)]' : 'border-slate-300 bg-white'}`}>
-              {state !== 'todo' && <span className={`h-[6px] w-[6px] rounded-full ${state === 'done' ? 'bg-white' : 'bg-brand'}`} />}
-            </span>
-            {i < STEP_LABELS.length - 1 && <span aria-hidden="true" className={`mx-2 h-0.5 flex-1 rounded-full transition-colors duration-300 ${i < current ? 'bg-brand' : 'bg-slate-200'}`} />}
-          </li>
-        )
-      })}
+    <ol aria-label="Registration progress" className="m-0 flex list-none gap-1.5 p-0">
+      {STEP_LABELS.map(([, label], i) => (
+        <li key={label} aria-current={i === current ? 'step' : undefined} aria-label={`${label}: ${i < current ? 'finished' : i === current ? 'now' : 'next'}`}
+          className={`h-[5px] flex-1 rounded-full transition-colors duration-500 ${i <= current ? 'bg-brand' : 'bg-line'}`} />
+      ))}
     </ol>
   )
 }
@@ -169,11 +161,11 @@ export default function RegisterPage() {
   const codeField = bind(codeForm, 'code')
 
   return (
-    <AuthShell cta="register" side={side}>
+    <AuthShell cta="register" side={side} wide={step === 'details'}>
       <div className={`mx-auto flex w-full flex-col gap-5 ${step === 'details' ? 'max-w-[680px]' : 'max-w-[460px]'}`}>
         <Stepper current={idx} />
         <div className="flex items-center justify-between">
-          <span className="text-[13px] font-bold text-slate-600">{`Step ${idx + 1} of 3`}</span>
+          <span className="text-[13px] font-bold text-brand-dark">{`Step ${idx + 1} of 3: ${STEP_LABELS[idx][1]}`}</span>
           {step === 'code' && (
             <button type="button" onClick={() => setConfirmBack(true)} className="rounded px-1 text-sm font-semibold text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Back</button>
           )}
