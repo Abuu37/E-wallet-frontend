@@ -1,4 +1,4 @@
-import { AlertTriangle, Building2, ChartColumn, ChartPie, Landmark, Receipt, ScrollText, TrendingUp } from 'lucide-react'
+import { AlertTriangle, Building2, ChartColumn, ChartPie, ChevronRight, Clock, Droplet, Landmark, Receipt, ScrollText, TrendingUp } from 'lucide-react'
 import { sortRows, useSort } from '../../../shared/lib/sorting'
 import { SortHeader } from '../../../shared/ui/ColumnFilter'
 import { RowMenu } from '../../../shared/ui/RowMenu'
@@ -46,7 +46,7 @@ function waited(iso: string): { text: string; late: boolean } {
 
 function Card({ title, icon: Icon, subtitle, children, aside, tone = 'plain' }: { title: string; icon?: React.ComponentType<{ size?: number }>; subtitle?: string; children: React.ReactNode; aside?: React.ReactNode; tone?: 'plain' | 'warn' }) {
   return (
-    <section aria-label={title} className={`rounded-2xl border bg-white p-5 ${tone === 'warn' ? 'border-orange-200' : 'border-line'}`}>
+    <section aria-label={title} className={`rounded-2xl border bg-white p-5 ${tone === 'warn' ? 'border-rose-200' : 'border-line'}`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col"><h2 className="flex items-center gap-2.5 text-[17px] font-bold">{Icon && <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand-dark"><Icon size={16} /></span>}{title}</h2>{subtitle && <span className="text-[13px] text-muted">{subtitle}</span>}</div>
         {aside}
@@ -161,16 +161,19 @@ export default function OverviewPage() {
 
           <Card title={`Float requests · ${pending.count} pending`} icon={Building2} aside={<Link to="/console/treasury" className="text-[13px] font-semibold text-brand-dark no-underline hover:underline">Open treasury</Link>}>
             {pending.recentRequests.length === 0 ? <EmptyState title="No pending float requests" /> : (
-              <ul>
+              <ul className="flex flex-col gap-2">
                 {pending.recentRequests.map((r) => {
                   const w = waited(r.requestedAt)
                   return (
-                    <li key={r.requestId} className="flex items-center gap-3 border-t border-slate-100 py-3">
-                      <span className="flex h-[38px] w-[38px] items-center justify-center rounded-[10px] bg-blue-50 text-xs font-bold text-brand">{r.businessName.slice(0, 2).toUpperCase()}</span>
-                      <span className="flex min-w-0 flex-1 flex-col"><b className="truncate text-sm">{r.businessName} · {r.agentCode}</b>
-                        <span className="truncate text-xs text-muted">{titleCase(r.requestType)}{r.externalReference ? ` · ${r.externalReference}` : ''}</span></span>
-                      <span className="flex flex-col items-end"><b className="text-sm tabular-nums">{formatTzs(r.amount, { symbol: false })}</b>
-                        <span className={`text-xs font-semibold ${w.late ? 'text-orange-700' : 'text-muted'}`}>{w.text}</span></span>
+                    <li key={r.requestId}>
+                      <Link to="/console/treasury" className="group flex items-center gap-3 rounded-xl border border-line px-3.5 py-3 no-underline transition-colors hover:border-blue-200 hover:bg-blue-50/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
+                        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xs font-extrabold text-brand-dark">{r.businessName.slice(0, 2).toUpperCase()}</span>
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5"><b className="truncate text-sm text-ink">{r.businessName} <span className="font-mono text-xs font-semibold text-muted">{r.agentCode}</span></b>
+                          <span className="flex items-center gap-1.5 truncate text-xs text-muted"><Droplet aria-hidden="true" size={12} className="shrink-0 text-brand" />{titleCase(r.requestType)}{r.externalReference ? ` · slip ${r.externalReference}` : ''}</span></span>
+                        <span className="flex flex-col items-end gap-1"><b className="text-[15px] tabular-nums text-ink">{formatTzs(r.amount, { symbol: false })} <span className="text-xs font-semibold text-muted">TZS</span></b>
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${w.late ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600'}`}><Clock aria-hidden="true" size={11} />{w.text}</span></span>
+                        <ChevronRight aria-hidden="true" size={16} className="shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+                      </Link>
                     </li>
                   )
                 })}
@@ -202,15 +205,22 @@ export default function OverviewPage() {
           </Card>
 
           <Card tone="warn" title={`Low float · below ${formatTzs(low.threshold, { symbol: false })}`} aside={
-            <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-orange-50 text-orange-700"><AlertTriangle aria-hidden="true" size={17} /></span>}>
+            <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-rose-50 text-rose-600"><AlertTriangle aria-hidden="true" size={17} /></span>}>
             {low.agents.length === 0 ? <EmptyState title="No agents below the threshold" /> : (
-              <ul>
-                {low.agents.map((a) => (
-                  <li key={a.agentId} className="flex items-center justify-between gap-3 border-t border-slate-100 py-[11px]">
-                    <span className="flex min-w-0 flex-col"><b className="truncate text-sm">{a.businessName} · {a.agentCode}</b><span className="text-xs text-muted">{a.phoneNumber}</span></span>
-                    <b className="text-sm tabular-nums text-orange-700">{formatTzs(a.currentBalance, { symbol: false })}</b>
-                  </li>
-                ))}
+              <ul className="flex flex-col gap-2">
+                {low.agents.map((a) => {
+                  const left = Math.max(0, Math.min(100, Math.round((Number(amountOf(a.currentBalance)) / Number(amountOf(low.threshold))) * 100)))
+                  return (
+                    <li key={a.agentId} className="flex flex-col gap-2 rounded-xl border border-line px-3.5 py-3">
+                      <div className="flex items-center gap-3">
+                        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-xs font-extrabold text-rose-700">{a.businessName.slice(0, 2).toUpperCase()}</span>
+                        <span className="flex min-w-0 flex-1 flex-col"><b className="truncate text-sm">{a.businessName} <span className="font-mono text-xs font-semibold text-muted">{a.agentCode}</span></b><span className="text-xs text-muted">{a.phoneNumber}</span></span>
+                        <b className="rounded-full bg-rose-50 px-2.5 py-1 text-sm tabular-nums text-rose-700">{formatTzs(a.currentBalance, { symbol: false })}</b>
+                      </div>
+                      <div role="progressbar" aria-valuenow={left} aria-valuemin={0} aria-valuemax={100} aria-label={`${a.businessName} has ${left}% of the alert level`} className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-rose-500" style={{ width: `${Math.max(left, 3)}%` }} /></div>
+                    </li>
+                  )
+                })}
               </ul>
             )}
           </Card>
