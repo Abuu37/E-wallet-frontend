@@ -1,5 +1,5 @@
 import { Eye, EyeOff, Lock } from 'lucide-react'
-import { useId, useState, type InputHTMLAttributes } from 'react'
+import { useId, useRef, useState, type ClipboardEvent, type InputHTMLAttributes, type KeyboardEvent } from 'react'
 
 const BOX = 'flex h-[52px] items-center gap-2.5 rounded-xl border bg-white px-3.5 focus-within:ring-4 focus-within:ring-blue-200'
 const border = (bad: boolean) => (bad ? 'border-[#DC2626]' : 'border-slate-300 focus-within:border-brand')
@@ -108,6 +108,50 @@ export function TextField({ label, value, onChange, error, hint, optional, id, .
         className={`h-[50px] w-full min-w-0 rounded-xl border bg-white px-3.5 text-base font-medium text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${error ? 'border-[#DC2626]' : 'border-slate-300 focus-visible:border-brand'}`} {...rest} />
       {hint && !error && <span id={`${inputId}-hint`} className="text-xs text-slate-600">{hint}</span>}
       <FieldError id={`${inputId}-err`}>{error}</FieldError>
+    </div>
+  )
+}
+
+const digitsOnly = (v: string) => v.replace(/\D/g, '')
+
+/**
+ * The one-time code as separate boxes: typing moves to the next box, Backspace goes back, arrows move around,
+ * and pasting a whole code fills them all. The first box carries the id so a <label htmlFor> still works.
+ */
+export function CodeBoxes({ id, value, onChange, invalid, length = 6, autoFocus }: { id: string; value: string; onChange: (v: string) => void; invalid?: boolean; length?: number; autoFocus?: boolean }) {
+  const refs = useRef<(HTMLInputElement | null)[]>([])
+  const focus = (i: number) => { const el = refs.current[Math.max(0, Math.min(length - 1, i))]; el?.focus(); el?.select() }
+  const change = (i: number, text: string) => {
+    const d = digitsOnly(text).slice(-1)
+    if (!d) { onChange(value.slice(0, i) + value.slice(i + 1)); return }
+    const at = Math.min(i, value.length)
+    onChange((value.slice(0, at) + d + value.slice(at + 1)).slice(0, length))
+    focus(at + 1)
+  }
+  const key = (i: number, e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !value[i] && i > 0) { e.preventDefault(); onChange(value.slice(0, i - 1) + value.slice(i)); focus(i - 1) }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); focus(i - 1) }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); focus(i + 1) }
+  }
+  const paste = (i: number, e: ClipboardEvent<HTMLInputElement>) => {
+    const d = digitsOnly(e.clipboardData.getData('text'))
+    if (!d) return
+    e.preventDefault()
+    const next = (value.slice(0, Math.min(i, value.length)) + d).slice(0, length)
+    onChange(next)
+    focus(next.length >= length ? length - 1 : next.length)
+  }
+  return (
+    <div role="group" aria-label={`${length}-digit code`} className={`flex justify-between gap-2 sm:gap-3 ${invalid ? '[animation:otp-shake_0.4s_ease]' : ''}`}>
+      {Array.from({ length }, (_, i) => {
+        const filled = Boolean(value[i])
+        return (
+          <input key={i} id={i === 0 ? id : `${id}-${i + 1}`} ref={(el) => { refs.current[i] = el }} value={value[i] ?? ''} inputMode="numeric" autoComplete={i === 0 ? 'one-time-code' : 'off'} autoFocus={autoFocus && i === 0}
+            aria-label={`Digit ${i + 1} of ${length}`} aria-invalid={invalid ? true : undefined}
+            onChange={(e) => change(i, e.target.value)} onKeyDown={(e) => key(i, e)} onPaste={(e) => paste(i, e)} onFocus={(e) => e.currentTarget.select()}
+            className={`h-[58px] min-w-0 flex-1 rounded-xl border-2 text-center text-[24px] font-extrabold text-ink transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 ${invalid ? 'border-[#DC2626] bg-red-50/40 focus-visible:ring-red-100' : filled ? 'border-brand bg-blue-50/50 focus-visible:ring-blue-200' : 'border-slate-300 bg-white focus-visible:border-brand focus-visible:ring-blue-200'}`} />
+        )
+      })}
     </div>
   )
 }

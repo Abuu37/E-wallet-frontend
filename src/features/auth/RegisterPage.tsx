@@ -8,7 +8,7 @@ import { Button } from '../../shared/ui/controls'
 import { Modal } from '../../shared/ui/Modal'
 import { reportError, toast } from '../../shared/ui/toast'
 import { AuthShell, type AuthSide, type SideStep } from './AuthShell'
-import { FieldError, PhoneField, PinField, TextField } from './authFields'
+import { FieldError, PhoneField, PinField, TextField, CodeBoxes } from './authFields'
 import { bind } from './bind'
 import { codeSchema, detailsSchema, digitsOf, newPinSchema, pinRules, registerSchema, type DetailsValues, type RegisterValues } from './schemas'
 
@@ -204,9 +204,7 @@ export default function RegisterPage() {
               <p className="text-[15px] text-slate-600">Sent by email to <b className="text-ink">{maskEmail(v.email)}</b>.</p></div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="r-code" className="text-sm font-semibold">6-digit code<span aria-hidden="true" className="text-[#DC2626]"> *</span></label>
-              <input id="r-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codeField.value} onChange={(e) => codeField.onChange(digitsOf(e.target.value).slice(0, 6))} placeholder="••••••"
-                aria-invalid={codeField.error ? true : undefined} aria-describedby="r-code-err"
-                className={`h-[60px] w-full rounded-xl border bg-white px-4 text-center text-[26px] font-extrabold tracking-[0.5em] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${codeField.error ? 'border-[#DC2626]' : 'border-slate-300 focus-visible:border-brand'}`} />
+              <div aria-describedby="r-code-err"><CodeBoxes id="r-code" value={codeField.value} onChange={codeField.onChange} invalid={Boolean(codeField.error)} autoFocus /></div>
               <FieldError id="r-code-err">{codeField.error}</FieldError>
             </div>
             <div className="flex items-center justify-between text-sm text-slate-600">

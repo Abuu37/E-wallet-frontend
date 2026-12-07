@@ -7,7 +7,7 @@ import { groupedTz, toE164Tz } from '../../shared/lib/phone'
 import { Button } from '../../shared/ui/controls'
 import { reportError, toast } from '../../shared/ui/toast'
 import { AuthShell, type AuthSide, type SideStep } from './AuthShell'
-import { FieldError, PhoneField, PinField, TextField } from './authFields'
+import { FieldError, PhoneField, PinField, TextField, CodeBoxes } from './authFields'
 import { bind } from './bind'
 import { codeSchema, digitsOf, forgotSchema, newPinSchema, pinRules } from './schemas'
 
@@ -140,9 +140,7 @@ export default function ForgotPinPage() {
               <p className="text-[15px] text-slate-600">If these details match an account, we sent a code to the email on file for {groupedTz(phone)}. <button type="button" onClick={() => setStep('who')} className="font-semibold text-brand-dark hover:underline">Change</button></p></div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="fp-code" className="text-sm font-semibold">6-digit code<span aria-hidden="true" className="text-[#DC2626]"> *</span></label>
-              <input id="fp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codeField.value} onChange={(e) => codeField.onChange(digitsOf(e.target.value).slice(0, 6))} placeholder="••••••"
-                aria-invalid={codeField.error ? true : undefined} aria-describedby="fp-code-err"
-                className={`h-[60px] w-full rounded-xl border bg-white px-4 text-center text-[26px] font-extrabold tracking-[0.5em] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${codeField.error ? 'border-[#DC2626]' : 'border-slate-300 focus-visible:border-brand'}`} />
+              <div aria-describedby="fp-code-err"><CodeBoxes id="fp-code" value={codeField.value} onChange={codeField.onChange} invalid={Boolean(codeField.error)} autoFocus /></div>
               <FieldError id="fp-code-err">{codeField.error}</FieldError>
             </div>
             <div className="flex items-center justify-between text-sm text-slate-600">
