@@ -11,7 +11,8 @@ import { DetailRow, StatusBadge } from '../../shared/ui/SidePanel'
 import { MyStatementButton } from '../../shared/ui/MyStatementButton'
 import { StatementButton } from '../../shared/ui/StatementButton'
 import { toast } from '../../shared/ui/toast'
-import { typeLabel, type MyTransaction, type MyTransactionList, type Receipt } from './types'
+import { downloadReceiptPdf } from '../../shared/lib/receiptPdf'
+import { typeLabel, type MyTransaction, type MyTransactionList, type Profile, type Receipt } from './types'
 
 const SIZE = 15
 const TYPES: [string, string][] = [['', 'All types'], ['TRANSFER', 'Money sent and received'], ['CASH_IN', 'Cash-in at agent'], ['CASH_OUT', 'Withdrawals at agents'], ['BANK_TOPUP', 'Added from my bank'], ['BANK_WITHDRAWAL', 'Withdrawals to my bank']]
@@ -49,6 +50,8 @@ export default function TransactionsPage() {
   const list = useApi<MyTransactionList>((signal) => api('/transactions/me', { query: { type, from, to, q: q.trim(), page, size: SIZE }, signal }), [type, from, to, q, page])
   const receipt = useApi<Receipt | null>((signal) => (open ? api(`/transactions/${open}`, { signal }) : Promise.resolve(null)), [open])
 
+  const profile = useApi<Profile>((signal) => api('/customers/profile', { signal }), [])
+
   const filtering = Boolean(type || from || to || q)
   const total = list.data?.totalElements ?? 0
   const pages = Math.max(1, Math.ceil(total / SIZE))
@@ -79,12 +82,21 @@ export default function TransactionsPage() {
     try { await navigator.clipboard.writeText(text); toast.success('Receipt copied', { description: 'Paste it into a message to share it.' }) } catch { toast.error('Could not share', { description: 'Use Download instead.' }) }
   }
 
-  function download(rc: Receipt) {
-    const lines = receiptLines(rc)
-    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain' }))
-    const a = document.createElement('a')
-    a.href = url; a.download = `${rc.reference}.txt`; a.click(); URL.revokeObjectURL(url)
-    toast.success('Receipt saved', { description: `${rc.reference}.txt` })
+  /** The bank-style PDF: it names you on one side and the other person on the other. */
+  async function download(rc: Receipt) {
+    const me = profile.data?.fullName ?? 'You'
+    const label = typeLabel({ type: rc.type, direction: rc.direction ?? 'OUT' })
+    const other = [rc.counterpartyName ?? '', rc.counterpartyPhone ?? ''].filter(Boolean).join(' ')
+    const out = rc.direction !== 'IN'
+    try {
+      await downloadReceiptPdf({
+        reference: rc.reference, typeLabel: label, status: rc.status, createdAt: rc.createdAt, amount: rc.amount, fee: out ? rc.fee : null, commission: null, commissionLabel: '',
+        fromName: out ? me : other, fromAccount: rc.fromAccountNumber, toName: out ? other : me, toAccount: rc.toAccountNumber,
+        surface: 'Customer app', externalReference: rc.matchCode ? `Withdrawal code ${rc.matchCode}` : null,
+        total: out ? { label: 'Total from your wallet', value: Number(rc.amount) + Number(rc.fee) } : undefined,
+      })
+      toast.success('Receipt saved', { description: `${rc.reference}.pdf` })
+    } catch { toast.error('Could not create the receipt', { description: 'Please try again.' }) }
   }
 
   return (
@@ -141,7 +153,7 @@ export default function TransactionsPage() {
           <Button variant="secondary" onClick={() => void copy(r.reference)}><Copy aria-hidden="true" size={16} /> Copy reference</Button>
           <StatementButton reference={r.reference} surface="Customer app" />
           <Button variant="secondary" onClick={() => void share(r)}><Share2 aria-hidden="true" size={16} /> Share</Button>
-          <Button onClick={() => download(r)}><Download aria-hidden="true" size={16} /> Download</Button>
+          <Button onClick={() => void download(r)}><Download aria-hidden="true" size={16} /> Download PDF</Button>
         </> : undefined}>
         {receipt.loading && !r ? <LoadingState /> : receipt.error && !r ? <ErrorState error={receipt.error} onRetry={receipt.reload} /> : r && (
           <div className="pb-2">
