@@ -1,4 +1,4 @@
-import { Activity, ArrowDownLeft, ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, Banknote, CalendarDays, Copy, Download, Hash, KeyRound, Landmark, Receipt as ReceiptIcon, Search, Send, Share2, Tag, UserRound, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, Banknote, CalendarDays, Copy, Download, Hash, KeyRound, Landmark, Receipt as ReceiptIcon, Search, Send, Share2, Tag, Wallet as WalletIcon, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../shared/api/client'
@@ -7,12 +7,13 @@ import { dayInDar, formatDate, formatDateTime, formatTime, lastDays } from '../.
 import { formatTzs } from '../../shared/lib/money'
 import { Button, EmptyState, ErrorState, LoadingState } from '../../shared/ui/controls'
 import { Modal } from '../../shared/ui/Modal'
-import { DetailRow, StatusBadge } from '../../shared/ui/SidePanel'
+import { Avatar } from '../../shared/ui/console'
+import { DetailCard, DetailRow, StatusBadge } from '../../shared/ui/SidePanel'
 import { MyStatementButton } from '../../shared/ui/MyStatementButton'
 import { StatementButton } from '../../shared/ui/StatementButton'
 import { toast } from '../../shared/ui/toast'
 import { downloadReceiptPdf } from '../../shared/lib/receiptPdf'
-import { typeLabel, type MyTransaction, type MyTransactionList, type Profile, type Receipt } from './types'
+import { typeLabel, type MyTransaction, type MyTransactionList, type Profile, type Receipt, type Wallet } from './types'
 
 const SIZE = 15
 const TYPES: [string, string][] = [['', 'All types'], ['TRANSFER', 'Money sent and received'], ['CASH_IN', 'Cash-in at agent'], ['CASH_OUT', 'Withdrawals at agents'], ['BANK_TOPUP', 'Added from my bank'], ['BANK_WITHDRAWAL', 'Withdrawals to my bank']]
@@ -51,6 +52,7 @@ export default function TransactionsPage() {
   const receipt = useApi<Receipt | null>((signal) => (open ? api(`/transactions/${open}`, { signal }) : Promise.resolve(null)), [open])
 
   const profile = useApi<Profile>((signal) => api('/customers/profile', { signal }), [])
+  const wallet = useApi<Wallet>((signal) => api('/wallets/me', { signal }), [])
 
   const filtering = Boolean(type || from || to || q)
   const total = list.data?.totalElements ?? 0
@@ -58,6 +60,7 @@ export default function TransactionsPage() {
   const setFilter = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(0) }
   const r = receipt.data
   const incoming = r?.direction === 'IN'
+  const mine = wallet.data?.accountNumber
 
   async function copy(text: string) {
     try { await navigator.clipboard.writeText(text); toast.success('Reference copied', { description: text }) } catch { toast.error('Could not copy', { description: 'Select it and copy by hand.' }) }
@@ -91,7 +94,7 @@ export default function TransactionsPage() {
     try {
       await downloadReceiptPdf({
         reference: rc.reference, typeLabel: label, status: rc.status, createdAt: rc.createdAt, amount: rc.amount, fee: out ? rc.fee : null, commission: null, commissionLabel: '',
-        fromName: out ? me : other, fromAccount: rc.fromAccountNumber, toName: out ? other : me, toAccount: rc.toAccountNumber,
+        fromName: out ? me : other, fromAccount: out ? (mine ?? rc.fromAccountNumber) : rc.fromAccountNumber, toName: out ? other : me, toAccount: out ? rc.toAccountNumber : (mine ?? rc.toAccountNumber),
         surface: 'Customer app', externalReference: rc.matchCode ? `Withdrawal code ${rc.matchCode}` : null,
         total: out ? { label: 'Total from your wallet', value: Number(rc.amount) + Number(rc.fee) } : undefined,
       })
@@ -148,26 +151,54 @@ export default function TransactionsPage() {
         )}
       </section>
 
-      <Modal open={Boolean(open)} icon={ReceiptIcon} radius="small" width={480} title={r ? `${incoming ? '+' : '−'}${formatTzs(r.amount, { symbol: false })} TZS` : 'Receipt'} subtitle={r?.reference} onClose={() => setParams({})}
+      <Modal open={Boolean(open)} icon={ReceiptIcon} radius="small" width={500} title={r ? typeLabel({ type: r.type, direction: r.direction ?? 'OUT' }) : 'Receipt'} subtitle={r?.reference} onClose={() => setParams({})}
         footer={r ? <>
           <Button variant="secondary" onClick={() => void copy(r.reference)}><Copy aria-hidden="true" size={16} /> Copy reference</Button>
           <StatementButton reference={r.reference} surface="Customer app" />
           <Button variant="secondary" onClick={() => void share(r)}><Share2 aria-hidden="true" size={16} /> Share</Button>
           <Button onClick={() => void download(r)}><Download aria-hidden="true" size={16} /> Download PDF</Button>
         </> : undefined}>
-        {receipt.loading && !r ? <LoadingState /> : receipt.error && !r ? <ErrorState error={receipt.error} onRetry={receipt.reload} /> : r && (
-          <div className="pb-2">
-            <DetailRow icon={Tag} label="Type">{typeLabel({ type: r.type, direction: r.direction ?? 'OUT' })}</DetailRow>
-            <DetailRow icon={UserRound} label={incoming ? 'From' : 'To'}>{r.counterpartyName}{r.counterpartyPhone ? ` · ${r.counterpartyPhone}` : ''}</DetailRow>
-            <DetailRow icon={Banknote} label="Amount">{formatTzs(r.amount, { symbol: false })} TZS</DetailRow>
-            <DetailRow icon={ReceiptIcon} label="Fee">{formatTzs(r.fee, { symbol: false })} TZS</DetailRow>
-            <DetailRow icon={Activity} label="Status"><StatusBadge status={r.status} label={r.status.charAt(0) + r.status.slice(1).toLowerCase()} /></DetailRow>
-            <DetailRow icon={CalendarDays} label="Date">{formatDateTime(r.createdAt)}</DetailRow>
-            <DetailRow icon={Hash} label="Reference"><span className="font-mono text-xs">{r.reference}</span></DetailRow>
-            {r.matchCode && <DetailRow icon={KeyRound} label="Withdrawal code"><span className="font-mono text-base tracking-widest">{r.matchCode}</span></DetailRow>}
-            {r.type.startsWith('BANK_') && <p className="mt-3 rounded-xl bg-slate-100 px-3 py-2 text-center text-xs font-bold text-slate-700">Demo: Plaid Sandbox</p>}
-          </div>
-        )}
+        {receipt.loading && !r ? <LoadingState /> : receipt.error && !r ? <ErrorState error={receipt.error} onRetry={receipt.reload} /> : r && (() => {
+          const me = profile.data?.fullName ?? 'You'
+          const them = r.counterpartyName ?? 'Other party'
+          const parties: { caption: string; name: string; account: string; you: boolean }[] = incoming
+            ? [{ caption: 'From', name: them, account: r.fromAccountNumber, you: false }, { caption: 'To', name: me, account: mine ?? r.toAccountNumber, you: true }]
+            : [{ caption: 'From', name: me, account: mine ?? r.fromAccountNumber, you: true }, { caption: 'To', name: them, account: r.toAccountNumber, you: false }]
+          const total = Number(r.amount) + Number(r.fee)
+          return (
+            <div className="pb-2">
+              <div className="mb-4 flex flex-col items-center gap-2 rounded-2xl border border-line bg-white px-5 py-6 text-center">
+                <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${incoming ? 'bg-teal-50 text-teal-700' : 'bg-blue-50 text-brand'}`}>{incoming ? <ArrowDownLeft aria-hidden="true" size={22} /> : <ArrowUpRight aria-hidden="true" size={22} />}</span>
+                <b className={`text-[32px] font-extrabold leading-none tracking-tight ${incoming ? 'text-teal-700' : 'text-ink'}`}>{incoming ? '+' : '−'}{formatTzs(r.amount, { symbol: false })} <span className="text-base font-semibold text-muted">TZS</span></b>
+                <div className="flex flex-wrap items-center justify-center gap-2 text-[13px] text-muted">
+                  <StatusBadge status={r.status} label={r.status.charAt(0) + r.status.slice(1).toLowerCase()} />
+                  <span className="flex items-center gap-1.5"><CalendarDays aria-hidden="true" size={13} />{formatDateTime(r.createdAt)}</span>
+                </div>
+              </div>
+
+              <div className="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {parties.map((p) => (
+                  <div key={p.caption} className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3">
+                    <Avatar name={p.name} size={40} />
+                    <span className="flex min-w-0 flex-col"><span className="text-[11px] font-bold uppercase tracking-wider text-muted">{p.caption}{p.you ? ' · you' : ''}</span>
+                      <b className="truncate text-sm">{p.name}</b>
+                      <span className="font-mono text-xs text-slate-600">{p.account}</span></span>
+                  </div>
+                ))}
+              </div>
+
+              <DetailCard title="Details" icon={ReceiptIcon}>
+                <DetailRow icon={Tag} label="Type">{typeLabel({ type: r.type, direction: r.direction ?? 'OUT' })}</DetailRow>
+                {!incoming && <DetailRow icon={Banknote} label="Amount">{formatTzs(r.amount, { symbol: false })} TZS</DetailRow>}
+                {!incoming && <DetailRow icon={ReceiptIcon} label="Fee">{formatTzs(r.fee, { symbol: false })} TZS</DetailRow>}
+                {!incoming && <DetailRow icon={WalletIcon} label="Total from your wallet"><b>{formatTzs(total, { symbol: false })} TZS</b></DetailRow>}
+                <DetailRow icon={Hash} label="Reference"><span className="font-mono text-xs">{r.reference}</span></DetailRow>
+                {r.matchCode && <DetailRow icon={KeyRound} label="Withdrawal code"><span className="font-mono text-base tracking-widest">{r.matchCode}</span></DetailRow>}
+              </DetailCard>
+              {r.type.startsWith('BANK_') && <p className="rounded-xl bg-amber-50 px-3 py-2 text-center text-xs font-bold text-amber-800">Demo: Plaid Sandbox</p>}
+            </div>
+          )
+        })()}
       </Modal>
     </div>
   )
