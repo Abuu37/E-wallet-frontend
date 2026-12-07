@@ -154,7 +154,7 @@ export default function TransactionsPage() {
       <Modal open={Boolean(open)} icon={ReceiptIcon} radius="small" width={500} title={r ? typeLabel({ type: r.type, direction: r.direction ?? 'OUT' }) : 'Receipt'} subtitle={r?.reference} onClose={() => setParams({})}
         footer={r ? <>
           <Button variant="secondary" onClick={() => void copy(r.reference)}><Copy aria-hidden="true" size={16} /> Copy reference</Button>
-          <StatementButton reference={r.reference} surface="Customer app" />
+          <StatementButton reference={r.reference} surface="Customer app" ownAccount={mine} />
           <Button variant="secondary" onClick={() => void share(r)}><Share2 aria-hidden="true" size={16} /> Share</Button>
           <Button onClick={() => void download(r)}><Download aria-hidden="true" size={16} /> Download PDF</Button>
         </> : undefined}>
